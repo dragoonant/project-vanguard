@@ -76,7 +76,7 @@ describe('ARCH engine contract', () => {
     const h1 = query.hud(s)
     expect(h1.boosting).toBe(true)
     expect(h1.altitude).toBeGreaterThan(5)
-    expect(h1.heat).toBeCloseTo(26, 0)
+    expect(h1.heat).toBeCloseTo(26 * 0.9, 0) // after the 0.1 s takeoff squat [MOVE-3]
     expect(h1.timeSec).toBeCloseTo(1, 6)
     s = advance(s, inp({ dash: true }), DT).state
     expect(query.hud(s).dashCharges).toBe(2)

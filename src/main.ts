@@ -83,6 +83,7 @@ type Screen = 'title' | 'play' | 'pause' | 'end'
 let screen: Screen = 'title'
 let state: GameState = createGame({ missionId: MISSION.id, seed: 1 })
 let autopilotOn = params.get('autopilot') === '1'
+let scripted: Partial<PilotInput> | null = null // __pv.drive
 let touchPilotOn = false // test hook: the autopilot plays through the touch controls [TCH gate]
 let acc = 0
 let lastSaveTick = 0
@@ -347,15 +348,17 @@ function present(events: GameEvent[]): void {
       case 'overdriveStart': fx.overdriveStart(state.frame.pos); hud.say('OVERDRIVE · ALL WEAPONS FREE', true); rumble(1, 1, 400); break
       case 'overdriveEnd': if (!e.broken) hud.say('OVERDRIVE SPENT'); break
       case 'overdriveBreak': fx.breakBlast(e.pos, e.radius); hud.say('OVERDRIVE BREAK', true); hitStop = Math.max(hitStop, 0.12); rumble(1, 1, 500); break
-      case 'beam': fx.beam(e.from, e.to, e.charge01); rumble(0.6, 0.5, 160); break
-      case 'volley': if (e.count > 0) rumble(0.3, 0.4, 120); break
+      case 'beam': fx.beam(e.from, e.to, e.charge01); frameModel.onBeam(e.charge01); rumble(0.6, 0.5, 160); break
+      case 'volley': if (e.count > 0) { frameModel.onVolley(); rumble(0.3, 0.4, 120) } break
       case 'explode': fx.explode(e.pos); break
       case 'shielded': fx.shield(state.frame.pos, state.frame.yaw); hud.say('AEGIS HELD'); rumble(0.5, 0.3, 120); break
       case 'skill': if (e.kind === 'storm') { fx.storm(state.frame.pos, tuning.arc.stormRadius); hud.say('WING STORM', true) } else hud.say('BLADE RUSH', true); break
       case 'kill': fx.kill(e.pos, e.kind === 'lancer'); break
       case 'burst': fx.burst(e.pos, tuning.spore.blastRadius); break
       case 'spawn': fx.emerge(e.pos); break
-      case 'dash': fx.dash(state.frame.pos); rumble(0.2, 0.3, 60); break
+      case 'dash': fx.dash(state.frame.pos, e.dir); frameModel.onDash(e.dir, state.frame.legYaw); cam.kick(7); rumble(0.35, 0.5, 90); break
+      case 'takeoff': fx.takeoff(e.pos); rumble(0.15, 0.2, 60); break
+      case 'land': fx.land(e.pos, e.strength); frameModel.onLand(e.strength); rumble(0.3 + e.strength * 0.5, 0.2 + e.strength * 0.4, 90 + e.strength * 120); break
       case 'dodged': hud.say('EVADED'); break
       case 'phaseStep': fx.phase(e.from, e.to); hud.say('PHASE STEP', true); rumble(0.9, 0.9, 220); break
       case 'slash': break // the step starts (the model animates it); the arc is drawn at the strike
@@ -394,7 +397,10 @@ function driveTouch(): void {
 function tickOnce(): void {
   if (touch.pause && screen === 'play') { touchControls.release(); pause(); return } // [TCH-3]
   let input: PilotInput
-  if (autopilotOn) {
+  if (scripted) {
+    input = { ...idleInput(cam.yaw), camPitch: cam.pitch, ...scripted, aimFrom: cam.origin() }
+    if (scripted.camYaw !== undefined) cam.yaw = scripted.camYaw
+  } else if (autopilotOn) {
     input = autopilot(state)
     cam.yaw = input.camYaw
     cam.pitch = Math.max(-0.4, Math.min(0.4, input.camPitch)) - 0.05
@@ -415,13 +421,14 @@ function tickOnce(): void {
 
 // ---- drawing ----
 const lockV = new THREE.Vector3()
+const footA = new THREE.Vector3(), footB = new THREE.Vector3()
 function draw(dt: number): void {
   time += dt
   if (gallery) {
     // the frame turns slowly on the spot; the camera holds a three-quarter close-up
     const f = state.frame
     galleryTurn += dt * 0.35
-    frameModel.update({ ...f, yaw: galleryTurn, vel: { x: 0, y: 0, z: 0 }, firing: false, melee: null, dash: null, boosting: false }, dt, time)
+    frameModel.update({ ...f, yaw: galleryTurn, legYaw: galleryTurn, vel: { x: 0, y: 0, z: 0 }, firing: false, melee: null, dash: null, boosting: false, gait: 'stand', takeoff: 0, pivot: false }, dt, time)
     world.camera.position.set(f.pos.x + 9, 4.4, f.pos.z + 9)
     world.camera.lookAt(f.pos.x, 3.2, f.pos.z)
     fx.update(dt)
@@ -431,7 +438,7 @@ function draw(dt: number): void {
   if (screen === 'title') {
     // the frame stands in the yard while the camera circles it
     const f = state.frame
-    frameModel.update({ ...f, vel: { x: 0, y: 0, z: 0 }, firing: false, melee: null, dash: null, boosting: false }, dt, time)
+    frameModel.update({ ...f, legYaw: f.yaw, vel: { x: 0, y: 0, z: 0 }, firing: false, melee: null, dash: null, boosting: false, gait: 'stand', takeoff: 0, pivot: false }, dt, time)
     // slow sway in front of the frame, framed on the right third so the title column stays clear
     const a = state.frame.yaw + 0.5 + Math.sin(time * 0.08) * 0.3
     const cx = f.pos.x + Math.sin(a) * 16
@@ -447,6 +454,15 @@ function draw(dt: number): void {
     droneViews.sync(state, dt, time)
     if (state.frame.skill?.kind === 'rush' && !state.frame.skill.struck) fx.trail(state.frame.pos)
     fx.projectiles(state.projectiles)
+    const fr = state.frame
+    if (fr.pos.y < 0.3 && (fr.gait === 'skate' || fr.gait === 'brake' || fr.gait === 'land')) { // [MOVE-5] sparks and grit off the feet
+      frameModel.feet(footA, footB)
+      const hs = Math.hypot(fr.vel.x, fr.vel.z)
+      const k = fr.gait === 'skate' ? Math.min(1, hs / tuning.frame.moveSpeed) * 0.6 : Math.min(1, hs / 12)
+      fx.skid(footA, fr.vel, k, fr.gait !== 'skate', dt)
+      fx.skid(footB, fr.vel, k, fr.gait !== 'skate', dt)
+    }
+    cam.motion(fr.gait === 'skate' || fr.gait === 'dash' ? Math.min(1, Math.hypot(fr.vel.x, fr.vel.z) / tuning.frame.moveSpeed) : 0, fr.dash !== null, dt)
     cam.apply(world.camera, state.frame.pos, dt, fx.shake)
   }
   fx.update(dt)
@@ -514,6 +530,7 @@ declare global {
     __pv: {
       advance(sec: number): { tick: number; status: string }
       autopilot(on: boolean): void
+      drive(o: Partial<PilotInput> | null): void
       touchPilot(on: boolean): void
       touchCentre(button: string): { x: number; y: number }
       camera(): { yaw: number; pitch: number }
@@ -543,6 +560,8 @@ window.__pv = {
     return { tick: state.tick, status: state.status }
   },
   autopilot(on: boolean) { autopilotOn = on },
+  /** A scripted pilot for tests and screenshots: this input every tick (presses repeat), or null to hand back. */
+  drive(o: Partial<PilotInput> | null) { scripted = o },
   touchPilot(on: boolean) { touchPilotOn = on; if (!on) touchControls.release() },
   camera: () => ({ yaw: cam.yaw, pitch: cam.pitch }),
   device: () => lastDevice,

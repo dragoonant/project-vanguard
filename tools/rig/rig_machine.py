@@ -352,7 +352,7 @@ def passing(s_up):
 
 # walk: one stride cycle (0.8 s loop)
 clip('walk', [
-    (1, stride(1), -0.012), (7, passing('R'), 0.004), (13, stride(-1), -0.012), (19, passing('L'), 0.004), (25, stride(1), -0.012),
+    (1, stride(1), -0.022), (7, passing('R'), 0.002), (13, stride(-1), -0.022), (19, passing('L'), 0.002), (25, stride(1), -0.022),
 ], True)
 
 
@@ -469,10 +469,101 @@ for s in 'LR':
     surge[f'thigh_{s}'] = rot(f'thigh_{s}', roll=-6 * SIDE[s])
 clip('overdrive', [(1, {}), (6, dict(crouch(0.4)), -0.04), (12, surge, 0.01), (20, surge, 0.01), (24, {})], False)
 
+# Project Vanguard M2b clips (2026-12-22): the heavy, fast movement set (docs/spec MOVE-5..9). The game drives
+# skate, brake, takeoff, pivot and the four quick-boost leans from the engine's gait; land and brace by hand.
+def merge(*maps):
+    out = {}
+    for m in maps:
+        out.update(m)
+    return out
+
+
+# skate: low glide on the leg boosters, the left leg leading, the right trailing, arms out a little (0.8 s loop)
+def skate_pose(bob):
+    m = {'pelvis': rot('pelvis', pitch=10), 'chest': rot('chest', pitch=9 + bob, yaw=2 * bob), 'head': rot('head', pitch=-12)}
+    m['thigh_L'] = rot('thigh_L', pitch=-26)
+    m['shin_L'] = rot('shin_L', pitch=42)
+    m['foot_L'] = rot('foot_L', pitch=-14)
+    m['thigh_R'] = rot('thigh_R', pitch=10)
+    m['shin_R'] = rot('shin_R', pitch=48)
+    m['foot_R'] = rot('foot_R', pitch=10)
+    for s_ in 'LR':
+        m[f'upperarm_{s_}'] = rot(f'upperarm_{s_}', pitch=18, roll=-9 * SIDE[s_])
+        m[f'forearm_{s_}'] = rot(f'forearm_{s_}', pitch=-22)
+    return m
+
+
+clip('skate', [(1, skate_pose(0), -0.07), (12, skate_pose(1.5), -0.078), (24, skate_pose(0), -0.07)], True)
+
+# brake: the skid; thrown back over braced legs, arms forward for balance (held)
+brake = {'pelvis': rot('pelvis', pitch=-14), 'chest': rot('chest', pitch=-9), 'head': rot('head', pitch=14)}
+brake['thigh_L'] = rot('thigh_L', pitch=-42)
+brake['shin_L'] = rot('shin_L', pitch=28)
+brake['foot_L'] = rot('foot_L', pitch=8)
+brake['thigh_R'] = rot('thigh_R', pitch=-12)
+brake['shin_R'] = rot('shin_R', pitch=46)
+brake['foot_R'] = rot('foot_R', pitch=-18)
+for s in 'LR':
+    brake[f'upperarm_{s}'] = rot(f'upperarm_{s}', pitch=-34, roll=-14 * SIDE[s])
+    brake[f'forearm_{s}'] = rot(f'forearm_{s}', pitch=-30)
+clip('brake', [(1, brake, -0.08), (10, brake, -0.085)], True)
+
+# land: the stomp; a deep crouch that soaks the fall, then up (0.5 s, once, timed by the game)
+land_deep = merge(crouch(1.15), {'chest': rot('chest', pitch=20), 'head': rot('head', pitch=-16)})
+for s in 'LR':
+    land_deep[f'upperarm_{s}'] = rot(f'upperarm_{s}', pitch=20, roll=-22 * SIDE[s])
+clip('land', [(1, crouch(0.5), -0.05), (3, land_deep, -0.13), (7, land_deep, -0.12), (15, {}, 0)], False)
+
+# takeoff: the squat before the climb (held while the engine's takeoff timer runs)
+squat = merge(crouch(0.85), {'chest': rot('chest', pitch=14)})
+clip('takeoff', [(1, squat, -0.08), (6, squat, -0.085)], True)
+
+# brace: heavy fire; dropped into a wide stance, the right leg back (once, timed by the game)
+brace = merge(crouch(0.5), {'chest': rot('chest', pitch=-8), 'thigh_R': rot('thigh_R', pitch=18), 'shin_R': rot('shin_R', pitch=34)})
+clip('brace', [(1, {}), (3, brace, -0.05), (10, brace, -0.05), (18, {}, 0)], False)
+
+# pivot: standing, the legs step round under the torso (0.5 s loop)
+step_l = {'thigh_L': rot('thigh_L', pitch=-18), 'shin_L': rot('shin_L', pitch=40), 'foot_L': rot('foot_L', pitch=-8)}
+step_r = {'thigh_R': rot('thigh_R', pitch=-18), 'shin_R': rot('shin_R', pitch=40), 'foot_R': rot('foot_R', pitch=-8)}
+clip('pivot', [(1, {}, -0.01), (4, step_l, 0.005), (8, {}, -0.015), (11, step_r, 0.005), (15, {}, -0.01)], True)
+
+# quick boosts: a hard lean the way the burst throws the frame, legs trailing (held while the burst lasts)
+qbf = {'pelvis': rot('pelvis', pitch=18), 'chest': rot('chest', pitch=10), 'head': rot('head', pitch=-26)}
+qbf.update({'thigh_L': rot('thigh_L', pitch=26), 'shin_L': rot('shin_L', pitch=38), 'thigh_R': rot('thigh_R', pitch=12), 'shin_R': rot('shin_R', pitch=22)})
+for s in 'LR':
+    qbf[f'upperarm_{s}'] = rot(f'upperarm_{s}', pitch=42, roll=-10 * SIDE[s])
+    qbf[f'forearm_{s}'] = rot(f'forearm_{s}', pitch=-24)
+qbb = {'pelvis': rot('pelvis', pitch=-15), 'chest': rot('chest', pitch=-8), 'head': rot('head', pitch=16)}
+qbb.update({'thigh_L': rot('thigh_L', pitch=-40), 'shin_L': rot('shin_L', pitch=30), 'thigh_R': rot('thigh_R', pitch=-22), 'shin_R': rot('shin_R', pitch=18)})
+for s in 'LR':
+    qbb[f'upperarm_{s}'] = rot(f'upperarm_{s}', pitch=-38, roll=-14 * SIDE[s])
+    qbb[f'forearm_{s}'] = rot(f'forearm_{s}', pitch=-28)
+
+
+def qb_side(d):
+    """d = +1: thrown to the machine's left (+x)."""
+    m = {'pelvis': rot('pelvis', roll=20 * d), 'chest': rot('chest', roll=7 * d, pitch=6), 'head': rot('head', roll=-14 * d)}
+    lead, trail = ('L', 'R') if d > 0 else ('R', 'L')
+    m[f'thigh_{lead}'] = rot(f'thigh_{lead}', roll=6 * d, pitch=-14)
+    m[f'shin_{lead}'] = rot(f'shin_{lead}', pitch=30)
+    m[f'thigh_{trail}'] = rot(f'thigh_{trail}', roll=-14 * d, pitch=6)
+    m[f'shin_{trail}'] = rot(f'shin_{trail}', pitch=24)
+    m[f'upperarm_{lead}'] = rot(f'upperarm_{lead}', roll=-26 * SIDE[lead], pitch=-10)
+    m[f'upperarm_{trail}'] = rot(f'upperarm_{trail}', roll=-8 * SIDE[trail], pitch=24)
+    m[f'forearm_{lead}'] = rot(f'forearm_{lead}', pitch=-26)
+    return m
+
+
+clip('qb_f', [(1, qbf, -0.03), (8, qbf, -0.035)], True)
+clip('qb_b', [(1, qbb, -0.05), (8, qbb, -0.055)], True)
+clip('qb_l', [(1, qb_side(1), -0.04), (8, qb_side(1), -0.045)], True)
+clip('qb_r', [(1, qb_side(-1), -0.04), (8, qb_side(-1), -0.045)], True)
+
 if inspect:
     # pose tests: render the key poses
     for name, frame in (('walk', 1), ('jump', 16), ('fly', 1), ('melee', 9), ('melee', 14), ('shoot', 10), ('destroyed', 36),
-                        ('dash', 1), ('guard', 1), ('overdrive', 14)):
+                        ('dash', 1), ('guard', 1), ('overdrive', 14), ('skate', 1), ('brake', 1), ('land', 3), ('takeoff', 1),
+                        ('brace', 5), ('pivot', 4), ('qb_f', 1), ('qb_b', 1), ('qb_l', 1), ('qb_r', 1)):
         arm.animation_data.action = bpy.data.actions[name]
         for tr in arm.animation_data.nla_tracks:
             tr.mute = True

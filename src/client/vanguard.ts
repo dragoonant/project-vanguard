@@ -33,7 +33,36 @@ const bodyPoint = (x: number, y: number, z: number) => new THREE.Vector3(x, z, -
 const glowMat = (color: number) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })
 
 /** Clips the frame plays, and whether the view drives their time by hand (true) or lets the mixer run them (false). */
-const CLIPS = { idle: false, walk: false, fly: false, dash: false, guard: false, jump: false, hit: false, melee: true, shoot: true, overdrive: true, destroyed: true } as const
+const CLIPS = {
+  idle: false, walk: false, fly: false, dash: false, guard: false, jump: false, hit: false, melee: true, shoot: true, overdrive: true, destroyed: true,
+  // M2b movement set (MOVE-5..9)
+  skate: false, brake: false, takeoff: false, pivot: false, qb_f: false, qb_b: false, qb_l: false, qb_r: false, land: true, brace: true,
+} as const
+const LAND_SEC = 0.45 // how long the stomp clip plays after a land event
+const BRACE_SEC = 0.6 // how long the heavy-fire brace plays after a beam
+const AIM_BONES = ['upperarm_R', 'forearm_R', 'hand_R'] // the rifle arm: aimed on top of whatever the legs do
+const wrap = (a: number) => THREE.MathUtils.euclideanModulo(a + Math.PI, Math.PI * 2) - Math.PI
+
+/** A damped spring for the body's inertia: underdamped, so a hard stop overshoots and settles. */
+class Spring {
+  x = 0
+  v = 0
+  constructor(private k: number, private c: number) {}
+  step(target: number, dt: number): number {
+    this.v += (this.k * (target - this.x) - this.c * this.v) * dt
+    this.x += this.v * dt
+    return this.x
+  }
+}
+
+/** One thruster jet: an additive cone whose base sits on the nozzle and whose tip points along the exhaust. */
+function jet(radius: number, length: number, color = 0xffa040): THREE.Mesh {
+  const g = new THREE.ConeGeometry(radius, length, 10, 1, true).translate(0, length / 2, 0) // the wide base on the nozzle, the tip out along +y
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(1.6), transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide }))
+  m.visible = false
+  m.frustumCulled = false
+  return m
+}
 export type ClipName = keyof typeof CLIPS
 export type ModelStatus = 'loading' | 'rigged' | 'standin'
 
@@ -80,6 +109,22 @@ export class VanguardModel {
   private wasOd = false
   private deadT = 0
   private forced: ClipName | null = null // the gallery's pick
+  // M2b: inertia, aim layer, jets
+  private bones = new Map<string, THREE.Object3D>()
+  private aimQ = new Map<string, THREE.Quaternion>()
+  private aimW = 0
+  private pitch = new Spring(90, 8.5)
+  private roll = new Spring(90, 8.5)
+  private drop = new Spring(160, 13)
+  private push = new Spring(120, 11)
+  private velS = new THREE.Vector2()
+  private velPrev = new THREE.Vector2()
+  private landT = 9
+  private landS = 0
+  private braceT = 9
+  private jets: { mesh: THREE.Mesh; dir: THREE.Vector3; kind: 'qb' | 'foot' }[] = []
+  private qbDir = new THREE.Vector2() // the current quick boost, in the legs' frame (x machine left, y forward)
+  private qbT = 9
 
   constructor() {
     const slate = mat(COLORS.slate)
@@ -341,6 +386,30 @@ export class VanguardModel {
       const v = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.22), this.ventGlow)
       holder('chest', x, -0.15, 0.735).add(v)
     }
+    // quick-boost jets (model axes: +x machine left, +y up, +z forward): back, front, both sides; leg boosters at the heels
+    const addJet = (bone: string, x: number, y: number, z: number, dir: [number, number, number], r: number, len: number, kind: 'qb' | 'foot') => {
+      const m = jet(r, len)
+      const d = new THREE.Vector3(...dir).normalize()
+      m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d)
+      holder(bone, x, y, z).add(m)
+      this.jets.push({ mesh: m, dir: d, kind })
+    }
+    for (const x of [-0.03, 0.15]) addJet('chest', x, 0.2, 0.66, [0, 0, -1], 0.34, 3.4, 'qb')
+    for (const x of [0.0, 0.12]) addJet('pelvis', x, -0.1, 0.5, [0, -0.2, 1], 0.26, 2.4, 'qb')
+    addJet('chest', 0.33, 0.0, 0.72, [1, -0.1, 0], 0.3, 2.8, 'qb')
+    addJet('chest', -0.21, 0.0, 0.72, [-1, -0.1, 0], 0.3, 2.8, 'qb')
+    addJet('foot_L', 0.211, 0.07, 0.07, [0, -0.35, -1], 0.16, 1.4, 'foot')
+    addJet('foot_R', -0.089, 0.07, 0.07, [0, -0.35, -1], 0.16, 1.4, 'foot')
+    model.traverse((o) => { if ((o as THREE.Bone).isBone) this.bones.set(o.name, o) })
+    // the aim pose: the shoot clip's aim key (7), read once, then laid over every gait while firing
+    const shoot = this.actions.get('shoot')
+    if (shoot) {
+      for (const [n, a] of this.actions) a.setEffectiveWeight(n === 'shoot' ? 1 : 0)
+      shoot.time = 7 / FPS
+      this.mixer.update(0)
+      for (const n of AIM_BONES) { const b = this.bones.get(n); if (b) this.aimQ.set(n, b.quaternion.clone()) }
+      for (const [n, a] of this.actions) a.setEffectiveWeight(n === 'idle' ? 1 : 0)
+    }
     this.status = 'rigged'
   }
 
@@ -367,10 +436,44 @@ export class VanguardModel {
     this.recoil = 1
   }
 
+  /** [MOVE-7] The stomp: the stomp clip from the start, and a dip in the body spring. */
+  onLand(strength: number): void {
+    this.landT = 0
+    this.landS = strength
+    this.drop.v -= 3 + strength * 5
+  }
+
+  /** [DASH-2] A quick boost: which way it throws the frame, for the lean and the jets. */
+  onDash(dir: { x: number; z: number }, legYaw: number): void {
+    const c = Math.cos(legYaw), s = Math.sin(legYaw)
+    this.qbDir.set(dir.x * c - dir.z * s, dir.x * s + dir.z * c) // x: machine left, y: forward
+    this.qbT = 0
+  }
+
+  /** [BEAM-2] Heavy fire: brace, and the recoil shoves the whole frame back. */
+  onBeam(charge01: number): void {
+    this.braceT = 0
+    this.push.v -= 5 + charge01 * 6
+    this.pitch.v -= 1.5 + charge01 * 2
+  }
+
+  /** [MSL-2] A salvo leaving the shoulder grids rocks the chest. */
+  onVolley(): void {
+    this.pitch.v -= 1.2
+  }
+
+  /** World positions of the two feet (for sparks and grit). */
+  feet(a: THREE.Vector3, b: THREE.Vector3): void {
+    const l = this.bones.get('foot_L'), r = this.bones.get('foot_R')
+    if (l && r) { l.getWorldPosition(a); r.getWorldPosition(b); return }
+    this.legL.knee.getWorldPosition(a)
+    this.legR.knee.getWorldPosition(b)
+  }
+
   update(f: Frame, dt: number, time: number): void {
     const pos = new THREE.Vector3(f.pos.x, f.pos.y, f.pos.z)
     this.root.position.copy(pos)
-    this.root.rotation.y = f.yaw
+    this.root.rotation.y = f.legYaw ?? f.yaw // [MOVE-8] the legs' facing; the torso twists from it
     const moved = Math.hypot(pos.x - this.lastPos.x, pos.z - this.lastPos.z)
     this.lastPos.copy(pos)
     const grounded = f.pos.y < 0.05
@@ -387,8 +490,26 @@ export class VanguardModel {
     this.lean.y += (THREE.MathUtils.clamp(-side / 50, -0.3, 0.3) - this.lean.y) * k
     this.body.rotation.x = this.lean.x * 0.5
     this.body.rotation.z = this.lean.y
-    this.rig.rotation.x = this.lean.x * 0.5
-    this.rig.rotation.z = this.lean.y
+    this.torso.rotation.y = this.twist(f)
+    // inertia: the body lags what the legs do; a hard stop pitches it forward, a burst throws it back, and it settles
+    const ly = f.legYaw ?? f.yaw
+    const cl = Math.cos(ly), sl = Math.sin(ly)
+    const sdt = Math.min(dt, 1 / 30)
+    const kv = 1 - Math.exp(-25 * sdt)
+    this.velPrev.copy(this.velS)
+    this.velS.x += (f.vel.x - this.velS.x) * kv
+    this.velS.y += (f.vel.z - this.velS.y) * kv
+    const ax = sdt > 0 ? (this.velS.x - this.velPrev.x) / sdt : 0, az = sdt > 0 ? (this.velS.y - this.velPrev.y) / sdt : 0
+    const aLeft = ax * cl - az * sl, aFwd = ax * sl + az * cl
+    const p = this.pitch.step(THREE.MathUtils.clamp(-aFwd * 0.0045, -0.2, 0.24), sdt)
+    const r = this.roll.step(THREE.MathUtils.clamp(aLeft * 0.0045, -0.2, 0.2), sdt)
+    this.rig.rotation.x = p
+    this.rig.rotation.z = r
+    this.rig.position.y = this.drop.step(0, sdt)
+    this.rig.position.z = this.push.step(0, sdt)
+    this.landT += dt
+    this.braceT += dt
+    this.qbT += dt
     if (this.status === 'rigged') this.poseRig(f, dt)
     else this.poseStandIn(f, time, k, grounded, amp)
     this.effects(f, dt, time)
@@ -475,7 +596,10 @@ export class VanguardModel {
     if (f.hp <= 0) { this.deadT += dt; return { clip: 'destroyed', t: Math.min(this.deadT, 35 / FPS) } }
     this.deadT = 0
     if (this.surge > 0) { this.surge = Math.max(0, this.surge - dt); return { clip: 'overdrive', t: (0.8 - this.surge) } }
-    if (f.dash) return { clip: 'dash' }
+    if (f.dash) { // the lean the burst throws the frame into, by its direction from the legs
+      const { x, y } = this.qbDir
+      return { clip: Math.abs(y) >= Math.abs(x) ? (y >= 0 ? 'qb_f' : 'qb_b') : x > 0 ? 'qb_l' : 'qb_r' }
+    }
     if (f.skill) {
       // Storm spins the whole frame with the blade out; Rush leads with the strike pose
       const p = f.skill.kind === 'storm' ? Math.min(1, f.skill.t / tuning.arc.stormTime) : f.skill.struck ? 1 : 0.4
@@ -486,12 +610,22 @@ export class VanguardModel {
       const p = Math.min(1, f.melee.t / tuning.melee.stepTime[f.melee.step])
       return { clip: 'melee', t: (1 + p * 19) / FPS }
     }
-    if (f.pos.y > 0.3) return { clip: 'fly' }
-    if (f.firing) return { clip: 'shoot', t: (this.recoil > 0.35 ? 10 : 7) / FPS } // held on the aim, kicked on each shot
-    if (f.vent > 0) return { clip: 'guard' } // venting heat: hunkered down, arms across
+    const grounded = f.pos.y < 0.3
+    if (grounded && this.landT < LAND_SEC) return { clip: 'land', t: Math.min(14, 1 + this.landT * FPS * (1.25 - this.landS * 0.35)) / FPS }
+    if (grounded && this.braceT < BRACE_SEC && f.gait !== 'skate' && f.gait !== 'brake') return { clip: 'brace', t: Math.min(17, 1 + this.braceT * FPS) / FPS } // skating, the shove is enough
+    if (!grounded) return { clip: 'fly' }
+    if (f.takeoff > 0) return { clip: 'takeoff' }
     const speed = Math.hypot(f.vel.x, f.vel.z)
-    if (speed > 1.5) return { clip: 'walk', scale: 0.6 + (1.3 * speed) / tuning.frame.moveSpeed }
-    return { clip: 'idle' }
+    switch (f.gait) {
+      case 'brake': return { clip: 'brake' }
+      case 'land': return { clip: 'brake' }
+      case 'skate': return { clip: 'skate', scale: 0.7 + (0.6 * speed) / tuning.frame.moveSpeed }
+      case 'walk': return f.vent > 0 ? { clip: 'walk', scale: 0.5 } : { clip: 'walk', scale: 0.55 + (0.75 * speed) / tuning.frame.walkSpeed }
+      default:
+        if (f.vent > 0) return { clip: 'guard' } // venting heat: hunkered down, arms across
+        if (f.pivot) return { clip: 'pivot' }
+        return { clip: 'idle' }
+    }
   }
 
   private poseRig(f: Frame, dt: number): void {
@@ -511,17 +645,42 @@ export class VanguardModel {
     this.mixer!.update(dt)
     // Storm: the whole frame turns with the blade
     this.rig.rotation.y = f.skill?.kind === 'storm' ? Math.min(1, f.skill.t / tuning.arc.stormTime) * Math.PI * 2 : 0
-    // while firing, the chest turns toward the aim (about the model's up axis)
-    const aimLocal = THREE.MathUtils.euclideanModulo(f.aimYaw - f.yaw + Math.PI, Math.PI * 2) - Math.PI
-    if (this.chestBone && f.firing && !f.melee && !f.skill && this.forced === null) {
-      const c = this.chestBone
-      c.parent!.updateWorldMatrix(true, false)
-      const pq = c.parent!.getWorldQuaternion(new THREE.Quaternion())
-      const up = new THREE.Vector3(0, 1, 0).applyQuaternion(this.root.getWorldQuaternion(new THREE.Quaternion()))
-      const twist = new THREE.Quaternion().setFromAxisAngle(up, THREE.MathUtils.clamp(aimLocal, -0.9, 0.9))
-      c.quaternion.premultiply(pq.clone().invert().multiply(twist).multiply(pq))
+    // [MOVE-8] the torso turns from the legs (and on to the aim while firing), about the body's up axis
+    const free = !f.melee && !f.skill && this.forced === null && f.hp > 0
+    if (this.chestBone && f.skill?.kind !== 'storm' && this.forced === null) {
+      const up = new THREE.Vector3(0, 1, 0).applyQuaternion(this.rig.getWorldQuaternion(new THREE.Quaternion()))
+      this.turnBone(this.chestBone, up, this.twist(f))
+    }
+    // the rifle arm: the aim pose over whatever the legs do, kicked up by each shot
+    this.aimW += ((f.firing && free ? 1 : 0) - this.aimW) * (1 - Math.exp(-14 * dt))
+    if (this.aimW > 0.01) {
+      for (const n of AIM_BONES) {
+        const b = this.bones.get(n), q = this.aimQ.get(n)
+        if (b && q) b.quaternion.slerp(q, this.aimW)
+      }
+      const arm = this.bones.get('upperarm_R')
+      if (arm && this.recoil > 0) {
+        const right = new THREE.Vector3(Math.cos(f.aimYaw), 0, -Math.sin(f.aimYaw))
+        this.turnBone(arm, right, -this.recoil * 0.3 * this.aimW)
+      }
     }
     this.sword.visible = !!f.melee || !!f.skill || this.forced === 'melee'
+  }
+
+  /** Torso twist from the legs: to the torso's facing, and on toward the aim while firing; never past 110 degrees. */
+  private twist(f: Frame): number {
+    if (this.forced !== null || f.hp <= 0) return 0
+    let t = wrap(f.yaw - (f.legYaw ?? f.yaw))
+    if (f.firing && !f.melee && !f.skill) t += THREE.MathUtils.clamp(wrap(f.aimYaw - f.yaw), -0.9, 0.9)
+    return THREE.MathUtils.clamp(t, -1.92, 1.92)
+  }
+
+  /** Turn a bone about a world-space axis through its own pivot. */
+  private turnBone(b: THREE.Object3D, axis: THREE.Vector3, angle: number): void {
+    b.parent!.updateWorldMatrix(true, false)
+    const pq = b.parent!.getWorldQuaternion(new THREE.Quaternion())
+    const r = new THREE.Quaternion().setFromAxisAngle(axis, angle)
+    b.quaternion.premultiply(pq.clone().invert().multiply(r).multiply(pq))
   }
 
   private effects(f: Frame, dt: number, time: number): void {
@@ -529,11 +688,24 @@ export class VanguardModel {
     ;(this.muzzle.material as THREE.MeshBasicMaterial).opacity = this.recoil * 0.95
     this.muzzle.scale.setScalar(0.6 + this.recoil)
 
-    // thrusters on boost or dash
-    const thrust = f.dash ? 1.6 : f.boosting ? 1 : 0
+    // the climb thrusters fire down on boost and takeoff
+    const thrust = f.boosting ? 1 : f.takeoff > 0 ? 0.5 : 0
     for (const fl of this.flames) {
       fl.visible = thrust > 0
       fl.scale.set(1, thrust * (0.8 + Math.random() * 0.4), 1)
+    }
+    // quick-boost jets blast out the side away from the burst, full at the start and fading; heel boosters while skating
+    const qb = f.dash ? 1 : Math.max(0, 1 - (this.qbT - 0.22) / 0.18)
+    const ex = new THREE.Vector3(-this.qbDir.x, 0, -this.qbDir.y) // the exhaust, in model axes
+    const speed01 = Math.min(1, Math.hypot(f.vel.x, f.vel.z) / tuning.frame.moveSpeed)
+    const foot = f.pos.y < 0.3 && (f.gait === 'skate' || f.gait === 'brake') ? (f.gait === 'brake' ? 0.5 : 0.45 + speed01 * 0.55) : 0
+    for (const j of this.jets) {
+      const w = j.kind === 'qb' ? (this.qbT < 0.4 ? qb * Math.max(0, j.dir.x * ex.x + j.dir.z * ex.z) : 0) : foot
+      j.mesh.visible = w > 0.05
+      if (j.mesh.visible) {
+        const fl = 0.8 + Math.random() * 0.4
+        j.mesh.scale.set(0.7 + w * 0.5, w * fl * (j.kind === 'qb' ? 1.4 : 1), 0.7 + w * 0.5)
+      }
     }
 
     // heavies: the back cannons drop from carry to level while charging or in Overdrive; tips glow with the charge

@@ -1,4 +1,4 @@
-// FROZEN CONTRACT (M1, widened for M2 on 2026-12-22). The engine and the client meet here. Changing a shape needs a matching edit to
+// FROZEN CONTRACT (M1, widened for M2 and M2b on 2026-12-22). The engine and the client meet here. Changing a shape needs a matching edit to
 // docs/spec/10-rules.md section 0 and both sides. Spec ids are in brackets.
 // No DOM, three.js or React anywhere in src/engine/. State is plain JSON [ARCH-6].
 import type tuningJson from '../data/tuning.json'
@@ -102,7 +102,17 @@ export interface Frame {
   missileAmmo: number
   missileReload: number // seconds toward the next round
   shieldFor: number // seconds of Break-shield invulnerability left [DRN-5] (also counted in invuln)
+  // M2b movement [MOVE-5..9]
+  gait: Gait
+  legYaw: number // the legs' facing; `yaw` is the torso's [MOVE-8]
+  spool: number // seconds of held stick on the ground toward skating [MOVE-5]
+  takeoff: number // seconds of takeoff squat left; 0 = none [MOVE-3]
+  landLag: number // seconds of landing recovery left [MOVE-7]
+  pivot: boolean // standing, the legs are stepping round under the torso [MOVE-8]
 }
+
+/** [MOVE-9] What the frame's legs are doing this tick (the client poses from it). */
+export type Gait = 'stand' | 'walk' | 'skate' | 'brake' | 'air' | 'land' | 'dash'
 
 export interface Drone {
   kind: DroneKind
@@ -170,12 +180,13 @@ export interface Stats {
   shielded: number
   storms: number
   rushes: number
+  swings: number // melee steps started (M2b)
 }
 
 export type Status = 'playing' | 'won' | 'lost'
 
 export interface GameState {
-  v: 2
+  v: 3
   setup: Setup
   tick: number
   status: Status
@@ -222,6 +233,8 @@ export type GameEvent =
   | { type: 'pike'; id: number; targetId: number }
   | { type: 'shielded'; source: 'burst' | 'bolt' }
   | { type: 'skill'; kind: 'storm' | 'rush' }
+  | { type: 'takeoff'; pos: Vec3 }
+  | { type: 'land'; pos: Vec3; strength: number }
 
 export interface StepResult { state: GameState; events: GameEvent[] }
 

@@ -6,13 +6,13 @@ An original third-person war-frame action game for the browser: controller first
 
 ![Mid-fight: blade drawn, lock on a Spore](docs/screenshots/m1-fight.png)
 
-## Status: M2, Overdrive, drones and the heavy weapons
+## Status: M2b in progress (movement done), after M2's Overdrive, drones and heavy weapons
 - One arena (Sortie 01: Kessler Yard) and one wave of three surges of Spores (exploding chaff) and Lancers (ranged spitters).
-- VANGUARD is a rigged 3D model of the A3 concept (`docs/research/concepts/a3-vanguard-armed-2.png`), with 11 clips. The procedural stand-in shows only if the model fails to load.
+- VANGUARD is a rigged 3D model of the A3 concept (`docs/research/concepts/a3-vanguard-armed-2.png`), with 21 clips. The procedural stand-in shows only if the model fails to load.
 - What the frame does:
-  - move and boost-hover
+  - heavy, fast movement (M2b): a few heavy steps, then the leg boosters light and it skates; it skids when you let go or reverse, swings round in an arc, squats before it climbs, stomps when it lands, and its torso turns to fight while the legs carry it the other way
   - reactor heat that vents at the redline
-  - 3 dash charges, and a **Phase Step**: dash just before a hit lands to blink behind the attacker in slow motion
+  - 3 **quick boosts** that chain, throw the frame into a lean with jets firing the other way and carry it on into a skate; a **Phase Step** when one lands just before a hit blinks it behind the attacker in slow motion
   - a three-hit wing-blade combo with a lunge, hit-stop and hit sparks
   - the rail rifle, which fires along the crosshair, with aim assist and lock-on
   - **back beam cannons**: hold to charge, release to fire a piercing beam
@@ -29,8 +29,8 @@ An original third-person war-frame action game for the browser: controller first
 | Move / camera | Left stick / right stick | WASD / mouse (click to capture) or arrows |
 | Rail rifle | RT (hold) | Left button or J |
 | Wing blade | X (press again to chain) | Right button or F |
-| Dash / Phase Step | B | Shift |
-| Boost | A (hold) | Space |
+| Quick boost / Phase Step | B | Shift |
+| Boost (climb) | A (hold) | Space |
 | Lock on | R3 | Tab, R or middle button |
 | Beam cannons | RB (hold to charge, release) | E (hold, release) |
 | Missiles | LT (hold to paint, release) | Q (hold, release) |

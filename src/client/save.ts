@@ -5,7 +5,7 @@ import { query } from '../engine/index.ts'
 import missions from '../data/missions.json' with { type: 'json' }
 
 export const SAVE_KEY = 'pv-save'
-export const SAVE_VERSION = 2
+export const SAVE_VERSION = 3
 
 export interface SaveEnvelope {
   game: 'project-vanguard'
@@ -68,12 +68,24 @@ export function readSave(): SaveRead {
   }
   const env = raw as Partial<SaveEnvelope>
   if (!env || typeof env !== 'object' || env.game !== 'project-vanguard') return { ok: false, reason: 'The save in this slot belongs to a different game.' }
+  if (env.version === 2) migrateV2(env) // [SAV-3] M2b added movement fields; a v2 sortie still continues
   if (env.version !== SAVE_VERSION) return { ok: false, reason: `The save is from another version of the game (save v${String(env.version)}, game v${SAVE_VERSION}).` }
   const snap = env.snapshot as Partial<GameState> | undefined
-  if (!snap || snap.v !== 2 || !snap.frame || !Array.isArray(snap.enemies) || !snap.setup) return { ok: false, reason: 'The saved sortie is incomplete.' }
+  if (!snap || snap.v !== 3 || !snap.frame || !Array.isArray(snap.enemies) || !snap.setup) return { ok: false, reason: 'The saved sortie is incomplete.' }
   if (!missions.missions.some((m) => m.id === snap.setup!.missionId)) return { ok: false, reason: `The saved sortie uses a mission that is no longer in the game (${String(snap.setup.missionId)}).` }
   if (snap.status !== 'playing') return { ok: false, reason: 'The saved sortie had already ended.' }
   return { ok: true, save: env as SaveEnvelope }
+}
+
+/** v2 -> v3: the M2b movement fields start at rest, facing where the torso faces. */
+function migrateV2(env: Partial<SaveEnvelope>): void {
+  const snap = env.snapshot as unknown as { v: number; frame?: { yaw: number }; stats?: Record<string, number> } | undefined
+  if (snap && snap.v === 2 && snap.frame) {
+    Object.assign(snap.frame, { gait: 'stand', legYaw: snap.frame.yaw, spool: 0, takeoff: 0, landLag: 0, pivot: false })
+    if (snap.stats) snap.stats.swings ??= 0
+    snap.v = 3
+  }
+  env.version = 3
 }
 
 export function ago(ms: number): string {

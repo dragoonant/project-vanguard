@@ -62,7 +62,7 @@ export function hud(s: GameState): Hud {
     dashCharges: f.dashCharges,
     dashMax: T.dash.charges,
     dashRechargeFrac: f.dashCharges >= T.dash.charges ? 1 : Math.min(1, f.dashRecharge / T.dash.rechargeSec),
-    dashReady: f.dashCharges > 0 && !venting && f.dash === null,
+    dashReady: f.dashCharges > 0 && !venting && f.skill === null && (f.dash === null || f.dash.t >= T.dash.chainFrom), // [DASH-2] chains
     gunReady: !venting && f.melee === null,
     boosting: f.boosting,
     altitude: f.pos.y,

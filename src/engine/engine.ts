@@ -114,7 +114,7 @@ export function createGame(setup: Setup): GameState {
   stored.loadout = { drones: sanitiseLoadout(stored.loadout, T.drones.slots) } // [DRN-1, DRN-6]
   const st = M.arena.playerStart
   return {
-    v: 2,
+    v: 3,
     setup: stored,
     tick: 0,
     status: 'playing',
@@ -143,6 +143,7 @@ export function createGame(setup: Setup): GameState {
       beamCharge: 0, beamCooldown: 0, beamHeld: false,
       missilesHeld: false, painted: [], paintIn: 0, missileAmmo: T.missiles.ammo, missileReload: 0,
       shieldFor: 0,
+      gait: 'stand', legYaw: st.yaw, spool: 0, takeoff: 0, landLag: 0, pivot: false,
     },
     drones: (stored.loadout.drones as DroneKind[]).map((kind) => ({ kind, cd: 0 })),
     enemies: [],
@@ -150,7 +151,7 @@ export function createGame(setup: Setup): GameState {
     surge: { index: -1, queue: [], spawnTimer: 0, delay: T.mission.firstSurgeDelay, spawned: 0 },
     slowmo: 0,
     stats: { kills: 0, shots: 0, shotHits: 0, meleeHits: 0, dashes: 0, dodges: 0, phaseSteps: 0, overheats: 0, damageTaken: 0, damageDealt: 0,
-      overdrives: 0, breaks: 0, beams: 0, beamHits: 0, missiles: 0, missileHits: 0, pikeShots: 0, shielded: 0, storms: 0, rushes: 0,
+      overdrives: 0, breaks: 0, beams: 0, beamHits: 0, missiles: 0, missileHits: 0, pikeShots: 0, shielded: 0, storms: 0, rushes: 0, swings: 0,
     },
   }
 }
@@ -236,8 +237,13 @@ function frameTimers(c: Ctx) {
   f.invuln = Math.max(0, f.invuln - dt)
   if (f.dash) {
     f.dash.t += dt
-    if (f.dash.t >= T.dash.time) f.dash = null
+    if (f.dash.t >= T.dash.time) { // [DASH-5] the burst ends; part of its speed carries into a skate or a skid
+      f.vel.x = f.dash.dir.x * T.dash.speed * T.dash.carry
+      f.vel.z = f.dash.dir.z * T.dash.speed * T.dash.carry
+      f.dash = null
+    }
   }
+  f.landLag = Math.max(0, f.landLag - dt)
   // [DASH-1] recharge while below the maximum
   if (f.dashCharges >= T.dash.charges) f.dashRecharge = 0
   else {
@@ -288,7 +294,8 @@ function lockStage(c: Ctx, inp: PilotInput) {
 function dashStage(c: Ctx, inp: PilotInput) {
   const { s, T } = c
   const f = s.frame
-  if (!inp.dash || f.dashCharges <= 0 || f.vent > 0 || f.dash || f.skill) return // [ARCH-3] ignored, emits nothing
+  if (!inp.dash || f.dashCharges <= 0 || f.vent > 0 || f.skill) return // [ARCH-3] ignored, emits nothing
+  if (f.dash && f.dash.t < T.dash.chainFrom) return // [DASH-2] a quick boost chains only after chainFrom
   const w = worldMove(inp)
   const len = Math.hypot(w.x, w.z)
   const dir = len > 1e-3 ? { x: w.x / len, z: w.z / len } : (() => { const b = fwd(f.yaw); return { x: -b.x, z: -b.z } })()
@@ -296,6 +303,8 @@ function dashStage(c: Ctx, inp: PilotInput) {
   f.dash = { t: 0, dir }
   f.invuln = Math.max(f.invuln, T.dash.invuln)
   f.melee = null // [DASH-4]
+  f.landLag = 0 // [MOVE-7] a quick boost cancels the landing
+  f.spool = T.frame.skateSpool // [MOVE-5] the boosters are lit: it comes out of the burst skating
   s.stats.dashes++
   addHeat(c, T.dash.heat)
   c.ev.push({ type: 'dash', dir: { x: dir.x, z: dir.z } })
@@ -317,6 +326,7 @@ function startMeleeStep(c: Ctx, step: 0 | 1 | 2) {
   const f = s.frame
   f.melee = { step, t: 0, queued: false, struck: false, targetId: pickLungeTarget(c) }
   if (step === 2) addHeat(c, T.melee.heat[2]) // [MEL-5]
+  s.stats.swings++
   c.ev.push({ type: 'slash', step })
 }
 
@@ -478,31 +488,53 @@ function capProjectiles(c: Ctx) {
 }
 
 // ---------------------------------------------------------------- frame movement [MOVE]
+const DEG = PI / 180
+
 function moveFrame(c: Ctx, inp: PilotInput) {
   const { s, T, dt, M } = c
   const f = s.frame
+  const F = T.frame
+  const grounded = f.pos.y <= 0
 
-  // MOVE-3 boost / gravity
+  // MOVE-3 boost: a squat on the ground first, then the climb; gravity otherwise
   const wantBoost = inp.boost && f.vent <= 0 && !f.skill
+  if (!wantBoost) { f.boosting = false; f.takeoff = 0 }
+  else if (!f.boosting) {
+    if (f.takeoff > 0) {
+      f.takeoff = Math.max(0, f.takeoff - dt)
+      if (f.takeoff <= 1e-9) { f.takeoff = 0; f.boosting = true }
+    } else if (grounded && !f.dash) {
+      f.landLag = 0 // [MOVE-7] boosting cancels the landing
+      c.ev.push({ type: 'takeoff', pos: { ...f.pos } })
+      if (F.takeoffSec > 0) f.takeoff = F.takeoffSec
+      else f.boosting = true
+    } else f.boosting = true // already in the air (or in a quick boost): climb at once
+  }
   if (f.dash) f.vel.y = 0
-  else if (wantBoost) {
-    if (f.pos.y < T.frame.hoverMax) f.vel.y = T.frame.boostClimb
-    else { f.vel.y = 0; f.pos.y = T.frame.hoverMax }
-  } else f.vel.y -= T.frame.gravity * dt
-  if (wantBoost) addHeat(c, T.frame.boostHeatPerSec * dt)
-  f.boosting = wantBoost && f.vent <= 0
+  else if (f.boosting) {
+    if (f.pos.y < F.hoverMax) f.vel.y = F.boostClimb
+    else { f.vel.y = 0; f.pos.y = F.hoverMax }
+  } else if (grounded) f.vel.y = Math.min(0, f.vel.y)
+  else f.vel.y -= F.gravity * dt
+  if (f.boosting) addHeat(c, F.boostHeatPerSec * dt)
 
   // horizontal velocity
   const wish = worldMove(inp)
-  const moving = Math.hypot(wish.x, wish.z) > 1e-3
-  const approach = 1 - Math.exp(-T.frame.moveAccel * dt)
+  const wl = Math.hypot(wish.x, wish.z)
+  const moving = wl > 1e-3
+  const m = f.melee
+  // MOVE-5 the skate spool: a held stick on the ground lights the leg boosters after skateSpool
+  if (f.vent > 0 || m || f.skill || (grounded && wl < 0.6)) f.spool = 0
+  else if (grounded) f.spool = Math.min(F.skateSpool, f.spool + dt)
   let faceYaw: number | null = null // set directly (lunge, melee)
   let wantYaw: number | null = null // turned toward at turnRate
-  const m = f.melee
+  const hs = Math.hypot(f.vel.x, f.vel.z)
   if (f.dash) {
     f.vel.x = f.dash.dir.x * T.dash.speed
     f.vel.z = f.dash.dir.z * T.dash.speed
+    f.gait = 'dash'
   } else if (f.skill) {
+    f.gait = 'stand'
     if (f.skill.kind === 'storm') { f.vel.x = 0; f.vel.z = 0 } // cannot move during the spin [ARC-2]
     else {
       const t = findEnemy(s, f.skill.targetId)
@@ -513,9 +545,11 @@ function moveFrame(c: Ctx, inp: PilotInput) {
         const sp = Math.min(T.arc.rushSpeed, Math.max(0, d - T.melee.lungeStop) / dt)
         f.vel.x = d > EPS ? (dx / d) * sp : 0
         f.vel.z = d > EPS ? (dz / d) * sp : 0
+        f.gait = 'dash'
       } else { f.vel.x = 0; f.vel.z = 0 }
     }
   } else if (m) {
+    f.gait = 'stand'
     const t = findEnemy(s, m.targetId)
     if (t && !m.struck) {
       const dx = t.pos.x - f.pos.x, dz = t.pos.z - f.pos.z
@@ -525,20 +559,52 @@ function moveFrame(c: Ctx, inp: PilotInput) {
         const sp = Math.min(T.melee.lungeSpeed, (d - T.melee.lungeStop) / dt)
         f.vel.x = (dx / d) * sp
         f.vel.z = (dz / d) * sp
+        f.gait = 'dash'
       } else { f.vel.x = 0; f.vel.z = 0 }
-    } else { f.vel.x -= f.vel.x * approach; f.vel.z -= f.vel.z * approach } // stick ignored during a step [MEL-2]
+    } else { // stick ignored during a step [MEL-2]
+      const approach = 1 - Math.exp(-F.moveAccel * dt)
+      f.vel.x -= f.vel.x * approach; f.vel.z -= f.vel.z * approach
+    }
   } else {
-    let speed = T.frame.moveSpeed
-    if (f.boosting) speed *= T.frame.boostSpeedScale
+    let speed = F.moveSpeed
+    if (f.boosting) speed *= F.boostSpeedScale
     if (f.firing) speed *= T.gun.moveScale
     if (f.vent > 0) speed *= T.heat.ventMoveScale
     if (f.beamCharge > 0) speed *= T.beam.moveScale // [BEAM-1]
     if (f.odLeft > 0) speed *= T.overdrive.speedScale // [OVD-3]
-    f.vel.x += (wish.x * speed - f.vel.x) * approach
-    f.vel.z += (wish.z * speed - f.vel.z) * approach
+    const brakeTo = (rate: number) => { // slow along the current heading
+      const n = Math.max(0, hs - rate * dt)
+      const k = hs > EPS ? n / hs : 0
+      f.vel.x *= k; f.vel.z *= k
+    }
+    const fast = hs > F.walkSpeed + 1
+    const off = moving && hs > EPS ? Math.acos(clamp((f.vel.x * wish.x + f.vel.z * wish.z) / (hs * wl), -1, 1)) : 0
+    if (f.landLag > 0) { brakeTo(F.brakeDecel); f.gait = 'land' } // MOVE-7
+    else if (!grounded) { // MOVE-6 air: heavy, slow to change
+      const k = 1 - Math.exp(-F.airAccel * dt)
+      f.vel.x += (wish.x * speed - f.vel.x) * k
+      f.vel.z += (wish.z * speed - f.vel.z) * k
+      f.gait = 'air'
+    } else if (fast && (!moving || off > F.brakeAngleDeg * DEG)) { brakeTo(F.brakeDecel); f.gait = 'brake' } // MOVE-5 skid
+    else if (f.spool >= F.skateSpool && moving) { // MOVE-5 skate: the heading swings round at skateTurn, speed builds slowly
+      const target = speed * Math.min(1, wl)
+      let h = hs > 0.5 ? Math.atan2(f.vel.x, f.vel.z) : Math.atan2(wish.x, wish.z)
+      h = turnToward(h, Math.atan2(wish.x, wish.z), F.skateTurn * dt)
+      let n = hs + (target - hs) * (1 - Math.exp(-F.skateAccel * dt))
+      if (hs < Math.min(F.walkSpeed, target)) n = Math.max(n, hs + (Math.min(F.walkSpeed, target) - hs) * (1 - Math.exp(-F.moveAccel * dt))) // never slower off the mark than a walk
+      f.vel.x = Math.sin(h) * n
+      f.vel.z = Math.cos(h) * n
+      f.gait = 'skate'
+    } else { // MOVE-1 walk
+      const k = 1 - Math.exp(-F.moveAccel * dt)
+      const sp = Math.min(F.walkSpeed, speed)
+      f.vel.x += (wish.x * sp - f.vel.x) * k
+      f.vel.z += (wish.z * sp - f.vel.z) * k
+      f.gait = Math.hypot(f.vel.x, f.vel.z) > 0.8 ? 'walk' : 'stand'
+    }
   }
 
-  // MOVE-2 facing
+  // MOVE-2 torso facing
   if (faceYaw === null && !m && !f.skill) {
     const locked = findEnemy(s, f.lockId)
     if (f.firing) wantYaw = f.aimYaw
@@ -546,15 +612,43 @@ function moveFrame(c: Ctx, inp: PilotInput) {
     else if (moving && !f.dash) wantYaw = Math.atan2(wish.x, wish.z)
   }
   if (faceYaw !== null) f.yaw = faceYaw
-  else if (wantYaw !== null) f.yaw = turnToward(f.yaw, wantYaw, T.frame.turnRate * dt)
+  else if (wantYaw !== null) f.yaw = turnToward(f.yaw, wantYaw, F.turnRate * dt)
+
+  // MOVE-8 legs: along the travel on the ground (backwards when that is nearer the torso), else under the torso
+  const ns = Math.hypot(f.vel.x, f.vel.z)
+  let legWant: number | null = null
+  if (f.dash) f.pivot = false // the legs hold through a quick boost: the frame is thrown sideways or back, not turned
+  else if (grounded && ns > 1.5) {
+    f.pivot = false
+    legWant = Math.atan2(f.vel.x, f.vel.z)
+    if (Math.abs(wrapPi(legWant - f.yaw)) > 120 * DEG) legWant = wrapPi(legWant + PI) // backing off
+  } else if (!grounded) { f.pivot = false; legWant = f.yaw }
+  else {
+    const tw = Math.abs(wrapPi(f.yaw - f.legYaw))
+    if (tw > F.twistMaxDeg * DEG) f.pivot = true // past twistMax the legs step all the way round
+    else if (tw < 2 * DEG) f.pivot = false
+    if (f.pivot) legWant = f.yaw
+  }
+  if (legWant !== null) f.legYaw = wrapPi(turnToward(f.legYaw, legWant, F.legTurn * dt))
+  const twist = wrapPi(f.yaw - f.legYaw), lim = PI / 2 + 20 * DEG
+  if (Math.abs(twist) > lim) f.legYaw = wrapPi(f.yaw - Math.sign(twist) * lim) // never past 110 degrees
 
   // integrate
   f.pos.x += f.vel.x * dt
   f.pos.z += f.vel.z * dt
   if (!f.dash) f.pos.y += f.vel.y * dt
-  if (f.pos.y <= 0) { f.pos.y = 0; if (f.vel.y < 0) f.vel.y = 0 }
-  if (f.pos.y > T.frame.hoverMax) { f.pos.y = T.frame.hoverMax; f.vel.y = Math.min(f.vel.y, 0) }
-  resolveCircle(f.pos, T.frame.radius, M) // [MOVE-4]
+  if (f.pos.y <= 0) {
+    const fall = -f.vel.y
+    f.pos.y = 0
+    if (f.vel.y < 0) f.vel.y = 0
+    if (!grounded && fall >= F.landMinFall) { // MOVE-7 landing
+      const strength = clamp(fall / Math.sqrt(2 * F.gravity * F.hoverMax), 0, 1)
+      f.landLag = F.landLagSec * strength
+      c.ev.push({ type: 'land', pos: { ...f.pos }, strength })
+    }
+  }
+  if (f.pos.y > F.hoverMax) { f.pos.y = F.hoverMax; f.vel.y = Math.min(f.vel.y, 0) }
+  resolveCircle(f.pos, F.radius, M) // [MOVE-4]
 }
 
 // ---------------------------------------------------------------- Overdrive [OVD]

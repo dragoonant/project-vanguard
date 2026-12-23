@@ -11,9 +11,8 @@ describe('BEAM back cannons', () => {
     expect(r.state.frame.beamCharge).toBeCloseTo(0.5, 3)
     expect(r.state.frame.heat).toBeCloseTo(10, 1)
     expect(advance(game(), inp({ beam: true }), 3).state.frame.beamCharge).toBeCloseTo(1.2, 6)
-    const slow = advance(game(), inp({ beam: true, moveY: 1 }), 0.5).state.frame.pos.z
-    const fast = advance(game(), inp({ moveY: 1 }), 0.5).state.frame.pos.z
-    expect((slow + 40) / (fast + 40)).toBeCloseTo(0.6, 2)
+    const v = (s: { frame: { vel: { x: number; z: number } } }) => Math.hypot(s.frame.vel.x, s.frame.vel.z) // skating flat out [MOVE-5]
+    expect(v(advance(game(), inp({ beam: true, moveY: 1 }), 3).state) / v(advance(game(), inp({ moveY: 1 }), 3).state)).toBeCloseTo(0.6, 2)
   })
 
   it('BEAM-1 a melee press, a skill or venting drops the charge without firing', () => {

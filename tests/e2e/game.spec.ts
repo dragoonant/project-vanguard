@@ -241,5 +241,75 @@ test('M2 gallery: the rigged frame model loads with its clips, and a sortie play
     for (let i = 0; i < 300 && pv.state().status === 'playing'; i++) { pv.advance(0.1); s.add(pv.model().clip) }
     return [...s]
   })
-  for (const c of ['walk', 'shoot', 'melee']) expect(seen).toContain(c)
+  for (const c of ['skate', 'melee']) expect(seen).toContain(c) // M2b: firing is an arm layer over the gait, not a clip
+})
+
+test('M2b movement: walk, skate, skid, a quick-boost lean, the takeoff squat, flight and the stomp each pose the frame', async ({ page }) => {
+  await page.goto('/?seed=5')
+  await expect.poll(() => page.evaluate(() => window.__pv.model().status), { timeout: 20000 }).toBe('rigged')
+  const seen = await page.evaluate(() => {
+    const pv = window.__pv
+    pv.action('new')
+    if (pv.modal()) pv.action('yes')
+    const out: Record<string, string> = {}
+    const look = () => `${pv.state().frame.gait}/${pv.model().clip}`
+    const run = (name: string, input: Record<string, unknown>, sec: number) => { pv.drive({ camYaw: 0, ...input }); pv.advance(sec); out[name] = look() }
+    run('walk', { moveY: 1 }, 0.15)
+    run('skate', { moveY: 1 }, 1)
+    run('brake', {}, 0.1)
+    run('rest', {}, 1)
+    run('qb', { moveX: 1, dash: true }, 1 / 60)
+    run('after', {}, 1)
+    run('takeoff', { boost: true }, 0.05)
+    run('fly', { boost: true }, 1)
+    pv.drive({ camYaw: 0 })
+    for (let i = 0; i < 120 && pv.state().frame.gait !== 'land'; i++) pv.advance(1 / 60)
+    pv.advance(2 / 60)
+    out.land = look()
+    pv.drive(null)
+    return out
+  })
+  expect(seen.walk).toBe('walk/walk')
+  expect(seen.skate).toBe('skate/skate')
+  expect(seen.brake).toBe('brake/brake')
+  expect(seen.qb).toMatch(/^dash\/qb_[fblr]$/)
+  expect(seen.takeoff).toBe('stand/takeoff')
+  expect(seen.fly).toBe('air/fly')
+  expect(seen.land).toBe('land/land')
+})
+
+test('SAV-1 (M2b): a version 2 save from before the movement change still continues', async ({ page }) => {
+  await page.goto('/?seed=7')
+  await page.waitForFunction(() => !!window.__pv)
+  const v2 = await page.evaluate(() => {
+    const pv = window.__pv
+    pv.action('new')
+    if (pv.modal()) pv.action('yes')
+    pv.autopilot(true)
+    pv.advance(4)
+    pv.autopilot(false)
+    pv.action('quit') // saves and goes to the title, so nothing writes the slot again on reload
+    const s = JSON.parse(JSON.stringify(pv.state()))
+    s.v = 2
+    for (const k of ['gait', 'legYaw', 'spool', 'takeoff', 'landLag', 'pivot']) delete s.frame[k]
+    delete s.stats.swings
+    const env = JSON.parse(localStorage.getItem('pv-save')!)
+    env.version = 2
+    env.snapshot = s
+    localStorage.setItem('pv-save', JSON.stringify(env))
+    return s.tick
+  })
+  await page.reload()
+  await page.waitForFunction(() => !!window.__pv)
+  const cont = page.getByRole('button', { name: /CONTINUE SORTIE/ })
+  await expect(cont).toBeVisible()
+  await cont.click()
+  const f = await page.evaluate(() => { const s = window.__pv.state(); return { v: s.v, tick: s.tick, gait: s.frame.gait, legYaw: s.frame.legYaw, yaw: s.frame.yaw } })
+  expect(f.v).toBe(3)
+  expect(f.tick).toBe(v2)
+  expect(f.gait).toBe('stand')
+  expect(f.legYaw).toBe(f.yaw)
+  expect(await page.evaluate(() => window.__pv.state().stats.swings)).toBe(0)
+  await page.getByRole('button', { name: 'RESUME' }).click()
+  expect((await page.evaluate(() => window.__pv.advance(1))).status).toBe('playing')
 })

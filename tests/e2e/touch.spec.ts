@@ -96,9 +96,10 @@ test('TCH-3: every button fires its action', async ({ page }) => {
   await adv(page, 0.6)
 
   const c = await centre(page, 'melee')
+  const sw0 = (await st(page)).stats.swings
   await f.down(9, c.x, c.y)
   await adv(page, 0.05)
-  expect((await st(page)).frame.melee).not.toBeNull()
+  expect((await st(page)).stats.swings).toBeGreaterThan(sw0) // a swing started (the live loop may have finished it already)
   await f.up(9)
   await adv(page, 1)
 

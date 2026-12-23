@@ -18,7 +18,7 @@ describe('DRN drones', () => {
     expect(kinds({ drones: ['pike', 'aegis'] }, { drones: { slots: 1 } }).drones.map((d) => d.kind)).toEqual(['pike'])
     const s = kinds({ drones: ['pike'] })
     expect(JSON.parse(JSON.stringify(s))).toEqual(s)
-    expect(s.v).toBe(2)
+    expect(s.v).toBe(3)
   })
 
   it('DRN-3 Pike fires a homing shot at the lock target (else the first candidate) every 1.2 s, 12 damage, no splash', () => {

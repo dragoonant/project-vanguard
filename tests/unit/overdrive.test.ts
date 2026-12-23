@@ -66,9 +66,8 @@ describe('OVD Overdrive', () => {
     const b = running(game()); b.frame.dashCharges = 0
     expect(advance(a, idleInput(0), 0.4).state.frame.dashCharges).toBe(0)
     expect(advance(b, idleInput(0), 0.4).state.frame.dashCharges).toBe(1)
-    const d0 = advance(game(), inp({ moveY: 1 }), 0.5).state.frame.pos.z + 40
-    const d1 = advance(running(game()), inp({ moveY: 1 }), 0.5).state.frame.pos.z + 40
-    expect(d1 / d0).toBeCloseTo(1.15, 3)
+    const v = (s: GameState) => Math.hypot(s.frame.vel.x, s.frame.vel.z) // skating flat out [MOVE-5]
+    expect(v(advance(running(game()), inp({ moveY: 1 }), 3).state) / v(advance(game(), inp({ moveY: 1 }), 3).state)).toBeCloseTo(1.15, 2)
   })
 
   it('OVD-3 every point of weapon damage is x1.2 (hit shows base and final)', () => {

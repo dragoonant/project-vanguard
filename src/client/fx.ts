@@ -220,9 +220,58 @@ export class Fx {
     })
   }
 
-  dash(pos: Vec3): void {
-    const c = new THREE.Vector3(pos.x, pos.y + 2.5, pos.z)
-    for (let i = 0; i < 16; i++) this.smoke.emit(c, new THREE.Vector3((Math.random() - 0.5) * 6, Math.random() * 2, (Math.random() - 0.5) * 6), 0.5, 0.5, 0.5, 0.52, 1.6, { drag: 3, grow: 1.5 })
+  /** [DASH-2] A quick boost: a hot blast out the far side of the burst, a dust wake on the ground, a light and a kick. */
+  dash(pos: Vec3, dir: { x: number; z: number } = { x: 0, z: 1 }): void {
+    const c = new THREE.Vector3(pos.x, pos.y + 3.6, pos.z)
+    const back = new THREE.Vector3(-dir.x, 0, -dir.z)
+    for (let i = 0; i < 26; i++) {
+      const v = back.clone().multiplyScalar(18 + Math.random() * 22).add(new THREE.Vector3((Math.random() - 0.5) * 5, (Math.random() - 0.3) * 4, (Math.random() - 0.5) * 5))
+      this.glow.emit(c.clone().addScaledVector(back, 1.2), v, 0.16 + Math.random() * 0.12, 1, 0.62 + Math.random() * 0.2, 0.3, 1.3, { drag: 5 })
+    }
+    if (pos.y < 1) {
+      const g = new THREE.Vector3(pos.x, 0.4, pos.z)
+      for (let i = 0; i < 22; i++) {
+        const v = back.clone().multiplyScalar(6 + Math.random() * 10).add(new THREE.Vector3((Math.random() - 0.5) * 9, Math.random() * 2.5, (Math.random() - 0.5) * 9))
+        this.smoke.emit(g, v, 0.7 + Math.random() * 0.4, 0.55, 0.52, 0.48, 1.8, { drag: 3, grow: 2.2 })
+      }
+    }
+    this.light(c.clone().addScaledVector(back, 2), 0xffa050, 7, 0.18, 26)
+    this.shake = Math.max(this.shake, 0.18)
+  }
+
+  /** [MOVE-5] Leg-booster sparks and grit from a foot skating (intensity 0..1) or skidding (dust). */
+  skid(foot: THREE.Vector3, vel: { x: number; z: number }, intensity: number, dust: boolean, dt: number): void {
+    const n = Math.random() < intensity * dt * 60 ? 1 + Math.floor(intensity * 2.5) : 0
+    const at = new THREE.Vector3(foot.x, 0.15, foot.z)
+    for (let i = 0; i < n; i++) {
+      const v = new THREE.Vector3(-vel.x * (0.3 + Math.random() * 0.5) + (Math.random() - 0.5) * 6, 1.5 + Math.random() * 4, -vel.z * (0.3 + Math.random() * 0.5) + (Math.random() - 0.5) * 6)
+      this.glow.emit(at, v, 0.2 + Math.random() * 0.25, 1, 0.75, 0.4, 0.45, { drag: 1.5, grav: 22 })
+    }
+    if (dust && Math.random() < dt * 30) {
+      const v = new THREE.Vector3(-vel.x * 0.15 + (Math.random() - 0.5) * 3, 1 + Math.random() * 1.5, -vel.z * 0.15 + (Math.random() - 0.5) * 3)
+      this.smoke.emit(at, v, 0.9 + Math.random() * 0.4, 0.5, 0.48, 0.44, 1.5, { drag: 2, grow: 2.5 })
+    }
+  }
+
+  /** [MOVE-7] The stomp: a ring of dust thrown out along the ground and a thump in the camera. */
+  land(pos: Vec3, strength: number): void {
+    const n = Math.round(18 + strength * 30)
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + Math.random() * 0.2
+      const sp = 7 + strength * 12 + Math.random() * 4
+      this.smoke.emit(new THREE.Vector3(pos.x + Math.sin(a) * 1.4, 0.3, pos.z + Math.cos(a) * 1.4), new THREE.Vector3(Math.sin(a) * sp, 0.6 + Math.random() * 1.5, Math.cos(a) * sp), 0.8 + Math.random() * 0.5, 0.56, 0.53, 0.48, 1.7, { drag: 3.2, grow: 2.4 })
+    }
+    for (let i = 0; i < 8 * strength; i++) this.shards.emit(new THREE.Vector3(pos.x, 0.3, pos.z), new THREE.Vector3((Math.random() - 0.5) * 14, 4 + Math.random() * 6, (Math.random() - 0.5) * 14), 0.7, 0.4, 0.38, 0.34, 0.5, { grav: 30 })
+    this.shake = Math.max(this.shake, 0.15 + strength * 0.45)
+  }
+
+  /** [MOVE-3] The climb: the back thrusters blast the ground under the frame. */
+  takeoff(pos: Vec3): void {
+    for (let i = 0; i < 20; i++) {
+      const a = Math.random() * Math.PI * 2, sp = 5 + Math.random() * 7
+      this.smoke.emit(new THREE.Vector3(pos.x, 0.3, pos.z), new THREE.Vector3(Math.sin(a) * sp, 0.4 + Math.random(), Math.cos(a) * sp), 0.7 + Math.random() * 0.3, 0.55, 0.52, 0.48, 1.5, { drag: 3, grow: 2 })
+    }
+    this.shake = Math.max(this.shake, 0.1)
   }
 
   phase(from: Vec3, to: Vec3): void {

@@ -42,18 +42,101 @@ describe('IN input', () => {
 })
 
 describe('MOVE frame movement', () => {
-  it('MOVE-1 velocity approaches wish x speed exponentially at moveAccel', () => {
+  it('MOVE-1 walk: from rest velocity approaches wish x walkSpeed at moveAccel', () => {
     const s = play(game(), inp({ moveY: 1 }), 0.1).state
-    expect(s.frame.vel.z).toBeCloseTo(16 * (1 - Math.exp(-1)), 3)
-    expect(speed(play(game(), inp({ moveY: 1 }), 2).state)).toBeCloseTo(16, 2)
+    expect(s.frame.vel.z).toBeCloseTo(9 * (1 - Math.exp(-1)), 3)
+    expect(s.frame.gait).toBe('walk')
+    expect(play(game(), idleInput(0), 0.5).state.frame.gait).toBe('stand')
   })
 
-  it('MOVE-1 boost x1.25, firing x0.8, venting x0.45', () => {
-    expect(speed(play(game(), inp({ moveY: 1, boost: true }), 1.5).state)).toBeCloseTo(20, 1)
-    expect(speed(play(game(), inp({ moveY: 1, fire: true }), 1.5).state)).toBeCloseTo(12.8, 1)
+  it('MOVE-5 after skateSpool of held stick the frame skates, building to moveSpeed', () => {
+    expect(play(game(), inp({ moveY: 1 }), 0.25).state.frame.gait).toBe('walk')
+    const s = play(game(), inp({ moveY: 1 }), 3).state
+    expect(s.frame.gait).toBe('skate')
+    expect(speed(s)).toBeCloseTo(16, 1)
+    // a half stick never spools: it walks
+    expect(play(game(), inp({ moveY: 0.5 }), 3).state.frame.gait).toBe('walk')
+  })
+
+  it('MOVE-5 skating, the heading swings round at skateTurn; a release or a reversal skids at brakeDecel', () => {
+    const fast = play(game(), inp({ moveY: 1 }), 3).state
+    const turned = step(fast, inp({ moveX: 1 })).state // a 90 degree turn: the heading moves skateTurn x dt, no skid
+    expect(turned.frame.gait).toBe('skate')
+    expect(Math.atan2(turned.frame.vel.x, turned.frame.vel.z)).toBeCloseTo(-4.5 * DT, 4)
+    const rel = play(fast, idleInput(0), 0.1).state
+    expect(rel.frame.gait).toBe('brake')
+    expect(speed(rel)).toBeCloseTo(speed(fast) - 36 * 0.1, 1)
+    const rev = step(fast, inp({ moveY: -1 })).state
+    expect(rev.frame.gait).toBe('brake')
+    // the skid ends in a walk the other way, then the skate builds again
+    const back = play(fast, inp({ moveY: -1 }), 3).state
+    expect(back.frame.vel.z).toBeLessThan(-15)
+  })
+
+  it('MOVE-1 boost x1.25 (in the air), firing x0.8, venting x0.45', () => {
+    expect(speed(play(game(), inp({ moveY: 1, boost: true }), 3).state)).toBeCloseTo(20, 1)
+    expect(speed(play(game(), inp({ moveY: 1, fire: true }), 3).state)).toBeCloseTo(12.8, 1)
     const vented = play(game(), inp({ boost: true }), 4.2).state
     expect(vented.frame.vent).toBeGreaterThan(0)
-    expect(speed(play(vented, inp({ moveY: 1 }), 1.2).state)).toBeCloseTo(7.2, 1)
+    const v = play(vented, inp({ moveY: 1 }), 1.6).state // falls, lands, then walks: venting keeps the leg boosters off
+    expect(v.frame.gait).toBe('walk')
+    expect(speed(v)).toBeCloseTo(7.2, 1)
+  })
+
+  it('MOVE-6 in the air the frame answers the stick at airAccel only', () => {
+    const s = game()
+    s.frame.pos.y = 10
+    const r = step(s, inp({ moveY: 1 })).state
+    expect(r.frame.gait).toBe('air')
+    expect(r.frame.vel.z).toBeCloseTo(16 * (1 - Math.exp(-3 * DT)), 6)
+  })
+
+  it('MOVE-7 a landing from a fall of landMinFall or more emits land and skids for landLagSec x strength; a quick boost cancels it', () => {
+    const s = game()
+    s.frame.pos.y = 14
+    s.frame.vel.x = 0
+    const r = play(s, idleInput(0), 1.2)
+    const land = ofType(r.events, 'land')
+    expect(land).toHaveLength(1)
+    expect(land[0].strength).toBeGreaterThan(0.95)
+    const at = advance(s, idleInput(0), 1.0).state // just after touchdown (0.97 s to fall 14 m)
+    expect(at.frame.gait).toBe('land')
+    expect(at.frame.landLag).toBeGreaterThan(0.15)
+    expect(step(at, inp({ dash: true, moveY: 1 })).state.frame.landLag).toBe(0)
+    // a small hop does not count
+    const hop = game()
+    hop.frame.pos.y = 0.5
+    expect(ofType(play(hop, idleInput(0), 0.5).events, 'land')).toHaveLength(0)
+  })
+
+  it('MOVE-3 a boost from the ground squats for takeoffSec first (emits takeoff); in the air it climbs at once', () => {
+    const r = play(game(), inp({ boost: true }), 0.1 - DT / 2)
+    expect(ofType(r.events, 'takeoff')).toHaveLength(1)
+    expect(r.state.frame.pos.y).toBe(0)
+    expect(r.state.frame.boosting).toBe(false)
+    expect(play(game(), inp({ boost: true }), 0.15).state.frame.pos.y).toBeGreaterThan(0)
+    const air = game()
+    air.frame.pos.y = 5
+    expect(step(air, inp({ boost: true })).state.frame.boosting).toBe(true)
+  })
+
+  it('MOVE-8 the legs follow the travel (backwards when nearer the torso) and never twist past 110 degrees from it', () => {
+    const s = game({ lancer: { speed: 0, strafeSpeed: 0 } })
+    put(s, 'lancer', 0, 0, 'hold') // straight ahead, standing still
+    const locked = step(s, inp({ lockCycle: true })).state
+    expect(locked.frame.lockId).not.toBeNull()
+    const side = play(locked, inp({ moveX: 1 }), 1).state.frame // strafing right (toward -x) with the torso on the lock
+    expect(side.yaw).toBeCloseTo(Math.atan2(-side.pos.x, -side.pos.z), 1) // the torso stays on the lock
+    expect(side.legYaw).toBeLessThan(-1.2) // the legs run sideways, toward -x
+    const back = play(locked, inp({ moveY: -1 }), 1).state.frame // backing off: the legs face forward and walk backwards
+    expect(Math.abs(back.legYaw)).toBeLessThan(0.1)
+    for (const f of [side, back]) expect(Math.abs(Math.atan2(Math.sin(f.yaw - f.legYaw), Math.cos(f.yaw - f.legYaw)))).toBeLessThanOrEqual(Math.PI * 110 / 180 + 1e-9)
+    // standing, the legs stay put until the torso is twistMax away, then step round under it
+    const still = game()
+    put(still, 'lancer', 30, -40, 'emerge')
+    const f = play(still, inp({ fire: true, camYaw: Math.PI / 2 }), 1).state.frame
+    expect(f.yaw).toBeCloseTo(Math.PI / 2, 1)
+    expect(f.legYaw).toBeCloseTo(Math.PI / 2, 1)
   })
 
   it('MOVE-2 facing turns at turnRate toward the move direction', () => {
@@ -82,13 +165,13 @@ describe('MOVE frame movement', () => {
   })
 
   it('MOVE-3 boost climbs at boostClimb to hoverMax, heat rises, gravity brings it down', () => {
-    const half = play(game(), inp({ boost: true }), 0.5).state
-    expect(half.frame.pos.y).toBeCloseTo(4.5, 1)
-    expect(half.frame.heat).toBeCloseTo(13, 0)
+    const half = play(game(), inp({ boost: true }), 0.5).state // 0.1 s squat, then 0.4 s of climb
+    expect(half.frame.pos.y).toBeCloseTo(3.6, 1)
+    expect(half.frame.heat).toBeCloseTo(26 * 0.4, 0)
     const top = play(game(), inp({ boost: true }), 2.2).state
     expect(top.frame.pos.y).toBe(14)
     expect(top.frame.boosting).toBe(true)
-    expect(top.frame.heat).toBeCloseTo(26 * 2.2, 0)
+    expect(top.frame.heat).toBeCloseTo(26 * 2.1, 0)
     const down = play(top, idleInput(0), 1.5).state
     expect(down.frame.pos.y).toBe(0)
     expect(down.frame.boosting).toBe(false)
@@ -104,6 +187,28 @@ describe('MOVE frame movement', () => {
     expect(s.frame.pos.y).toBeLessThan(y)
   })
 
+  it('DASH-2 quick boosts chain: a press after chainFrom starts a new burst, one before it is ignored', () => {
+    let s = step(game(), inp({ dash: true, moveX: 1 })).state
+    s = advance(s, inp({ moveX: 1 }), 0.05).state
+    let r = step(s, inp({ dash: true, moveY: 1 }))
+    expect(ofType(r.events, 'dash')).toHaveLength(0)
+    s = advance(r.state, inp({ moveX: 1 }), 0.07).state
+    r = step(s, inp({ dash: true, moveY: 1 }))
+    expect(ofType(r.events, 'dash')).toHaveLength(1)
+    expect(r.state.frame.dashCharges).toBe(1)
+    expect(r.state.frame.dash!.dir.z).toBeCloseTo(1, 6)
+  })
+
+  it('DASH-5 when the burst ends, dash.carry of its speed carries on (into a skate with the stick held, a skid without)', () => {
+    const r = advance(step(game(), inp({ dash: true, moveY: 1 })).state, idleInput(0), 0.24).state
+    expect(r.frame.dash).toBeNull()
+    expect(r.frame.gait).toBe('brake')
+    expect(speed(r)).toBeGreaterThan(42 * 0.55 - 36 * 0.05)
+    const held = advance(step(game(), inp({ dash: true, moveY: 1 })).state, inp({ moveY: 1 }), 0.3).state
+    expect(held.frame.gait).toBe('skate')
+    expect(speed(held)).toBeGreaterThan(16)
+  })
+
   it('MOVE-4 the frame stays inside the arena and out of pillars', () => {
     const wall = play(game(), inp({ moveY: 1, camYaw: Math.PI }), 6).state.frame
     expect(Math.hypot(wall.pos.x, wall.pos.z)).toBeLessThanOrEqual(68 + 0.05)
@@ -115,7 +220,9 @@ describe('MOVE frame movement', () => {
 
 describe('HEAT', () => {
   it('HEAT-1 boost, dash, gun shots and the third melee step add heat', () => {
-    expect(step(game(), inp({ boost: true })).state.frame.heat).toBeCloseTo(26 * DT, 6)
+    const air = game()
+    air.frame.pos.y = 5
+    expect(step(air, inp({ boost: true })).state.frame.heat).toBeCloseTo(26 * DT, 6)
     expect(step(game(), inp({ dash: true })).state.frame.heat).toBe(18)
     expect(step(game(), inp({ fire: true })).state.frame.heat).toBeCloseTo(2.2, 6)
     let s = game()
@@ -320,7 +427,11 @@ describe('PHASE', () => {
     expect(x0).toBeGreaterThan(z1) // it did chase
     // the frame's own movement is not slowed
     const moving = play(r.state, inp({ moveY: 1 }), 0.2).state.frame
-    expect(Math.hypot(moving.vel.x, moving.vel.z)).toBeGreaterThan(9)
+    const plain = structuredClone(r.state)
+    plain.slowmo = 0
+    const base = play(plain, inp({ moveY: 1 }), 0.2).state.frame
+    expect(Math.hypot(moving.vel.x, moving.vel.z)).toBeCloseTo(Math.hypot(base.vel.x, base.vel.z), 6)
+    expect(Math.hypot(moving.vel.x, moving.vel.z)).toBeGreaterThan(5)
     // a second Phase Step restarts the timer, it does not add
     const again = r.state
     again.frame.invuln = 0

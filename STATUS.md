@@ -2,14 +2,16 @@
 
 Rewrite this file at the end of every milestone; do not append. `ls` every path before claiming it exists.
 
-**As of:** 2026-12-22 | **Milestone:** M2 (Overdrive, drones, heavy weapons, rigged frame) | **Last commit:** see `git log -1`
+**As of:** 2026-12-22 | **Milestone:** M2b, part 1 of 2 (movement done; enemies next) | **Last commit:** see `git log -1`
 
 ## What works now
 | Area | State | Evidence |
 |---|---|---|
-| Engine | Spec sections 0-15. M1, plus: Overdrive (gauge, 12 s, auto Phase Step on every hit, free arsenal, the Break), back beam cannons (charge, pierce), shoulder missiles (paint up to 8, homing, splash), the Arc meter with Wing Storm and Blade Rush, the Pike and Aegis drones; state v2 | `npm test`: 132 tests by rule id; `npm run sim`: 50/50 wins, 0 invariant failures |
+| Movement (M2b, owner 2026-12-22) | Walk to skate after a 0.3 s spool, skids on release or reversal, skating turns in an arc, heavy air control, a takeoff squat, a landing stomp with a skid, chained quick boosts that carry into a skate, legs apart from the torso (MOVE-5..9, DASH-5); state v3, v2 saves upgrade and continue | unit `frame.test.ts` (MOVE-1..8, DASH-2/5); e2e `M2b movement`, `SAV-1 (M2b)`; sim 50/50, mean 43.7 s (was 44.6 s): balance unchanged |
+| Frame feel (FRM-1..6) | 10 new clips (skate, brake, land, takeoff, brace, pivot, four quick-boost leans) posed from `gait`; the rifle arm aims over any gait; the chest twists from the legs; inertia springs; directional quick-boost jets, heel boosters, sparks, grit, dust rings; the camera trails a quick boost and widens with speed | e2e `M2b movement`; `?gallery` (21 clips) |
+| Engine | Spec sections 0-15. M1, plus: Overdrive (gauge, 12 s, auto Phase Step on every hit, free arsenal, the Break), back beam cannons (charge, pierce), shoulder missiles (paint up to 8, homing, splash), the Arc meter with Wing Storm and Blade Rush, the Pike and Aegis drones; state v2 | `npm test`: 140 tests by rule id; `npm run sim`: 50/50 wins, 0 invariant failures |
 | Owner bugs fixed in M2 | **Rifle never hit** (GUN-3): rounds started at the frame and flew parallel to the crosshair, 3.6 m under it, so they missed at 8-15 m and 60 m. Now the crosshair ray starts at the camera (`PilotInput.aimFrom`) and rounds converge on what it is on. **Blade felt off** (MEL-3): the arc was drawn before the lunge moved the frame, and two of the three arcs faced the wrong way. Now a `strike` event fires at the hit moment, the arc is drawn there in front of the frame, and hits get hit-stop, a white flash and jolt on the enemy, ichor and chitin shards, sparks, light and rumble | unit `heavies.test.ts` (aim at 8/15/40/60 m, fails without the fix); e2e `GUN-3 (owner bug)` (fails without the fix); `docs/screenshots/m2-blade.jpg` |
-| Frame | Rigged GLB from the A3 concept: 17 bones, 11 clips (dash, guard, overdrive added), chosen from the engine Frame; effect pieces on bones; stand-in only on a failed load (rule 26) | `?gallery`; e2e `M2 gallery`; `docs/screenshots/m2-gallery.jpg`, `m2-fight.jpg`; `docs/figures.md` 3-4 |
+| Frame | Rigged GLB from the A3 concept: 17 bones, 21 clips (dash, guard, overdrive in M2; the movement set in M2b), chosen from the engine Frame; effect pieces on bones; stand-in only on a failed load (rule 26) | `?gallery`; e2e `M2 gallery`; `docs/screenshots/m2-gallery.jpg`, `m2-fight.jpg`; `docs/figures.md` 3-4 |
 | Client | Reactor-sync HUD with the Overdrive ring, the Arc meter, the arms panel (beam charge, missile count, painted, drones), paint markers; beam, missile, explosion, Overdrive, Break, shield and Storm effects; drone views | browser checks in this milestone |
 | Save/Continue (rule 22) | Yes; save envelope v2, an M1 save is refused with its reason | e2e `rule 22: ...` (4 tests) |
 | Touch (D9, TCH-1..6) | Yes, with BEAM, MSL, STORM, RUSH and OVR/BREAK buttons; the arms panel and callouts placed clear of the armour stack, the reactor and every button in portrait and landscape | e2e `tests/e2e/touch.spec.ts` (8 tests, incl. `M2 HUD at phone size`: no HUD block overlaps another or a button, with the Overdrive callout up) |
@@ -19,7 +21,7 @@ Rewrite this file at the end of every milestone; do not append. `ls` every path 
 | Audio | None yet (M6); pad rumble only | |
 
 ## Gates (run before every commit)
-`npm run typecheck` | `npm test` (132) | `npm run validate:data` | `npm run sim` (50 games) | `npm run e2e` (21 tests) | after a new GLB: `npm run models:optimize`
+`npm run typecheck` | `npm test` (140) | `npm run validate:data` | `npm run sim` (50 games) | `npm run e2e` (23 tests) | after a new GLB: `npm run models:optimize`
 
 ## Open
 | Item | Owner of the decision | Default in use |
@@ -30,9 +32,10 @@ Rewrite this file at the end of every milestone; do not append. `ls` every path 
 
 ## Known gaps (left alone on purpose)
 - Hunyuan turned the upright beam cannons into fixed forward-pointing cannons, so they no longer swing between carry and level; the charge glow sits at their muzzles.
-- The rifle is held upright when walking (the rig pose); it levels only in the shoot clip.
+- Feel is judged in the browser and by eye; no automated check says the movement "feels" heavy. The owner's play decides the tuning (rule 30).
 - The camera pulls in for pillars, not for the boundary containers.
 - No sound. Frame rate on a real phone not measured.
 
 ## Next
-1. M3 per `PLAN.md`.
+1. M2b part 2: enemies that punish kiting (Lancers lead their shots, pouncing Spores, Stalker, Mortar, Bulwark, Weaver, Skimmer), stagger on both sides, an encounter director, objectives; a kite-only autopilot should lose most sorties.
+2. M3 per `PLAN.md`.

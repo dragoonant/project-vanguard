@@ -14,10 +14,10 @@ describe('autopilot and replay', () => {
     expect({ tick: r.tick, kills: r.stats.kills, hp: r.frame.hp, shots: r.stats.shots, status: r.status, surge: r.surge.index }).toMatchInlineSnapshot(`
       {
         "hp": 100,
-        "kills": 30,
-        "shots": 117,
+        "kills": 27,
+        "shots": 107,
         "status": "playing",
-        "surge": 2,
+        "surge": 1,
         "tick": 1800,
       }
     `)

@@ -11,6 +11,9 @@ export class ChaseCamera {
   private initialised = false
   distance = 19
   height = 6.8
+  private fovKick = 0 // degrees added for a quick boost, decaying
+  private fovSpeed = 0 // degrees added with ground speed, smoothed
+  private lagged = false
   /** Pillars the camera must not sit inside (x, z, radius). */
   obstacles: { x: number; z: number; r: number }[] = []
 
@@ -38,6 +41,18 @@ export class ChaseCamera {
     return this.initialised ? { x: this.pos.x, y: this.pos.y, z: this.pos.z } : null
   }
 
+  /** A quick boost: widen the view for a moment and let the boom trail the frame (M2b). */
+  kick(deg: number): void {
+    this.fovKick = Math.max(this.fovKick, deg)
+  }
+
+  /** The frame's motion this drawn frame: speed 0..1 of flat out, and whether a quick boost is running. */
+  motion(speed01: number, dashing: boolean, dt: number): void {
+    this.fovSpeed += (speed01 * 5 - this.fovSpeed) * (1 - Math.exp(-3 * dt))
+    this.fovKick = Math.max(0, this.fovKick - dt * 22)
+    this.lagged = dashing
+  }
+
   reset(yaw: number): void {
     this.yaw = yaw
     this.pitch = -0.08
@@ -62,7 +77,7 @@ export class ChaseCamera {
 
   apply(cam: THREE.PerspectiveCamera, frame: Vec3, dt: number, shake: number): void {
     const target = new THREE.Vector3(frame.x, frame.y + this.height, frame.z)
-    const k = this.initialised ? 1 - Math.exp(-14 * dt) : 1
+    const k = this.initialised ? 1 - Math.exp(-(this.lagged ? 6 : 12) * dt) : 1 // the boom trails a quick boost
     this.focus.lerp(target, k)
     if (!this.initialised) this.focus.copy(target)
     const cp = Math.cos(this.pitch)
@@ -76,6 +91,8 @@ export class ChaseCamera {
     this.pos.lerp(want, this.initialised ? 1 - Math.exp(-20 * dt) : 1)
     this.initialised = true
     cam.position.copy(this.pos)
+    const fov = (cam.aspect < 1 ? 74 : 60) + this.fovKick + this.fovSpeed // world.ts sets the same base on resize
+    if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix() }
     if (shake > 0) cam.position.add(new THREE.Vector3((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake))
     cam.lookAt(this.pos.clone().add(fwd))
   }
