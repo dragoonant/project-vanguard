@@ -1,0 +1,9 @@
+﻿{
+  "permissions": {
+    "additionalDirectories": [
+      "../arcade-kb",
+      "../tabletop-kb",
+      "../3d-game-generation"
+    ]
+  }
+}

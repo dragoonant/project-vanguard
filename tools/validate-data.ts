@@ -1,0 +1,78 @@
+// Validates src/data/*.json and checks the spec's `group.key` references. node --experimental-strip-types tools/validate-data.ts
+import { readFileSync } from 'node:fs'
+import tuning from '../src/data/tuning.json' with { type: 'json' }
+import missionsJson from '../src/data/missions.json' with { type: 'json' }
+
+const errors: string[] = []
+const warnings: string[] = []
+const fail = (m: string) => errors.push(m)
+const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
+
+// --- tuning: every value is a finite number or an array of finite numbers
+const t = tuning as Record<string, unknown>
+for (const [k, v] of Object.entries(t)) {
+  if (k === '$comment') continue
+  if (isNum(v)) continue
+  if (v === null || typeof v !== 'object' || Array.isArray(v)) { fail(`tuning.${k}: expected a number or a group, got ${JSON.stringify(v)}`); continue }
+  for (const [kk, vv] of Object.entries(v as Record<string, unknown>)) {
+    if (kk === '$comment') continue
+    if (isNum(vv)) continue
+    if (Array.isArray(vv) && vv.every(isNum)) continue
+    fail(`tuning.${k}.${kk}: expected a finite number or an array of finite numbers, got ${JSON.stringify(vv)}`)
+  }
+}
+const melee = (t.melee ?? {}) as Record<string, unknown>
+for (const [k, v] of Object.entries(melee)) if (Array.isArray(v) && v.length !== 3) fail(`tuning.melee.${k}: array length ${v.length}, expected 3`)
+
+// --- missions
+const ids = new Set<string>()
+const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z)
+for (const m of missionsJson.missions) {
+  if (ids.has(m.id)) fail(`mission ${m.id}: duplicate id`)
+  ids.add(m.id)
+  const a = m.arena
+  const where = `mission ${m.id}`
+  if (!(isNum(a.radius) && a.radius > 0)) fail(`${where}: bad arena radius`)
+  const start = a.playerStart
+  if (dist(start, { x: 0, z: 0 }) > a.radius) fail(`${where}: player start outside the arena`)
+  const frameR = ((t.frame ?? {}) as Record<string, number>).radius ?? 0
+  a.pillars.forEach((p, i) => {
+    if (dist(p, { x: 0, z: 0 }) + p.r > a.radius) fail(`${where}: pillar ${i} not inside the arena`)
+    if (dist(p, start) < p.r + frameR) fail(`${where}: pillar ${i} overlaps the player start`)
+    a.pillars.forEach((q, j) => { if (j > i && dist(p, q) < p.r + q.r) fail(`${where}: pillars ${i} and ${j} overlap`) })
+  })
+  a.vents.forEach((v, i) => {
+    if (dist(v, { x: 0, z: 0 }) > a.radius) fail(`${where}: vent ${i} outside the arena`)
+    if (dist(v, start) < 10) fail(`${where}: vent ${i} is closer than 10 m to the start`)
+    a.pillars.forEach((p, j) => { if (dist(v, p) < p.r) fail(`${where}: vent ${i} inside pillar ${j}`) })
+  })
+  if (a.vents.length === 0) fail(`${where}: no vents`)
+  m.surges.forEach((s, i) => {
+    for (const k of ['spores', 'lancers'] as const) if (!Number.isInteger(s[k]) || s[k] < 0) fail(`${where}: surge ${i} ${k} must be a non-negative integer`)
+  })
+  if (m.surges.length === 0) fail(`${where}: no surges`)
+}
+
+// --- the spec only names keys that exist
+const M2_GROUPS = new Set(['overdrive'])
+const spec = readFileSync(new URL('../docs/spec/10-rules.md', import.meta.url), 'utf8')
+const re = /`([a-z][A-Za-z0-9]*)\.([A-Za-z][A-Za-z0-9]*)(?:\[[^\]`]*\])?`/g
+const seen = new Set<string>()
+for (const m of spec.matchAll(re)) {
+  const [, group, key] = m
+  const ref = `${group}.${key}`
+  if (seen.has(ref)) continue
+  seen.add(ref)
+  const g = t[group]
+  if (g !== undefined && g !== null && typeof g === 'object') {
+    if (!(key in (g as object))) fail(`spec names \`${ref}\` but tuning.json has no such key`)
+  } else if (M2_GROUPS.has(group)) warnings.push(`spec names \`${ref}\` (M2 group, not in tuning.json yet)`)
+}
+
+for (const w of warnings) console.log(`warning: ${w}`)
+if (errors.length) {
+  for (const e of errors) console.log(`FAIL: ${e}`)
+  console.log(`${errors.length} problem(s)`)
+  process.exit(1)
+}
+console.log(`ok: tuning values, ${missionsJson.missions.length} mission(s), ${seen.size} spec key references checked`)

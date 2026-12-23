@@ -1,0 +1,49 @@
+// [INV-1..6] Checked by tools/sim.ts after every tick and by the unit tests.
+import type { GameState } from './types.ts'
+import { getMission, resolveTuning } from './tuning.ts'
+import { view } from './engine.ts'
+
+const TOL = 0.05
+const finite = (...v: number[]) => v.every((x) => Number.isFinite(x))
+
+/** `prev` is the state before the tick (null for the first check). Returns a list of violations. */
+export function checkInvariants(prev: GameState | null, s: GameState): string[] {
+  const T = resolveTuning(s.setup)
+  const M = getMission(s.setup.missionId)
+  const bad: string[] = []
+  const f = s.frame
+  // INV-1
+  if (!(f.hp >= 0 && f.hp <= T.frame.hpMax)) bad.push(`INV-1 hp ${f.hp}`)
+  if (!(f.heat >= 0 && f.heat <= T.heat.max)) bad.push(`INV-1 heat ${f.heat}`)
+  if (!(f.dashCharges >= 0 && f.dashCharges <= T.dash.charges)) bad.push(`INV-1 dashCharges ${f.dashCharges}`)
+  for (const e of s.enemies) if (!(e.hp > 0 && e.hp <= e.hpMax)) bad.push(`INV-1 enemy ${e.id} hp ${e.hp}`)
+  // INV-2
+  const inside = (x: number, z: number, r: number, who: string) => {
+    if (!finite(x, z)) { bad.push(`INV-2 ${who} not finite`); return }
+    if (Math.hypot(x, z) > M.arena.radius - r + TOL) bad.push(`INV-2 ${who} outside arena`)
+    for (const p of M.arena.pillars) if (Math.hypot(x - p.x, z - p.z) < p.r + r - TOL) bad.push(`INV-2 ${who} inside pillar`)
+  }
+  if (!finite(f.pos.x, f.pos.y, f.pos.z, f.vel.x, f.vel.y, f.vel.z, f.yaw)) bad.push('INV-2 frame not finite')
+  inside(f.pos.x, f.pos.z, T.frame.radius, 'frame')
+  if (!(f.pos.y >= 0 && f.pos.y <= T.frame.hoverMax)) bad.push(`INV-2 frame y ${f.pos.y}`)
+  for (const e of s.enemies) {
+    if (!finite(e.pos.y, e.vel.x, e.vel.z)) bad.push(`INV-2 enemy ${e.id} not finite`)
+    inside(e.pos.x, e.pos.z, e.radius, `enemy ${e.id}`)
+  }
+  for (const p of s.projectiles) if (!finite(p.pos.x, p.pos.y, p.pos.z, p.vel.x, p.vel.y, p.vel.z)) bad.push(`INV-2 projectile ${p.id} not finite`)
+  // INV-3
+  if (prev) {
+    if (s.tick !== prev.tick + 1) bad.push(`INV-3 tick ${prev.tick} -> ${s.tick}`)
+    if (prev.status !== 'playing' && s.status !== prev.status) bad.push('INV-3 status left a finished state')
+    if (s.surge.index < prev.surge.index) bad.push('INV-3 surge index fell')
+  }
+  // INV-4
+  if (view(s) !== s) bad.push('INV-4 view is not the identity')
+  // INV-5
+  const json = JSON.stringify(s)
+  if (JSON.stringify(JSON.parse(json)) !== json) bad.push('INV-5 JSON round trip differs')
+  // INV-6
+  if (s.projectiles.length > T.caps.projectiles) bad.push(`INV-6 projectiles ${s.projectiles.length}`)
+  if (s.enemies.length > T.caps.enemies) bad.push(`INV-6 enemies ${s.enemies.length}`)
+  return bad
+}

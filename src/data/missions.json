@@ -1,0 +1,33 @@
+{
+  "$comment": "Missions. M1 has one: a single arena with one wave of three surges (spec MIS-1..6). Names are placeholders.",
+  "missions": [
+    {
+      "id": "m1-yard",
+      "name": "Sortie 01: Kessler Yard",
+      "brief": "A Bloom swarm is rising out of the colony's old cargo yard. Hold the yard and burn out every surge.",
+      "arena": {
+        "radius": 70,
+        "playerStart": { "x": 0, "z": -40, "yaw": 0 },
+        "pillars": [
+          { "x": -22, "z": 8, "r": 4.5, "h": 26 },
+          { "x": 24, "z": 14, "r": 5.5, "h": 18 },
+          { "x": 4, "z": 32, "r": 3.5, "h": 34 },
+          { "x": -30, "z": -20, "r": 3.0, "h": 14 },
+          { "x": 34, "z": -24, "r": 4.0, "h": 22 },
+          { "x": 0, "z": -4, "r": 2.5, "h": 10 }
+        ],
+        "vents": [
+          { "x": -48, "z": 40 },
+          { "x": 50, "z": 38 },
+          { "x": 58, "z": -10 },
+          { "x": -58, "z": -6 }
+        ]
+      },
+      "surges": [
+        { "spores": 10, "lancers": 0 },
+        { "spores": 16, "lancers": 2 },
+        { "spores": 22, "lancers": 4 }
+      ]
+    }
+  ]
+}

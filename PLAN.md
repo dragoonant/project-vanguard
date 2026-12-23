@@ -1,0 +1,55 @@
+# Project Vanguard PLAN
+
+Codename; the title is open (Q4). Credited to **evilgouki**. Owner decisions carry the owner's words and a date (rule 14); the recommended default for every open question is written here and work continues on it (rule 20). Rewrite, do not append.
+
+**Status:** M1 (first playable arena) in progress, 2026-12-22.
+
+## 1. Decisions
+| # | Topic | Decision | Who / when | Source |
+|---|---|---|---|---|
+| D1 | Structure | **Mission campaign**: hub, brief, deploy, arenas to a boss, story beat, refit. No roguelite runs, no 1-of-3 picks, no run map. Boss part drops, hangar, power cap, rarity and pilot tree stay. | owner, 2026-12-22 ("Mission campaign") | `docs/research/02-design-brief.md` 7 |
+| D2 | Main frame | **VANGUARD, offence-first, a walking arsenal**: "Let's go with vanguard, but I'd like to see it more offensively focused. I want to see a ton of weapons on it". Reference image **A3** (`docs/research/concepts/a3-vanguard-armed-2.png`), picked 2026-12-22. In Overdrive every weapon deploys and fires. | owner, 2026-12-22; A3 pick 2026-12-22 (batch 1) | brief 7; `docs/figures.md` |
+| D3 | Platform and stack | **3D, desktop browser, controller first.** Vite + plain three.js + TypeScript strict + Vitest + Playwright; fixed 60 Hz sim, no React in the loop (recipe 11). | owner, 2026-12-22 | brief 6, 7 |
+| D4 | Hosting | **Public GitHub repo with Pages** ("Public repo + Pages"). | owner, 2026-12-22 | brief 7 |
+| D5 | Presentation concept (rule 21) | **Reactor-sync cockpit**: the UI is the frame's own reactor telemetry. | owner, 2026-12-22 (batch 1) | `docs/presentation-concept.md` |
+| D6 | Keyboard and mouse | **Mouse-look**: click to capture the mouse; mouse turns the camera, left button fires, right button or F melee, WASD, Shift dash, Space boost. | owner, 2026-12-22 (batch 1) | spec IN-1 |
+| D7 | Title | **Keep the codename** "Project Vanguard" until M2; decide with the rigged frame on screen. | owner, 2026-12-22 (batch 1) | |
+| D8 | Save key (rule 22) | `pv-save`; real-time autosave every 5 s, on surge start, pause and page hide (spec SAV-2). | default | spec SAV |
+
+## 2. Open questions (each with a default; never blocks work)
+| # | Question | Recommended default (in use) | Asked | Answer |
+|---|---|---|---|---|
+| Q1 | Frame reference A2 or A3 | A3 | 2026-12-22, batch 1 | A3 (D2) |
+| Q2 | Presentation concept | Reactor-sync cockpit | 2026-12-22, batch 1 | yes (D5) |
+| Q3 | KB+mouse camera | Mouse-look | 2026-12-22, batch 1 | yes (D6) |
+| Q4 | Title | Keep the codename | 2026-12-22, batch 1 | codename until M2 (D7) |
+| Q5 | Rig route for the frame (rule 15) | Re-pose A3, Hunyuan shape and paint, rig on the assembly-forge 17-bone skeleton, add dash/guard/overdrive clips | batch 2 (before the first GPU run, M2) | |
+| Q6 | GPU approval (rule 10) | Ask before each run | batch 2 | |
+| Q7 | Drone name clash (spec DRN-1) | The enemy keeps "Lancer"; the drone becomes "Pike" | batch 2 | |
+| Q8 | Difficulty | One tuned difficulty in M1; Story / Pilot / Ace in M5 | batch 2 | |
+
+Questions go through the multiple-choice UI, two batches of at most 4, recommended option first (rule 12).
+
+## 3. Standing rules adopted
+KB rules 1, 2, 6, 8-13, 19-30 apply without re-asking. Adapted:
+- **22:** a real-time game snapshots on a timer and on pause/hide instead of per action (spec SAV-2).
+- **25 (tile picking):** not applicable; there are no tiles in a third-person action game.
+- **27 (mouse map for 3D boards):** replaced by the owner's mouse-look choice (D6); there is no board.
+- **26 (preload models):** applies from M2, when the first GLB lands; M1 uses a procedural stand-in only.
+
+## 4. Milestones
+| # | Milestone | Done when | Status | Date | Tokens (actual) |
+|---|---|---|---|---|---|
+| M0 | Scaffold, PLAN, spec with rule ids, presentation concept | Docs in place, `npm run build` green | done | 2026-12-22 | |
+| M1 | One arena, VANGUARD stand-in: move, heat, dash, Phase Step, melee, main gun, one wave of Spores and Lancers, save and Continue | Playable on Pages with a screenshot; gates green; autopilot e2e | in progress | 2026-12-22 | |
+| M2 | Overdrive plus 2 drones and the heavy weapon groups; the rigged frame GLB in place | Overdrive in sim and e2e; GLB through `?gallery` | | | |
+| M3 | First hive boss with breakable parts and an enraged phase | Boss beaten by autopilot in sim | | | |
+| M4 | Mission layer: carrier hub, briefings, 3 missions, refit between them | Campaign save across missions | | | |
+| M5 | Hangar: parts, rarity, power cap, pilot tree, 2nd frame kit | Loadout changes stats in sim | | | |
+| M6 | Story beats, voices, music, polish | `sounds.html` judged by ear | | | |
+
+## 5. Out of scope for now
+Phone touch controls (brief 6); co-op; a second frame as a character (other concepts return as frame kits, rivals or allies).
+
+## Sources
+Owner kickoff decisions 2026-12-22 (relayed by Project-Starter; `docs/research/02-design-brief.md` 7); batch 1 answers 2026-12-22; 3d-game-generation `rules.md`, `recipe.md`; tabletop-kb `virtually-off.md`.

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Project Vanguard (codename): an original third-person war-frame action game by evilgouki." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='11' fill='none' stroke='%23e0a347' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23e0a347'/%3E%3C/svg%3E" />
+    <title>Project Vanguard</title>
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+    <div id="ui">
+      <section id="title" class="layer title" hidden>
+        <div class="sync-ring"><div class="sync-core"></div></div>
+        <div class="title-col">
+          <div class="kicker">REACTOR SYNC 100%</div>
+          <h1>PROJECT VANGUARD</h1>
+          <div class="kicker dim">CODENAME · PROTOTYPE WAR-FRAME VANGUARD</div>
+          <p class="brief" data-brief></p>
+          <nav class="menu">
+            <button data-action="continue" hidden>CONTINUE SORTIE<span class="sub" data-sub></span></button>
+            <button data-action="new">NEW SORTIE</button>
+            <button data-action="controls">CONTROLS</button>
+            <button data-action="discard" hidden>DISCARD SAVE</button>
+          </nav>
+          <p class="save-note" data-save-note></p>
+          <p class="credit">An original game by evilgouki · controller recommended</p>
+        </div>
+      </section>
+
+      <section id="pause" class="layer glass" hidden>
+        <div class="col">
+          <div class="kicker">SORTIE HELD</div>
+          <h2>PAUSED</h2>
+          <nav class="menu">
+            <button data-action="resume">RESUME</button>
+            <button data-action="controls">CONTROLS</button>
+            <button data-action="restart">RESTART SORTIE</button>
+            <button data-action="quit">SAVE AND QUIT TO TITLE</button>
+          </nav>
+        </div>
+      </section>
+
+      <section id="end" class="layer glass" hidden>
+        <div class="col">
+          <div class="kicker">AFTER-ACTION</div>
+          <h2 data-result></h2>
+          <p class="brief" data-sub></p>
+          <div class="stats" data-stats></div>
+          <nav class="menu">
+            <button data-action="new">NEW SORTIE</button>
+            <button data-action="copy">COPY REPORT</button>
+            <button data-action="title">TITLE</button>
+          </nav>
+          <p class="save-note" data-copied></p>
+        </div>
+      </section>
+
+      <section id="controls" class="layer glass top" hidden>
+        <div class="col wide">
+          <div class="kicker">CONTROLS</div>
+          <div class="controls-grid">
+            <div><h3>CONTROLLER</h3>
+              <dl>
+                <dt>Left stick</dt><dd>Move</dd>
+                <dt>Right stick</dt><dd>Camera</dd>
+                <dt>RT</dt><dd>Rail rifle (hold)</dd>
+                <dt>X</dt><dd>Wing blade (press again to chain, 3 hits)</dd>
+                <dt>B / RB</dt><dd>Dash. Dash just before a hit lands for a Phase Step</dd>
+                <dt>A</dt><dd>Boost (hold to climb and hover)</dd>
+                <dt>LB / R3</dt><dd>Lock on, cycle targets</dd>
+                <dt>Menu</dt><dd>Pause</dd>
+              </dl>
+            </div>
+            <div><h3>KEYBOARD AND MOUSE</h3>
+              <dl>
+                <dt>Click</dt><dd>Capture the mouse for mouse-look</dd>
+                <dt>WASD</dt><dd>Move</dd>
+                <dt>Mouse / arrows</dt><dd>Camera</dd>
+                <dt>Left button / J</dt><dd>Rail rifle (hold)</dd>
+                <dt>Right button / F</dt><dd>Wing blade</dd>
+                <dt>Shift</dt><dd>Dash</dd>
+                <dt>Space</dt><dd>Boost</dd>
+                <dt>Tab / R / middle</dt><dd>Lock on, cycle targets</dd>
+                <dt>Esc / P</dt><dd>Pause</dd>
+              </dl>
+            </div>
+          </div>
+          <p class="brief">Boost, dashes and the rifle heat the reactor. At the redline it vents for 2 seconds: slow, no dash, no rifle. The blade never overheats.</p>
+          <nav class="menu"><button data-action="close">BACK</button></nav>
+        </div>
+      </section>
+
+      <section id="confirm" class="layer glass top" hidden>
+        <div class="col">
+          <div class="kicker">CONFIRM</div>
+          <p class="brief" data-text></p>
+          <nav class="menu row">
+            <button data-action="yes">YES</button>
+            <button data-action="no">NO</button>
+          </nav>
+        </div>
+      </section>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
