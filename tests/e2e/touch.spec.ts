@@ -178,8 +178,41 @@ test('a whole mission finishes on touch input', async ({ page }) => {
 
 test('landscape phone: overlay and HUD fit', async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 })
-  await start(page)
+  const f = await start(page)
   await adv(page, 6)
   await expect(page.locator('.tpad')).toBeVisible()
+  expect(await hudClashes(page, f)).toEqual([])
   await page.screenshot({ path: 'test-results/touch-landscape.png' })
+})
+
+// The M2 HUD at phone size: no two HUD blocks overlap each other, and none sits under a button, with the longest
+// callout showing (Overdrive). Found on the live site 2026-12-22: the arms panel sat on the armour readout.
+async function hudClashes(page: Page, f: Fingers): Promise<string[]> {
+  await page.evaluate(() => window.__pv.fill({ od: 100 }))
+  await adv(page, 0.1)
+  const c = await centre(page, 'overdrive')
+  await f.down(41, c.x, c.y)
+  await adv(page, 0.05)
+  await f.up(41)
+  await adv(page, 0.3)
+  return page.evaluate(() => {
+    const names = ['.hud-reactor', '.hud-armour', '.hud-arms', '.hud-callout']
+    const rect = (s: string) => document.querySelector(s)!.getBoundingClientRect()
+    const hit = (a: DOMRect, b: DOMRect) => a.width > 0 && b.width > 0 && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+    const out: string[] = []
+    if (!document.querySelector('.hud-callout')!.textContent!.includes('OVERDRIVE')) out.push('callout did not show Overdrive')
+    for (let i = 0; i < names.length; i++)
+      for (let j = i + 1; j < names.length; j++) if (hit(rect(names[i]), rect(names[j]))) out.push(`${names[i]} x ${names[j]}`)
+    for (const n of [...names, '.hud-top'])
+      for (const b of Array.from(document.querySelectorAll('.t-btn:not(.t-pause)')))
+        if (hit(rect(n), b.getBoundingClientRect())) out.push(`${n} x ${b.className}`)
+    return out
+  })
+}
+
+test('M2 HUD at phone size: no HUD block overlaps another or a button, in portrait', async ({ page }) => {
+  const f = await start(page)
+  await adv(page, 2)
+  expect(await hudClashes(page, f)).toEqual([])
+  await page.screenshot({ path: 'test-results/touch-portrait-m2.png' })
 })

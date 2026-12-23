@@ -12,14 +12,14 @@ Rewrite this file at the end of every milestone; do not append. `ls` every path 
 | Frame | Rigged GLB from the A3 concept: 17 bones, 11 clips (dash, guard, overdrive added), chosen from the engine Frame; effect pieces on bones; stand-in only on a failed load (rule 26) | `?gallery`; e2e `M2 gallery`; `docs/screenshots/m2-gallery.jpg`, `m2-fight.jpg`; `docs/figures.md` 3-4 |
 | Client | Reactor-sync HUD with the Overdrive ring, the Arc meter, the arms panel (beam charge, missile count, painted, drones), paint markers; beam, missile, explosion, Overdrive, Break, shield and Storm effects; drone views | browser checks in this milestone |
 | Save/Continue (rule 22) | Yes; save envelope v2, an M1 save is refused with its reason | e2e `rule 22: ...` (4 tests) |
-| Touch (D9, TCH-1..6) | Yes, with BEAM, MSL, STORM, RUSH and OVR/BREAK buttons | e2e `tests/e2e/touch.spec.ts` (7 tests) |
+| Touch (D9, TCH-1..6) | Yes, with BEAM, MSL, STORM, RUSH and OVR/BREAK buttons; the arms panel and callouts placed clear of the armour stack, the reactor and every button in portrait and landscape | e2e `tests/e2e/touch.spec.ts` (8 tests, incl. `M2 HUD at phone size`: no HUD block overlaps another or a button, with the Overdrive callout up) |
 | Rules 21, 24, 26 | Yes | e2e `rule 21`, `rule 24`, `M2 gallery` |
 | AI | CPU autopilot uses Overdrive, the heavies and both drones | sim; e2e `M2: a mission on autopilot ...` |
 | Art | 1 GLB (the frame); Bloom and arena procedural | `public/models/vanguard.glb` |
 | Audio | None yet (M6); pad rumble only | |
 
 ## Gates (run before every commit)
-`npm run typecheck` | `npm test` (132) | `npm run validate:data` | `npm run sim` (50 games) | `npm run e2e` (20 tests) | after a new GLB: `npm run models:optimize`
+`npm run typecheck` | `npm test` (132) | `npm run validate:data` | `npm run sim` (50 games) | `npm run e2e` (21 tests) | after a new GLB: `npm run models:optimize`
 
 ## Open
 | Item | Owner of the decision | Default in use |

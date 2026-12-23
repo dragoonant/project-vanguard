@@ -108,9 +108,9 @@ dd { margin: 0; color: #d6cfbb; }
 .hud-paint { position: absolute; left: 0; top: 0; width: 16px; height: 16px; border: 1.5px solid #fff2d8; box-shadow: 0 0 8px rgba(255, 220, 160, 0.8); }
 .hud.od .hud-top, .hud.od .hud-heat-label { color: #fff2d8; }
 .hud.od .ring-heat { stroke: #fff2d8; }
-body.touch .hud-arms { right: auto; left: calc(14px + env(safe-area-inset-left)); bottom: auto; top: calc(160px + env(safe-area-inset-top)); align-items: flex-start; font-size: 9px; }
-body.touch .hud-arms .arm-row { flex-direction: row-reverse; }
-body.touch .hud-arms .arm-name { text-align: left; }
+/* touch: the arms panel sits beside the armour stack (landscape) or under the reactor on the right (portrait), clear of
+   every thumb button and of the other HUD blocks (e2e "M2 HUD at phone size") */
+body.touch .hud-arms { right: auto; left: calc(104px + env(safe-area-inset-left)); bottom: auto; top: calc(62px + env(safe-area-inset-top)); align-items: flex-start; font-size: 9px; }
 body.touch .hud-od-label { bottom: -16px; font-size: 9px; }
 .hud-callout { position: absolute; left: 50%; bottom: 214px; transform: translateX(-50%); font-size: 15px; letter-spacing: 0.4em; color: var(--filament); opacity: 0; white-space: nowrap; }
 .hud-callout.show { animation: callout 2.5s ease-out forwards; }
@@ -173,7 +173,9 @@ body.touch .hud-heat-label { top: 64px; font-size: 8px; }
 body.touch .hud-armour { left: calc(14px + env(safe-area-inset-left)); top: calc(48px + env(safe-area-inset-top)); bottom: auto; }
 body.touch .hud-armour-bar { height: 96px; width: 9px; }
 body.touch .hud-num { font-size: 16px; }
-body.touch .hud-callout { top: calc(158px + env(safe-area-inset-top)); bottom: auto; font-size: 12px; letter-spacing: 0.24em; }
+body.touch .hud-callout { left: calc(14px + env(safe-area-inset-left)); transform: none; top: calc(220px + env(safe-area-inset-top)); bottom: auto; font-size: 11px; letter-spacing: 0.2em; white-space: normal; text-align: left; width: max-content; max-width: 34vw; line-height: 1.5; }
+body.touch .hud-callout.show { animation-name: callout-touch; } /* no letter-spacing swell: it would push the callout under a thumb */
+@keyframes callout-touch { 0% { opacity: 0; } 8% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; } }
 body.touch .hud-hint { display: none; }
 
 /* narrow screens: menus and panels */
@@ -192,7 +194,8 @@ body.touch .hud-hint { display: none; }
 @media (orientation: portrait) {
   body.touch .hud-reactor { top: calc(62px + env(safe-area-inset-top)); }
   body.touch .hud-armour { top: calc(70px + env(safe-area-inset-top)); }
-  body.touch .hud-callout { top: calc(190px + env(safe-area-inset-top)); }
+  body.touch .hud-arms { left: auto; right: calc(14px + env(safe-area-inset-right)); top: calc(200px + env(safe-area-inset-top)); align-items: flex-end; }
+  body.touch .hud-callout { left: 50%; transform: translateX(-50%); top: calc(296px + env(safe-area-inset-top)); max-width: 84vw; text-align: center; }
 }
 
 /* ?gallery: the model close-up check */

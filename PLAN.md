@@ -48,7 +48,7 @@ KB rules 1, 2, 6, 8-13, 19-30 apply without re-asking. Adapted:
 | M0 | Scaffold, PLAN, spec with rule ids, presentation concept | Docs in place, `npm run build` green | done | 2026-12-22 | |
 | M1 | One arena, VANGUARD stand-in: move, heat, dash, Phase Step, melee, main gun, one wave of Spores and Lancers, save and Continue | Playable on Pages with a screenshot; gates green; autopilot e2e | done | 2026-12-22 | engine agent about 0.21M |
 | M1b | Touch controls for phones (D9) | Phone-size e2e: stick, each button, two fingers at once, a mission on touch input | done | 2026-12-22 | |
-| M2 | Overdrive plus 2 drones and the heavy weapon groups; the rigged frame GLB in place | Overdrive in sim and e2e; GLB through `?gallery` | done | 2026-12-22 | sim 50/50, e2e 20/20, `?gallery` |
+| M2 | Overdrive plus 2 drones and the heavy weapon groups; the rigged frame GLB in place | Overdrive in sim and e2e; GLB through `?gallery` | done | 2026-12-22 | sim 50/50, e2e 21/21, `?gallery` |
 | M3 | First hive boss with breakable parts and an enraged phase | Boss beaten by autopilot in sim | | | |
 | M4 | Mission layer: carrier hub, briefings, 3 missions, refit between them | Campaign save across missions | | | |
 | M5 | Hangar: parts, rarity, power cap, pilot tree, 2nd frame kit | Loadout changes stats in sim | | | |
