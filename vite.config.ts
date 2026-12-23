@@ -14,5 +14,5 @@ export default defineConfig(({ mode }) => ({
       },
     },
   },
-  test: { environment: 'node', include: ['tests/unit/**/*.test.ts'] },
+  test: { environment: 'node', include: ['tests/unit/**/*.test.ts'], testTimeout: 30000 }, // whole autopilot games run past 5 s on the CI runner
 }))
