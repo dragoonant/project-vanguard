@@ -527,43 +527,159 @@ step_l = {'thigh_L': rot('thigh_L', pitch=-18), 'shin_L': rot('shin_L', pitch=40
 step_r = {'thigh_R': rot('thigh_R', pitch=-18), 'shin_R': rot('shin_R', pitch=40), 'foot_R': rot('foot_R', pitch=-8)}
 clip('pivot', [(1, {}, -0.01), (4, step_l, 0.005), (8, {}, -0.015), (11, step_r, 0.005), (15, {}, -0.01)], True)
 
-# quick boosts: a hard lean the way the burst throws the frame, legs trailing (held while the burst lasts)
-qbf = {'pelvis': rot('pelvis', pitch=18), 'chest': rot('chest', pitch=10), 'head': rot('head', pitch=-26)}
-qbf.update({'thigh_L': rot('thigh_L', pitch=26), 'shin_L': rot('shin_L', pitch=38), 'thigh_R': rot('thigh_R', pitch=12), 'shin_R': rot('shin_R', pitch=22)})
-for s in 'LR':
-    qbf[f'upperarm_{s}'] = rot(f'upperarm_{s}', pitch=42, roll=-10 * SIDE[s])
-    qbf[f'forearm_{s}'] = rot(f'forearm_{s}', pitch=-24)
-qbb = {'pelvis': rot('pelvis', pitch=-15), 'chest': rot('chest', pitch=-8), 'head': rot('head', pitch=16)}
-qbb.update({'thigh_L': rot('thigh_L', pitch=-40), 'shin_L': rot('shin_L', pitch=30), 'thigh_R': rot('thigh_R', pitch=-22), 'shin_R': rot('shin_R', pitch=18)})
-for s in 'LR':
-    qbb[f'upperarm_{s}'] = rot(f'upperarm_{s}', pitch=-38, roll=-14 * SIDE[s])
-    qbb[f'forearm_{s}'] = rot(f'forearm_{s}', pitch=-28)
+# quick boosts (M2b, owner 2026-12-22: "bigger leans, and different animations"): each is keyed as a move, not a held
+# pose: kick-off (1), full lean (3-7), recovering into the skate (12). The game times them by hand from the burst, and
+# picks one of two variants per direction (a chained boost takes the other one).
+def kick(m, depth=0.3):
+    """Kick-off: the knees give a little under the burst, the body still upright."""
+    return merge(crouch(depth), {k: v for k, v in m.items() if k.startswith('upperarm') or k.startswith('forearm')})
 
 
-def qb_side(d):
-    """d = +1: thrown to the machine's left (+x)."""
-    m = {'pelvis': rot('pelvis', roll=20 * d), 'chest': rot('chest', roll=7 * d, pitch=6), 'head': rot('head', roll=-14 * d)}
-    lead, trail = ('L', 'R') if d > 0 else ('R', 'L')
-    m[f'thigh_{lead}'] = rot(f'thigh_{lead}', roll=6 * d, pitch=-14)
-    m[f'shin_{lead}'] = rot(f'shin_{lead}', pitch=30)
-    m[f'thigh_{trail}'] = rot(f'thigh_{trail}', roll=-14 * d, pitch=6)
-    m[f'shin_{trail}'] = rot(f'shin_{trail}', pitch=24)
-    m[f'upperarm_{lead}'] = rot(f'upperarm_{lead}', roll=-26 * SIDE[lead], pitch=-10)
-    m[f'upperarm_{trail}'] = rot(f'upperarm_{trail}', roll=-8 * SIDE[trail], pitch=24)
-    m[f'forearm_{lead}'] = rot(f'forearm_{lead}', pitch=-26)
+def half(m):
+    """The way back toward the skate: a lighter copy of the lean."""
+    return {k: Quaternion().slerp(v, 0.45) for k, v in m.items()}
+
+
+def qb_clip(name, m, z=-0.04, z0=-0.05):
+    clip(name, [(1, kick(m), z0), (3, m, z), (7, m, z - 0.01), (12, half(m), -0.06)], False)
+
+
+def arms(m, pitch, roll, fore=-24):
+    for s_ in 'LR':
+        m[f'upperarm_{s_}'] = rot(f'upperarm_{s_}', pitch=pitch, roll=roll * SIDE[s_])
+        m[f'forearm_{s_}'] = rot(f'forearm_{s_}', pitch=fore)
     return m
 
 
-clip('qb_f', [(1, qbf, -0.03), (8, qbf, -0.035)], True)
-clip('qb_b', [(1, qbb, -0.05), (8, qbb, -0.055)], True)
-clip('qb_l', [(1, qb_side(1), -0.04), (8, qb_side(1), -0.045)], True)
-clip('qb_r', [(1, qb_side(-1), -0.04), (8, qb_side(-1), -0.045)], True)
+# forward a: the dive; flat out over the legs, legs trailing straight, arms swept back
+qbf = arms({'pelvis': rot('pelvis', pitch=34), 'chest': rot('chest', pitch=16), 'head': rot('head', pitch=-34),
+            'thigh_L': rot('thigh_L', pitch=30), 'shin_L': rot('shin_L', pitch=22), 'foot_L': rot('foot_L', pitch=30),
+            'thigh_R': rot('thigh_R', pitch=16), 'shin_R': rot('shin_R', pitch=44), 'foot_R': rot('foot_R', pitch=26)}, 55, -14)
+# forward b: the charge; coiled low, the lead knee driven up, the rear leg thrust back, shoulders turned into it
+qbf2 = {'pelvis': rot('pelvis', pitch=22, yaw=-10), 'chest': rot('chest', pitch=22, yaw=16), 'head': rot('head', pitch=-28, yaw=-10),
+        'thigh_L': rot('thigh_L', pitch=-52), 'shin_L': rot('shin_L', pitch=78), 'foot_L': rot('foot_L', pitch=-10),
+        'thigh_R': rot('thigh_R', pitch=38), 'shin_R': rot('shin_R', pitch=14), 'foot_R': rot('foot_R', pitch=34),
+        'upperarm_L': rot('upperarm_L', pitch=-40, roll=-10), 'forearm_L': rot('forearm_L', pitch=-50),
+        'upperarm_R': rot('upperarm_R', pitch=50, roll=12), 'forearm_R': rot('forearm_R', pitch=-10)}
+# back a: thrown back over braced legs, arms out front
+qbb = arms({'pelvis': rot('pelvis', pitch=-30), 'chest': rot('chest', pitch=-16), 'head': rot('head', pitch=24),
+            'thigh_L': rot('thigh_L', pitch=-52), 'shin_L': rot('shin_L', pitch=30), 'foot_L': rot('foot_L', pitch=-6),
+            'thigh_R': rot('thigh_R', pitch=-30), 'shin_R': rot('shin_R', pitch=22), 'foot_R': rot('foot_R', pitch=-12)}, -45, -18, -30)
+# back b: the hop back; knees tucked high, hunched behind raised forearms
+qbb2 = {'pelvis': rot('pelvis', pitch=-12), 'chest': rot('chest', pitch=14), 'head': rot('head', pitch=-6)}
+for s in 'LR':
+    qbb2[f'thigh_{s}'] = rot(f'thigh_{s}', pitch=-62 if s == 'L' else -48, roll=-6 * SIDE[s])
+    qbb2[f'shin_{s}'] = rot(f'shin_{s}', pitch=92 if s == 'L' else 80)
+    qbb2[f'foot_{s}'] = rot(f'foot_{s}', pitch=-20)
+    qbb2[f'upperarm_{s}'] = rot(f'upperarm_{s}', pitch=-60, roll=16 * SIDE[s])
+    qbb2[f'forearm_{s}'] = rot(f'forearm_{s}', pitch=-80)
+
+
+def qb_side(d):
+    """a: the bank. d = +1 thrown to the machine's left (+x): the whole frame banks hard into it, legs flung out behind."""
+    m = {'pelvis': rot('pelvis', roll=32 * d, pitch=6), 'chest': rot('chest', roll=12 * d, pitch=8, yaw=8 * d), 'head': rot('head', roll=-22 * d)}
+    lead, trail = ('L', 'R') if d > 0 else ('R', 'L')
+    m[f'thigh_{lead}'] = rot(f'thigh_{lead}', roll=10 * d, pitch=-24)
+    m[f'shin_{lead}'] = rot(f'shin_{lead}', pitch=44)
+    m[f'thigh_{trail}'] = rot(f'thigh_{trail}', roll=-26 * d, pitch=10)
+    m[f'shin_{trail}'] = rot(f'shin_{trail}', pitch=30)
+    m[f'foot_{trail}'] = rot(f'foot_{trail}', pitch=24)
+    m[f'upperarm_{lead}'] = rot(f'upperarm_{lead}', roll=-40 * SIDE[lead], pitch=-14)
+    m[f'upperarm_{trail}'] = rot(f'upperarm_{trail}', roll=-14 * SIDE[trail], pitch=36)
+    m[f'forearm_{lead}'] = rot(f'forearm_{lead}', pitch=-30)
+    return m
+
+
+def qb_cross(d):
+    """b: the cross-step. The shoulders turn into the slide, the trailing leg swings across in front, the lead leg
+    stretches out to catch the ground."""
+    m = {'pelvis': rot('pelvis', roll=18 * d, yaw=-14 * d), 'chest': rot('chest', yaw=34 * d, roll=6 * d, pitch=10), 'head': rot('head', yaw=-18 * d)}
+    lead, trail = ('L', 'R') if d > 0 else ('R', 'L')
+    m[f'thigh_{lead}'] = rot(f'thigh_{lead}', roll=24 * d, pitch=-8)
+    m[f'shin_{lead}'] = rot(f'shin_{lead}', pitch=16)
+    m[f'foot_{lead}'] = rot(f'foot_{lead}', roll=-12 * d)
+    m[f'thigh_{trail}'] = rot(f'thigh_{trail}', roll=18 * d, pitch=-40)
+    m[f'shin_{trail}'] = rot(f'shin_{trail}', pitch=64)
+    m[f'upperarm_{lead}'] = rot(f'upperarm_{lead}', roll=-24 * SIDE[lead], pitch=30)
+    m[f'upperarm_{trail}'] = rot(f'upperarm_{trail}', roll=-30 * SIDE[trail], pitch=-36)
+    m[f'forearm_{trail}'] = rot(f'forearm_{trail}', pitch=-44)
+    return m
+
+
+qb_clip('qb_f', qbf, -0.02)
+qb_clip('qb_f2', qbf2, -0.07)
+qb_clip('qb_b', qbb, -0.05)
+qb_clip('qb_b2', qbb2, 0.03)
+qb_clip('qb_l', qb_side(1), -0.04)
+qb_clip('qb_l2', qb_cross(1), -0.05)
+qb_clip('qb_r', qb_side(-1), -0.04)
+qb_clip('qb_r2', qb_cross(-1), -0.05)
+
+# blade moves (M2b, owner 2026-12-22: "accentuated slashes, with different attack patterns"). The blade rides the
+# left arm (main hand). Each move is keyed 1 ready, 4 wind-up, 7 strike, 10 follow-through, 14 recovered; the game
+# times key 7 to the engine's strike moment. Combos are chosen in the game from these six.
+def armL(pitch=0.0, roll=0.0, fore=0.0):
+    return {f'upperarm_{main}': rot(f'upperarm_{main}', pitch=pitch, roll=roll * SIDE[main]), f'forearm_{main}': rot(f'forearm_{main}', pitch=fore)}
+
+
+def guard_off(p=18):
+    """The rifle arm held out of the way for balance."""
+    return {f'upperarm_{off}': rot(f'upperarm_{off}', pitch=p, roll=-22 * SIDE[off]), f'forearm_{off}': rot(f'forearm_{off}', pitch=-30)}
+
+
+def torso_pose(cy=0.0, cp=0.0, py=0.0, hy=0.0, hp=0.0):
+    return {'chest': rot('chest', yaw=cy * SIDE[main], pitch=cp), 'pelvis': rot('pelvis', yaw=py * SIDE[main]), 'head': rot('head', yaw=hy * SIDE[main], pitch=hp)}
+
+
+def legs(lead=0.0, lead_knee=0.0, rear=0.0, rear_knee=0.0):
+    return {f'thigh_{main}': rot(f'thigh_{main}', pitch=lead), f'shin_{main}': rot(f'shin_{main}', pitch=lead_knee),
+            f'foot_{main}': rot(f'foot_{main}', pitch=-lead * 0.4),
+            f'thigh_{off}': rot(f'thigh_{off}', pitch=rear), f'shin_{off}': rot(f'shin_{off}', pitch=rear_knee)}
+
+
+def slash(name, wind, strike, follow, zw=-0.02, zs=-0.05, zf=-0.05):
+    clip(name, [(1, {}), (4, wind, zw), (7, strike, zs), (10, follow, zf), (14, {}, 0)], False)
+
+
+# diagonal down: from high behind the blade shoulder down across the body
+slash('slash_dd',
+      merge(armL(115, -45, 40), torso_pose(32, -10, 12, -14), legs(-8, 10, 12, 14), guard_off(10)),
+      merge(armL(-55, 22, -5), torso_pose(-16, 16, -8, 8, 6), legs(-34, 40, 18, 20), guard_off(24)),
+      merge(armL(-22, 58, -10), torso_pose(-38, 24, -14, 18, 12), crouch(0.35), legs(-36, 48, 20, 30), guard_off(28)), -0.02, -0.06, -0.08)
+# rising cut: from low across the body up and out over the blade shoulder
+slash('slash_ru',
+      merge(armL(-22, 62, -20), torso_pose(-42, 20, -12, 18, 8), crouch(0.5), guard_off(20)),
+      merge(armL(-102, -24, -5), torso_pose(12, -6, 6, -6, -6), legs(-22, 26, 10, 18), guard_off(28)),
+      merge(armL(-160, -46, 0), torso_pose(36, -16, 12, -16, -14), legs(-6, 8, 4, 8), guard_off(34)), -0.07, -0.03, 0.01)
+# forehand sweep: from out to the blade side flat across the front
+slash('slash_fh',
+      merge(armL(15, -88, -15), torso_pose(46, 0, 16, -22), legs(-10, 16, 14, 18), guard_off(12)),
+      merge(armL(-88, -4, 0), torso_pose(0, 6, 0, 0), legs(-26, 32, 16, 20), guard_off(24)),
+      merge(armL(-64, 66, -10), torso_pose(-52, 8, -16, 26), legs(-20, 30, 20, 26), guard_off(30)), -0.03, -0.05, -0.05)
+# backhand sweep: from across the body flat out to the blade side
+slash('slash_bh',
+      merge(armL(-55, 72, -60), torso_pose(-52, 8, -16, 26), legs(-14, 18, 10, 16), guard_off(26)),
+      merge(armL(-90, -10, -4), torso_pose(6, 4, 2, 0), legs(-24, 30, 16, 20), guard_off(20)),
+      merge(armL(8, -92, -8), torso_pose(48, 2, 16, -24), legs(-18, 26, 22, 28), guard_off(12)), -0.03, -0.05, -0.05)
+# overhead slam: blade raised high behind, brought straight down into a deep crouch
+slash('slash_oh',
+      merge(armL(160, -10, 30), torso_pose(8, -18, 0, 0, -12), legs(-22, 12, 8, 10), guard_off(-20)),
+      merge(armL(-48, 0, -5), torso_pose(0, 30, 0, 0, 14), crouch(0.8), guard_off(30)),
+      merge(armL(-26, 4, -5), torso_pose(0, 34, 0, 0, 16), crouch(0.95), guard_off(34)), 0.02, -0.1, -0.11)
+# thrust: blade drawn back along the forearm, driven straight out in a long lunge
+slash('slash_th',
+      merge(armL(48, -15, -95), torso_pose(36, -4, 12, -18), legs(-6, 14, 16, 16), guard_off(8)),
+      merge(armL(-92, 0, 0), torso_pose(-22, 12, -10, 10, 6), legs(-48, 58, 36, 26), guard_off(34)),
+      merge(armL(-88, 2, 0), torso_pose(-24, 14, -12, 12, 8), legs(-50, 62, 38, 28), guard_off(36)), -0.03, -0.07, -0.08)
 
 if inspect:
     # pose tests: render the key poses
     for name, frame in (('walk', 1), ('jump', 16), ('fly', 1), ('melee', 9), ('melee', 14), ('shoot', 10), ('destroyed', 36),
                         ('dash', 1), ('guard', 1), ('overdrive', 14), ('skate', 1), ('brake', 1), ('land', 3), ('takeoff', 1),
-                        ('brace', 5), ('pivot', 4), ('qb_f', 1), ('qb_b', 1), ('qb_l', 1), ('qb_r', 1)):
+                        ('brace', 5), ('pivot', 4), ('qb_f', 5), ('qb_b', 5), ('qb_l', 5), ('qb_r', 5),
+                        ('qb_f2', 5), ('qb_b2', 5), ('qb_l2', 5), ('qb_r2', 5),
+                        ('slash_dd', 4), ('slash_dd', 7), ('slash_ru', 4), ('slash_ru', 10), ('slash_fh', 4), ('slash_fh', 10),
+                        ('slash_bh', 4), ('slash_bh', 10), ('slash_oh', 4), ('slash_oh', 7), ('slash_th', 4), ('slash_th', 7)):
         arm.animation_data.action = bpy.data.actions[name]
         for tr in arm.animation_data.nla_tracks:
             tr.mute = True

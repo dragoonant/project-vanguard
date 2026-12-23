@@ -335,8 +335,9 @@ function present(events: GameEvent[]): void {
         break
       case 'strike': {
         const range = tuning.melee.range
-        fx.strike(e.pos, e.yaw, e.step, range, tuning.melee.arcDeg)
+        fx.strike(e.pos, e.yaw, e.step, range, tuning.melee.arcDeg, frameModel.slashStyle(e.step))
         const heavy = e.step === 2 || e.step === 'rush'
+        cam.kick(heavy ? 5 : 2.5) // a punch in the view on every blow
         for (const h of e.hits) fx.impact(h.pos, e.pos, heavy)
         if (e.hits.length) {
           hitStop = Math.max(hitStop, heavy ? 0.09 : 0.055)
@@ -361,7 +362,7 @@ function present(events: GameEvent[]): void {
       case 'land': fx.land(e.pos, e.strength); frameModel.onLand(e.strength); rumble(0.3 + e.strength * 0.5, 0.2 + e.strength * 0.4, 90 + e.strength * 120); break
       case 'dodged': hud.say('EVADED'); break
       case 'phaseStep': fx.phase(e.from, e.to); hud.say('PHASE STEP', true); rumble(0.9, 0.9, 220); break
-      case 'slash': break // the step starts (the model animates it); the arc is drawn at the strike
+      case 'slash': frameModel.onSlash(e.step, state.frame); break // the step starts: pick the move; the arc is drawn at the strike
       case 'overheat': hud.say('OVERHEAT · VENTING', true); fx.vent(state.frame.pos); rumble(0.5, 0.2, 300); break
       case 'vented': hud.say('REACTOR STABLE'); break
       case 'surge': hud.say(`SURGE ${e.index + 1} OF ${e.of} INBOUND`, true); save(); break
@@ -422,6 +423,7 @@ function tickOnce(): void {
 // ---- drawing ----
 const lockV = new THREE.Vector3()
 const footA = new THREE.Vector3(), footB = new THREE.Vector3()
+const bladeA = new THREE.Vector3(), bladeB = new THREE.Vector3()
 function draw(dt: number): void {
   time += dt
   if (gallery) {
@@ -462,6 +464,7 @@ function draw(dt: number): void {
       fx.skid(footA, fr.vel, k, fr.gait !== 'skate', dt)
       fx.skid(footB, fr.vel, k, fr.gait !== 'skate', dt)
     }
+    fx.bladeTrail(bladeA, bladeB, frameModel.bladeEnds(bladeA, bladeB)) // [FRM-7]
     cam.motion(fr.gait === 'skate' || fr.gait === 'dash' ? Math.min(1, Math.hypot(fr.vel.x, fr.vel.z) / tuning.frame.moveSpeed) : 0, fr.dash !== null, dt)
     cam.apply(world.camera, state.frame.pos, dt, fx.shake)
   }
@@ -507,19 +510,20 @@ function menuTick(dt: number): void {
 }
 
 let last = performance.now()
+let frozen = false // __pv.freeze: the live loop draws but never ticks (screenshots of an exact moment)
 function loop(now: number): void {
   const dt = Math.min(0.1, (now - last) / 1000)
   last = now
   menuTick(dt)
   let ticks = 0
-  if (screen === 'play') {
+  if (screen === 'play' && !frozen) {
     // hit-stop: a heavy blow freezes the action for a few frames so it lands with weight
     if (hitStop > 0) { hitStop = Math.max(0, hitStop - dt) } else acc += dt
     while (acc >= DT && ticks < 8) { tickOnce(); acc -= DT; ticks++ }
     if (ticks === 8) acc = 0
     if (endTimer > 0 && (endTimer -= dt) <= 0) finish()
   }
-  draw(dt)
+  draw(frozen ? 0 : dt)
   if (ticks > 0 || screen !== 'play') endFrame() // keep taps until a tick has seen them
   requestAnimationFrame(loop)
 }
@@ -531,6 +535,7 @@ declare global {
       advance(sec: number): { tick: number; status: string }
       autopilot(on: boolean): void
       drive(o: Partial<PilotInput> | null): void
+      freeze(on: boolean): void
       touchPilot(on: boolean): void
       touchCentre(button: string): { x: number; y: number }
       camera(): { yaw: number; pitch: number }
@@ -562,6 +567,8 @@ window.__pv = {
   autopilot(on: boolean) { autopilotOn = on },
   /** A scripted pilot for tests and screenshots: this input every tick (presses repeat), or null to hand back. */
   drive(o: Partial<PilotInput> | null) { scripted = o },
+  /** Stop the live loop from ticking (it still draws), so a test or a screenshot holds an exact moment. */
+  freeze(on: boolean) { frozen = on },
   touchPilot(on: boolean) { touchPilotOn = on; if (!on) touchControls.release() },
   camera: () => ({ yaw: cam.yaw, pitch: cam.pitch }),
   device: () => lastDevice,

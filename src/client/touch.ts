@@ -1,5 +1,5 @@
 // On-screen controls for phones (owner D9, spec TCH-1..6). A floating move stick under the left thumb, a camera drag
-// on the right half, and a right-thumb cluster: RIFLE (held), BLADE, DASH, BOOST (held), LOCK, OVERDRIVE, and (M2)
+// on the right half (and on a held RIFLE, BEAM or MSL button, which aims as it drags: TCH-7), and a right-thumb cluster: RIFLE (held), BLADE, DASH, BOOST (held), LOCK, OVERDRIVE, and (M2)
 // BEAM (held), MSL (held) and the two Arc skills STORM and RUSH. Every control tracks its own pointerId, so the stick, the camera and buttons work at once.
 // Pattern from Virtually Off `src/touch.ts`; multi-touch rules from arcade-kb gotchas ("Multi-touch pads").
 import { touch, releaseTouch } from './input.ts'
@@ -12,6 +12,8 @@ export interface TouchLights {
   odReady: boolean; odActive: boolean; beamReady: boolean; beamArmed: boolean; missilesReady: boolean; painted: number
   stormReady: boolean; rushReady: boolean
 }
+/** Held weapons are also aim pads: the thumb that holds one turns the camera as it drags [TCH-7]. */
+const AIM_BTNS: ReadonlySet<Btn> = new Set<Btn>(['fire', 'beam', 'missiles'])
 const STICK_R = 58 // px from the stick centre to full tilt [TCH-1]
 const DEAD = 0.14
 
@@ -26,6 +28,7 @@ export class TouchControls {
   private ox = 0
   private oy = 0
   private held = new Map<number, Btn>() // pointer id -> the button under it
+  private last = new Map<number, { x: number; y: number }>() // pointer id -> where it was, for aiming from a weapon button
   private btns = new Map<Btn, HTMLDivElement>()
   private shown = false
 
@@ -77,7 +80,7 @@ export class TouchControls {
     e.preventDefault() // no compatibility mouse events, no long-press callout (rule 24)
     try { this.root.setPointerCapture(e.pointerId) } catch { /* synthetic pointer */ }
     const b = this.btnAt(e.clientX, e.clientY)
-    if (b) { this.held.set(e.pointerId, b); this.sync(); return }
+    if (b) { this.held.set(e.pointerId, b); this.last.set(e.pointerId, { x: e.clientX, y: e.clientY }); this.sync(); return }
     if (e.clientX < window.innerWidth * 0.5) {
       if (this.stickId >= 0) return
       this.stickId = e.pointerId
@@ -122,10 +125,17 @@ export class TouchControls {
       this.camY = e.clientY
       return
     }
-    if (this.held.has(e.pointerId)) {
+    const h = this.held.get(e.pointerId)
+    if (h) {
+      const p = this.last.get(e.pointerId)
+      this.last.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      if (AIM_BTNS.has(h)) { // [TCH-7] a held weapon stays held wherever the thumb goes, and the drag aims
+        if (p) { touch.camDX += e.clientX - p.x; touch.camDY += e.clientY - p.y }
+        return
+      }
       const b = this.btnAt(e.clientX, e.clientY)
       // slide between buttons; sliding off every button keeps the last one held [TCH-3]
-      if (b && b !== 'pause' && b !== this.held.get(e.pointerId)) { this.held.set(e.pointerId, b); this.sync() }
+      if (b && b !== 'pause' && b !== h) { this.held.set(e.pointerId, b); this.sync() }
     }
   }
 
@@ -137,6 +147,7 @@ export class TouchControls {
       this.restStick()
     }
     if (e.pointerId === this.camId) this.camId = -1
+    this.last.delete(e.pointerId)
     if (this.held.delete(e.pointerId)) this.sync()
   }
 
@@ -168,6 +179,7 @@ export class TouchControls {
   /** Let go of everything, as when the overlay hides or the game pauses [TCH-4]. */
   release(): void {
     this.held.clear()
+    this.last.clear()
     this.stickId = -1
     this.camId = -1
     releaseTouch()

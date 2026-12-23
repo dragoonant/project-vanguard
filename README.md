@@ -8,7 +8,7 @@ An original third-person war-frame action game for the browser: controller first
 
 ## Status: M2b in progress (movement done), after M2's Overdrive, drones and heavy weapons
 - One arena (Sortie 01: Kessler Yard) and one wave of three surges of Spores (exploding chaff) and Lancers (ranged spitters).
-- VANGUARD is a rigged 3D model of the A3 concept (`docs/research/concepts/a3-vanguard-armed-2.png`), with 21 clips. The procedural stand-in shows only if the model fails to load.
+- VANGUARD is a rigged 3D model of the A3 concept (`docs/research/concepts/a3-vanguard-armed-2.png`), with 31 clips: eight quick-boost moves (two per direction), six blade moves in four combos, and the movement set. The procedural stand-in shows only if the model fails to load.
 - What the frame does:
   - heavy, fast movement (M2b): a few heavy steps, then the leg boosters light and it skates; it skids when you let go or reverse, swings round in an arc, squats before it climbs, stomps when it lands, and its torso turns to fight while the legs carry it the other way
   - reactor heat that vents at the redline

@@ -76,6 +76,24 @@ test('TCH-2: a drag on the right half turns the camera', async ({ page }) => {
   expect(Math.abs(y1 - y0)).toBeGreaterThan(0.3)
 })
 
+test('TCH-7 (owner): holding RIFLE and dragging the same thumb aims while it fires; it never slides onto another button', async ({ page }) => {
+  const f = await start(page)
+  const c = await centre(page, 'fire')
+  const y0 = (await page.evaluate(() => window.__pv.camera())).yaw
+  const shots0 = (await st(page)).stats.shots
+  await f.down(4, c.x, c.y)
+  for (let i = 1; i <= 8; i++) await f.move(4, c.x - i * 14, c.y - i * 6) // across the other buttons, up and left
+  await adv(page, 0.3)
+  const s1 = await st(page)
+  expect(s1.frame.firing || s1.stats.shots > shots0).toBe(true)
+  expect(s1.frame.melee).toBeNull() // it passed over BLADE without pressing it
+  const y1 = (await page.evaluate(() => window.__pv.camera())).yaw
+  expect(Math.abs(y1 - y0)).toBeGreaterThan(0.2)
+  await f.up(4)
+  await adv(page, 0.2)
+  expect((await st(page)).frame.firing).toBe(false)
+})
+
 test('TCH-3: every button fires its action', async ({ page }) => {
   const f = await start(page)
   await adv(page, 7) // the first surge is out of the vents and in lock range

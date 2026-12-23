@@ -241,7 +241,48 @@ test('M2 gallery: the rigged frame model loads with its clips, and a sortie play
     for (let i = 0; i < 300 && pv.state().status === 'playing'; i++) { pv.advance(0.1); s.add(pv.model().clip) }
     return [...s]
   })
-  for (const c of ['skate', 'melee']) expect(seen).toContain(c) // M2b: firing is an arm layer over the gait, not a clip
+  expect(seen).toContain('skate') // M2b: firing is an arm layer over the gait, not a clip
+  expect(seen.some((c) => c.startsWith('slash_'))).toBe(true) // FRM-7: the blade plays its moves
+})
+
+test('FRM-7 / FRM-2a (owner): blade combos change with the situation and quick boosts alternate their variants', async ({ page }) => {
+  await page.goto('/?seed=5')
+  await expect.poll(() => page.evaluate(() => window.__pv.model().status), { timeout: 20000 }).toBe('rigged')
+  const r = await page.evaluate(() => {
+    const pv = window.__pv
+    pv.action('new')
+    if (pv.modal()) pv.action('yes')
+    pv.freeze(true) // only advance() ticks: exact moments
+    const tick = (i: Record<string, unknown>, sec: number) => { pv.drive({ camYaw: 0, ...i }); pv.advance(1 / 60); pv.drive({ camYaw: 0 }); pv.advance(Math.max(0, sec - 1 / 60)) }
+    const combo = (move: Record<string, unknown> = {}) => {
+      const clips: string[] = []
+      for (let step = 0; step < 3; step++) {
+        // press once the step before may queue the next, then wait for this step to start and read its move
+        tick({ melee: true, ...(step === 0 ? move : {}) }, 1 / 60)
+        for (let i = 0; i < 60 && pv.state().frame.melee?.step !== step; i++) { if (i % 6 === 0) tick({ melee: true }, 1 / 60); else pv.advance(1 / 60) }
+        pv.advance(2 / 60)
+        clips.push(pv.model().clip)
+        pv.advance(0.08)
+      }
+      pv.drive({ camYaw: 0 }); pv.advance(1.2)
+      return clips
+    }
+    const a = combo(), b = combo()
+    pv.drive({ moveY: 1, camYaw: 0 }); pv.advance(1.5) // skating
+    const c = combo({ moveY: 1 })
+    pv.drive({ camYaw: 0 }); pv.advance(1.5)
+    const boosts: string[] = []
+    for (let i = 0; i < 2; i++) { tick({ dash: true, moveX: 1 }, 0.15); boosts.push(pv.model().clip) } // a chain of two, same direction
+    pv.drive(null)
+    pv.freeze(false)
+    return { a, b, c, boosts }
+  })
+  expect(r.a).toEqual(['slash_dd', 'slash_ru', 'slash_fh'])
+  expect(r.b).toEqual(['slash_fh', 'slash_bh', 'slash_oh'])
+  expect(r.c[0]).toBe('slash_th')
+  expect(r.boosts[0]).toMatch(/^qb_[fblr]2?$/)
+  expect(r.boosts[1]).toMatch(/^qb_[fblr]2?$/)
+  expect(r.boosts[0].endsWith('2')).not.toBe(r.boosts[1].endsWith('2')) // the chained boost took the other variant
 })
 
 test('M2b movement: walk, skate, skid, a quick-boost lean, the takeoff squat, flight and the stomp each pose the frame', async ({ page }) => {
@@ -272,7 +313,7 @@ test('M2b movement: walk, skate, skid, a quick-boost lean, the takeoff squat, fl
   expect(seen.walk).toBe('walk/walk')
   expect(seen.skate).toBe('skate/skate')
   expect(seen.brake).toBe('brake/brake')
-  expect(seen.qb).toMatch(/^dash\/qb_[fblr]$/)
+  expect(seen.qb).toMatch(/^dash\/qb_[fblr]2?$/)
   expect(seen.takeoff).toBe('stand/takeoff')
   expect(seen.fly).toBe('air/fly')
   expect(seen.land).toBe('land/land')

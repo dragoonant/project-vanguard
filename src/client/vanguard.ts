@@ -36,8 +36,32 @@ const glowMat = (color: number) => new THREE.MeshBasicMaterial({ color, transpar
 const CLIPS = {
   idle: false, walk: false, fly: false, dash: false, guard: false, jump: false, hit: false, melee: true, shoot: true, overdrive: true, destroyed: true,
   // M2b movement set (MOVE-5..9)
-  skate: false, brake: false, takeoff: false, pivot: false, qb_f: false, qb_b: false, qb_l: false, qb_r: false, land: true, brace: true,
+  skate: false, brake: false, takeoff: false, pivot: false, land: true, brace: true,
+  // quick boosts: keyed as moves (kick-off, lean, recovery) and timed by hand from the burst; two variants a direction
+  qb_f: true, qb_b: true, qb_l: true, qb_r: true, qb_f2: true, qb_b2: true, qb_l2: true, qb_r2: true,
+  // blade moves: keyed ready, wind-up, strike (7), follow-through, recovered; timed by hand so key 7 lands on the strike
+  slash_dd: true, slash_ru: true, slash_fh: true, slash_bh: true, slash_oh: true, slash_th: true,
 } as const
+/** The six blade moves and the four combos built from them (FRM-7). The engine's hit area is the same for all. */
+export type SlashMove = 'dd' | 'ru' | 'fh' | 'bh' | 'oh' | 'th'
+const COMBOS: Record<'ground' | 'ground2' | 'moving' | 'air', [SlashMove, SlashMove, SlashMove]> = {
+  ground: ['dd', 'ru', 'fh'], // diagonal down, rising cut, a spinning sweep
+  ground2: ['fh', 'bh', 'oh'], // forehand, backhand, overhead slam
+  moving: ['th', 'bh', 'oh'], // out of a skate: the lunge, a backhand, the slam
+  air: ['dd', 'fh', 'oh'], // in the air: a cut, a sweep, the slam down
+}
+/** How the slash arc is drawn: the plane's tilt about the facing, the sweep direction, or a thrust or a full ring. */
+export interface SlashStyle { kind: 'flat' | 'vertical' | 'thrust' | 'ring'; tilt: number; sweep: 'LR' | 'RL' }
+const STYLES: Record<SlashMove, SlashStyle> = {
+  dd: { kind: 'flat', tilt: 0.65, sweep: 'LR' }, // high on the blade side down to low across
+  ru: { kind: 'flat', tilt: 0.9, sweep: 'RL' }, // low across up to high on the blade side
+  fh: { kind: 'flat', tilt: 0.08, sweep: 'LR' },
+  bh: { kind: 'flat', tilt: -0.08, sweep: 'RL' },
+  oh: { kind: 'vertical', tilt: 0, sweep: 'LR' },
+  th: { kind: 'thrust', tilt: 0, sweep: 'LR' },
+}
+const QB_SEC = 0.4 // the quick-boost move: 0.22 s of burst, then the recovery into the skate
+const QB_LEAN = 0.3 // radians the springs add into the burst, on top of the clip's lean
 const LAND_SEC = 0.45 // how long the stomp clip plays after a land event
 const BRACE_SEC = 0.6 // how long the heavy-fire brace plays after a beam
 const AIM_BONES = ['upperarm_R', 'forearm_R', 'hand_R'] // the rifle arm: aimed on top of whatever the legs do
@@ -125,6 +149,14 @@ export class VanguardModel {
   private jets: { mesh: THREE.Mesh; dir: THREE.Vector3; kind: 'qb' | 'foot' }[] = []
   private qbDir = new THREE.Vector2() // the current quick boost, in the legs' frame (x machine left, y forward)
   private qbT = 9
+  private qbClip: ClipName = 'qb_f'
+  private qbChain = 0 // boosts chained inside 0.7 s of each other
+  private qbSpin = 0 // a full turn of the whole frame on the third boost of a chain: +1 or -1, 0 for none
+  private yawS = new Spring(70, 7)
+  private combo: [SlashMove, SlashMove, SlashMove] = COMBOS.ground
+  private comboFlip = false
+  private slashMove: SlashMove = 'dd'
+  private finisherSpin = false
 
   constructor() {
     const slate = mat(COLORS.slate)
@@ -447,7 +479,19 @@ export class VanguardModel {
   onDash(dir: { x: number; z: number }, legYaw: number): void {
     const c = Math.cos(legYaw), s = Math.sin(legYaw)
     this.qbDir.set(dir.x * c - dir.z * s, dir.x * s + dir.z * c) // x: machine left, y: forward
+    this.qbChain = this.qbT < 0.7 ? this.qbChain + 1 : 0
     this.qbT = 0
+    // which move: by direction from the legs; a chained boost takes the other variant, a fresh one either at random
+    const { x, y } = this.qbDir
+    const side = Math.abs(y) >= Math.abs(x) ? (y >= 0 ? 'f' : 'b') : x > 0 ? 'l' : 'r'
+    const alt = this.qbChain > 0 ? !this.qbClip.endsWith('2') : Math.random() < 0.5 // a chained boost takes the other variant
+    this.qbClip = `qb_${side}${alt ? '2' : ''}` as ClipName
+    // the third boost of a chain, or now and then a sideways one, turns the whole frame through a full circle
+    this.qbSpin = this.qbChain >= 2 || (Math.abs(x) > 0.7 && Math.random() < 0.25) ? (x >= 0 ? 1 : -1) : 0
+    // the body is flung into the burst: lean kicks and a twist toward the way it goes
+    this.pitch.v += y * 4
+    this.roll.v -= x * 4
+    this.yawS.v += x * 5
   }
 
   /** [BEAM-2] Heavy fire: brace, and the recoil shoves the whole frame back. */
@@ -460,6 +504,33 @@ export class VanguardModel {
   /** [MSL-2] A salvo leaving the shoulder grids rocks the chest. */
   onVolley(): void {
     this.pitch.v -= 1.2
+  }
+
+  /** [MEL-1] A combo step starts: the first step picks the combo from what the frame is doing (FRM-7). */
+  onSlash(step: 0 | 1 | 2, f: Frame): void {
+    if (step === 0) {
+      const fast = f.gait === 'skate' || f.gait === 'dash' || Math.hypot(f.vel.x, f.vel.z) > tuning.frame.walkSpeed + 1
+      if (f.pos.y > 0.5) this.combo = COMBOS.air
+      else if (fast) this.combo = COMBOS.moving
+      else { this.combo = this.comboFlip ? COMBOS.ground2 : COMBOS.ground; this.comboFlip = !this.comboFlip }
+    }
+    this.slashMove = this.combo[step]
+    this.finisherSpin = step === 2 && this.combo === COMBOS.ground
+  }
+
+  /** How to draw the arc of the strike that just landed. */
+  slashStyle(step: 0 | 1 | 2 | 'rush'): SlashStyle {
+    if (step === 'rush') return STYLES.th
+    if (step === 2 && this.finisherSpin) return { kind: 'ring', tilt: 0, sweep: 'LR' }
+    return STYLES[this.slashMove]
+  }
+
+  /** The drawn blade's base and tip in world space, for its trail; false when it is sheathed. */
+  bladeEnds(base: THREE.Vector3, tip: THREE.Vector3): boolean {
+    if (!this.sword.visible) return false
+    this.sword.localToWorld(base.set(0, 0.5, 0))
+    this.sword.localToWorld(tip.set(0, 3.7, 0))
+    return true
   }
 
   /** World positions of the two feet (for sparks and grit). */
@@ -501,8 +572,11 @@ export class VanguardModel {
     this.velS.y += (f.vel.z - this.velS.y) * kv
     const ax = sdt > 0 ? (this.velS.x - this.velPrev.x) / sdt : 0, az = sdt > 0 ? (this.velS.y - this.velPrev.y) / sdt : 0
     const aLeft = ax * cl - az * sl, aFwd = ax * sl + az * cl
-    const p = this.pitch.step(THREE.MathUtils.clamp(-aFwd * 0.0045, -0.2, 0.24), sdt)
-    const r = this.roll.step(THREE.MathUtils.clamp(aLeft * 0.0045, -0.2, 0.2), sdt)
+    // in the burst the body leans hard into it; after, it lags the acceleration (a hard stop pitches it forward)
+    const inBurst = this.qbT < 0.22
+    const p = this.pitch.step(inBurst ? this.qbDir.y * QB_LEAN : THREE.MathUtils.clamp(-aFwd * 0.0045, -0.2, 0.24), sdt)
+    const r = this.roll.step(inBurst ? -this.qbDir.x * QB_LEAN : THREE.MathUtils.clamp(aLeft * 0.0045, -0.2, 0.2), sdt)
+    this.yawS.step(0, sdt)
     this.rig.rotation.x = p
     this.rig.rotation.z = r
     this.rig.position.y = this.drop.step(0, sdt)
@@ -596,20 +670,21 @@ export class VanguardModel {
     if (f.hp <= 0) { this.deadT += dt; return { clip: 'destroyed', t: Math.min(this.deadT, 35 / FPS) } }
     this.deadT = 0
     if (this.surge > 0) { this.surge = Math.max(0, this.surge - dt); return { clip: 'overdrive', t: (0.8 - this.surge) } }
-    if (f.dash) { // the lean the burst throws the frame into, by its direction from the legs
-      const { x, y } = this.qbDir
-      return { clip: Math.abs(y) >= Math.abs(x) ? (y >= 0 ? 'qb_f' : 'qb_b') : x > 0 ? 'qb_l' : 'qb_r' }
-    }
+    const qbMove = () => ({ clip: this.qbClip, t: Math.min(12, 1 + this.qbT * FPS * (6 / (0.22 * FPS))) / FPS }) // keys 1-7 across the burst
+    if (f.dash) return qbMove()
     if (f.skill) {
-      // Storm spins the whole frame with the blade out; Rush leads with the strike pose
-      const p = f.skill.kind === 'storm' ? Math.min(1, f.skill.t / tuning.arc.stormTime) : f.skill.struck ? 1 : 0.4
-      return { clip: 'melee', t: (1 + p * 19) / FPS }
+      // Storm spins the whole frame with the blade held out in the sweep; Rush drives in with the thrust
+      if (f.skill.kind === 'storm') return { clip: 'slash_fh', t: 7 / FPS }
+      return { clip: 'slash_th', t: (f.skill.struck ? 9 : 4) / FPS }
     }
     if (f.melee) {
-      // wind-up to the strike (key 14) across the step, so the swing lands when the engine's strike event fires
-      const p = Math.min(1, f.melee.t / tuning.melee.stepTime[f.melee.step])
-      return { clip: 'melee', t: (1 + p * 19) / FPS }
+      // wind-up to the strike key (7) by the engine's hit moment, then the follow-through over the rest of the step
+      const st = f.melee.step, hit = tuning.melee.hitAt[st], len = tuning.melee.stepTime[st]
+      const t = f.melee.t < hit ? 1 + (f.melee.t / hit) * 6 : 7 + Math.min(1, (f.melee.t - hit) / (len - hit)) * 7
+      return { clip: `slash_${this.slashMove}` as ClipName, t: t / FPS }
     }
+    if (f.takeoff > 0 && !f.dash) this.qbT = Math.max(this.qbT, QB_SEC) // a jump ends the boost's recovery
+    if (this.qbT < QB_SEC) return qbMove() // the recovery into the skate
     const grounded = f.pos.y < 0.3
     if (grounded && this.landT < LAND_SEC) return { clip: 'land', t: Math.min(14, 1 + this.landT * FPS * (1.25 - this.landS * 0.35)) / FPS }
     if (grounded && this.braceT < BRACE_SEC && f.gait !== 'skate' && f.gait !== 'brake') return { clip: 'brace', t: Math.min(17, 1 + this.braceT * FPS) / FPS } // skating, the shove is enough
@@ -631,7 +706,7 @@ export class VanguardModel {
   private poseRig(f: Frame, dt: number): void {
     const pick = this.choose(f, dt)
     this.clip = pick.clip
-    const fade = 1 - Math.exp(-18 * dt)
+    const fade = 1 - Math.exp(-(pick.clip.startsWith('qb_') || pick.clip.startsWith('slash_') ? 40 : 18) * dt) // boosts and blows snap in
     for (const [name, act] of this.actions) {
       const w0 = this.weights.get(name) ?? 0
       const w = name === pick.clip ? w0 + (1 - w0) * fade : w0 * (1 - fade)
@@ -644,7 +719,14 @@ export class VanguardModel {
     }
     this.mixer!.update(dt)
     // Storm: the whole frame turns with the blade
-    this.rig.rotation.y = f.skill?.kind === 'storm' ? Math.min(1, f.skill.t / tuning.arc.stormTime) * Math.PI * 2 : 0
+    const storm = f.skill?.kind === 'storm' ? Math.min(1, f.skill.t / tuning.arc.stormTime) * Math.PI * 2 : 0
+    const sp = this.qbSpin !== 0 && this.qbT < 0.36 ? this.qbT / 0.36 : this.qbSpin !== 0 ? 1 : 0
+    const spin = this.qbSpin * Math.PI * 2 * (sp * sp * (3 - 2 * sp)) // ease in and out over the burst and a little after
+    // the spinning finisher turns the whole frame once through the sweep, the way the blade travels
+    const m = f.melee
+    const fin = m && m.step === 2 && this.finisherSpin ? Math.min(1, m.t / tuning.melee.stepTime[2]) : 0
+    const finSpin = -Math.PI * 2 * (fin * fin * (3 - 2 * fin))
+    this.rig.rotation.y = storm + spin + finSpin + this.yawS.x
     // [MOVE-8] the torso turns from the legs (and on to the aim while firing), about the body's up axis
     const free = !f.melee && !f.skill && this.forced === null && f.hp > 0
     if (this.chestBone && f.skill?.kind !== 'storm' && this.forced === null) {

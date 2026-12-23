@@ -3,8 +3,11 @@
 // light count never changes and no shader recompiles mid-fight.
 import * as THREE from 'three'
 import type { Projectile, Vec3 } from '../engine/types.ts'
+import type { SlashStyle } from './vanguard.ts'
 
 const MAX_PARTICLES = 3000
+const TRAIL_N = 32 // blade trail samples
+const TRAIL_LIFE = 0.14 // seconds a trail sample lasts
 
 class Particles {
   points: THREE.Points
@@ -100,6 +103,10 @@ export class Fx {
   private v = new THREE.Vector3()
   private s = new THREE.Vector3()
   private up = new THREE.Vector3(0, 0, 1)
+  private clock = 0
+  private blade: { base: THREE.Vector3; tip: THREE.Vector3; t: number }[] = []
+  private trailGeo = new THREE.BufferGeometry()
+  private trailMesh: THREE.Mesh
 
   constructor(scene: THREE.Scene) {
     scene.add(this.root)
@@ -129,6 +136,16 @@ export class Fx {
     )
     this.pikes.frustumCulled = false
     this.root.add(this.missiles, this.pikes)
+    // the blade trail: a strip of quads between successive (base, tip) samples
+    this.trailGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TRAIL_N * 2 * 3), 3).setUsage(THREE.DynamicDrawUsage))
+    this.trailGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(TRAIL_N * 2 * 3), 3).setUsage(THREE.DynamicDrawUsage))
+    const idx: number[] = []
+    for (let i = 0; i < TRAIL_N - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2) }
+    this.trailGeo.setIndex(idx)
+    this.trailMesh = new THREE.Mesh(this.trailGeo, new THREE.MeshBasicMaterial({ vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false }))
+    this.trailMesh.frustumCulled = false
+    this.trailMesh.visible = false
+    this.root.add(this.trailMesh)
     for (let i = 0; i < 6; i++) {
       const l = new THREE.PointLight(0xff8840, 0, 30, 2)
       this.root.add(l)
@@ -362,47 +379,88 @@ export class Fx {
    * sweep in front of the frame for steps 0 and 1 (left to right, then back), a rising vertical cut for the finisher,
    * a wide flat ring for Blade Rush. The arc covers the real hit area: `range` out and `arcDeg` wide.
    */
-  strike(pos: Vec3, yaw: number, step: 0 | 1 | 2 | 'rush', range: number, arcDeg: number): void {
-    const arc = (arcDeg * Math.PI) / 180
+  strike(pos: Vec3, yaw: number, step: 0 | 1 | 2 | 'rush', range: number, arcDeg: number, style: SlashStyle = { kind: step === 2 ? 'vertical' : 'flat', tilt: 0, sweep: step === 1 ? 'RL' : 'LR' }): void {
+    const heavy = step === 2 || step === 'rush'
+    let arc = (arcDeg * Math.PI) / 180
+    let r0 = range * 0.45, r1 = range
+    if (style.kind === 'thrust') { arc = 0.42; r0 = range * 0.25; r1 = range * 1.35 }
+    if (style.kind === 'ring') arc = Math.PI * 2
     const g = new THREE.Group()
     g.position.set(pos.x, pos.y, pos.z)
     g.rotation.y = yaw
-    const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffd08a).multiplyScalar(2), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })
-    const edge = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xfff6e8).multiplyScalar(3), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })
+    const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffc070).multiplyScalar(heavy ? 1.9 : 1.7), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })
+    const edge = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xfff6e8).multiplyScalar(heavy ? 2.8 : 2.6), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })
     // RingGeometry lies in the XY plane with theta measured from +x. Rotating it -90 deg about x lays it flat with
     // theta measured from +x toward -z; centring theta on -90 deg (i.e. -pi/2) points the arc at local +z, the facing.
-    const band = new THREE.Mesh(new THREE.RingGeometry(range * 0.45, range, 40, 1, -Math.PI / 2 - arc / 2, arc), mat)
-    const rim = new THREE.Mesh(new THREE.RingGeometry(range * 0.93, range * 1.02, 40, 1, -Math.PI / 2 - arc / 2, arc), edge)
+    // Its first triangles are on the model's right (-x), its last on the left (+x).
+    const band = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 48, 1, -Math.PI / 2 - arc / 2, arc), mat)
+    const rim = new THREE.Mesh(new THREE.RingGeometry(r1 * 0.93, r1 * 1.03, 48, 1, -Math.PI / 2 - arc / 2, arc), edge)
     const holder = new THREE.Group()
     holder.add(band, rim)
-    if (step === 2) {
-      // a rising cut in the vertical plane through the facing: theta from +z (forward) up over the top
+    const tilt = new THREE.Group() // tilts the slash plane about the facing (+x end up for a positive tilt)
+    tilt.add(holder)
+    if (style.kind === 'vertical') {
+      // a cut in the vertical plane through the facing: theta from +z (forward) up over the top
       holder.rotation.set(0, -Math.PI / 2, 0) // XY plane -> ZY plane, +x -> +z
       band.geometry.dispose(); rim.geometry.dispose()
-      band.geometry = new THREE.RingGeometry(range * 0.45, range, 40, 1, -0.35, Math.PI * 0.75)
-      rim.geometry = new THREE.RingGeometry(range * 0.93, range * 1.02, 40, 1, -0.35, Math.PI * 0.75)
-      holder.position.y = 1.2
+      band.geometry = new THREE.RingGeometry(r0, r1, 48, 1, -0.35, Math.PI * 0.75)
+      rim.geometry = new THREE.RingGeometry(r1 * 0.93, r1 * 1.03, 48, 1, -0.35, Math.PI * 0.75)
+      tilt.position.y = 1.2
     } else {
       holder.rotation.x = -Math.PI / 2
-      holder.position.y = step === 'rush' ? 2.6 : 3.1
-      if (step === 1) holder.rotation.z = 0.12
-      if (step === 0) holder.rotation.z = -0.12
+      tilt.rotation.z = style.tilt
+      tilt.position.y = style.kind === 'thrust' ? 3.4 : step === 'rush' ? 2.6 : 3.1
     }
-    g.add(holder)
-    // sweep: reveal the arc from one end to the other, then fade
-    const dir = step === 1 ? 1 : -1 // step 0 sweeps the model's left to right, step 1 back (vanguard.ts torso swing)
-    this.transient(g, 0.24, (t) => {
-      const reveal = Math.min(1, t / 0.35)
+    g.add(tilt)
+    // sweep: reveal the arc from one end to the other (fast, the way the blade went), then fade
+    const fromEnd = style.kind === 'vertical' ? true : style.sweep === 'LR' // LR starts on the left: the geometry's end
+    const life = heavy ? 0.32 : 0.26
+    this.transient(g, life, (t) => {
+      const reveal = Math.min(1, t / 0.3)
       for (const m of [band, rim]) {
         const geo = m.geometry as THREE.BufferGeometry
         const tris = (geo.index ? geo.index.count : geo.attributes.position.count)
         const n = Math.max(3, Math.floor((tris * reveal) / 3) * 3)
-        geo.setDrawRange(dir > 0 ? 0 : tris - n, n)
+        geo.setDrawRange(fromEnd ? tris - n : 0, n)
       }
-      mat.opacity = (1 - t) * 0.75
-      edge.opacity = (1 - t)
-      holder.scale.setScalar(0.92 + t * 0.12)
+      mat.opacity = (1 - t) * (style.kind === 'ring' || style.kind === 'vertical' ? 0.5 : 0.7) // the big arcs would white out the view
+      edge.opacity = 1 - t * t
+      holder.scale.setScalar(0.9 + t * 0.16)
     })
+    // a white-hot glint along the swing and a hard light, so every blow reads even when it hits nothing
+    const glint = new THREE.Vector3(pos.x + Math.sin(yaw) * range * 0.7, pos.y + 3.2, pos.z + Math.cos(yaw) * range * 0.7)
+    for (let i = 0; i < (heavy ? 18 : 10); i++) this.glow.emit(glint, new THREE.Vector3((Math.random() - 0.5) * 14, (Math.random() - 0.3) * 8, (Math.random() - 0.5) * 14), 0.14, 1, 0.85, 0.55, 0.9, { drag: 4 })
+    this.light(glint, 0xffd090, heavy ? 3.5 : 2.5, 0.1, 20)
+    this.shake = Math.max(this.shake, heavy ? 0.3 : 0.12)
+  }
+
+  /**
+   * [FRM-7] The drawn blade's trail: a ribbon swept between its base and tip over the last ~0.14 s, white-hot at the
+   * blade and fading to amber, so every swing leaves its shape in the air. `on` false lets the ribbon die out.
+   */
+  bladeTrail(base: THREE.Vector3, tip: THREE.Vector3, on: boolean): void {
+    const now = this.clock
+    if (on) {
+      const last = this.blade[this.blade.length - 1]
+      if (!last || last.tip.distanceToSquared(tip) > 0.01) this.blade.push({ base: base.clone(), tip: tip.clone(), t: now })
+    }
+    while (this.blade.length && (now - this.blade[0].t > TRAIL_LIFE || this.blade.length > TRAIL_N)) this.blade.shift()
+    const n = this.blade.length
+    const pos = this.trailGeo.attributes.position as THREE.BufferAttribute
+    const col = this.trailGeo.attributes.color as THREE.BufferAttribute
+    for (let i = 0; i < n; i++) {
+      const s = this.blade[i]
+      const k = 1 - (now - s.t) / TRAIL_LIFE // 1 new, 0 old
+      pos.setXYZ(i * 2, s.base.x, s.base.y, s.base.z)
+      pos.setXYZ(i * 2 + 1, s.tip.x, s.tip.y, s.tip.z)
+      const w = Math.max(0, k)
+      col.setXYZ(i * 2, w * 0.6, w * 0.35, w * 0.12)
+      col.setXYZ(i * 2 + 1, w * 1.6, w * (0.9 + w * 0.6), w * (0.4 + w * 0.8))
+    }
+    pos.needsUpdate = true
+    col.needsUpdate = true
+    this.trailGeo.setDrawRange(0, Math.max(0, n - 1) * 6)
+    this.trailMesh.visible = n > 1
   }
 
   /**
@@ -562,6 +620,7 @@ export class Fx {
   }
 
   update(dt: number): void {
+    this.clock += dt
     this.glow.update(dt)
     this.smoke.update(dt)
     this.ichor.update(dt)
