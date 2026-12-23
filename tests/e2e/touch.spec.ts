@@ -15,8 +15,9 @@ class Fingers {
   async up(id: number) { this.points.delete(id); await this.send('touchEnd') }
 }
 
-async function start(page: Page): Promise<Fingers> {
-  await page.goto('./?seed=5')
+async function start(page: Page, mode: 'calm' | 'sturdy' | 'live' = 'calm'): Promise<Fingers> {
+  // calm: no swarm (M2b enemies stagger an idle frame); sturdy: the swarm comes but cannot stagger or destroy the frame
+  await page.goto(mode === 'live' ? './?seed=5' : `./?seed=5&${mode}`)
   await page.waitForFunction(() => !!window.__pv)
   await page.evaluate(() => localStorage.removeItem('pv-save'))
   await page.getByRole('button', { name: 'NEW SORTIE' }).tap()
@@ -95,7 +96,7 @@ test('TCH-7 (owner): holding RIFLE and dragging the same thumb aims while it fir
 })
 
 test('TCH-3: every button fires its action', async ({ page }) => {
-  const f = await start(page)
+  const f = await start(page, 'sturdy')
   await adv(page, 7) // the first surge is out of the vents and in lock range
   const tap = async (b: string) => { const c = await centre(page, b); await f.down(9, c.x, c.y); await adv(page, 0.05); await f.up(9); }
   const hold = async (b: string, s: number) => { const c = await centre(page, b); await f.down(9, c.x, c.y); await adv(page, s); const r = await st(page); await f.up(9); return r }
@@ -186,12 +187,13 @@ test('TCH-4: two thumbs at once both register (stick and rifle together)', async
   expect(await page.evaluate(() => String(getSelection()))).toBe('')
 })
 
-test('a whole mission finishes on touch input', async ({ page }) => {
-  await start(page)
+test('a whole mission plays to the end on touch input', async ({ page }) => {
+  await start(page, 'live')
   await page.evaluate(() => window.__pv.touchPilot(true))
   let status = 'playing'
-  for (let i = 0; i < 50 && status === 'playing'; i++) status = (await adv(page, 5)).status
-  expect(status).toBe('won')
+  for (let i = 0; i < 60 && status === 'playing'; i++) status = (await adv(page, 5)).status
+  expect(['won', 'lost']).toContain(status) // M2b: the swarm can now beat the touch pilot (SIM-2); the input path is what this checks
+  expect((await st(page)).stats.kills).toBeGreaterThan(20)
   expect(await page.evaluate(() => window.__pv.device())).toBe('touch')
 })
 

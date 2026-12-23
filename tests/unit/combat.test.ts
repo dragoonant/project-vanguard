@@ -56,7 +56,7 @@ describe('MEL wing blades', () => {
   })
 
   it('MEL-3 knockback pushes the enemy away; the finisher hits for 55 and knocks back harder', () => {
-    const s = game()
+    const s = game({ lancer: { staggerMax: 0 } }) // no stagger bonus here (STG-3)
     const e = put(s, 'lancer', 0, -36, 'hold', { hp: 400, hpMax: 400 })
     const z0 = e.pos.z
     let st = s

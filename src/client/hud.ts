@@ -48,6 +48,10 @@ export class HudView {
   private droneRows: HTMLElement[] = []
   private droneBox: HTMLElement
   private paintMarks: HTMLElement[] = []
+  // M2b [DIR-2]: attacks from off screen show as red chevrons on the screen edge, pointing at them
+  private threatMarks: HTMLElement[] = []
+  private alertEl!: HTMLElement
+  private alertT = 0
 
   constructor(parent: HTMLElement) {
     this.root = el('div', 'hud', parent)
@@ -174,6 +178,7 @@ export class HudView {
     }
     this.hint = el('div', 'hud-hint', this.root)
     this.flash = el('div', 'hud-flash', this.root)
+    this.alertEl = el('div', 'hud-alert', this.root)
   }
 
   say(text: string, hot = false): void {
@@ -185,6 +190,28 @@ export class HudView {
     this.calloutT = 2.5
   }
 
+  /** A short, loud word in the middle of the view: OPEN, STAGGERED, SHIELD BROKEN. */
+  alert(text: string, sec = 1.2): void {
+    this.alertEl.textContent = text
+    this.alertEl.classList.toggle('bad', text === 'STAGGERED')
+    this.alertEl.classList.remove('show')
+    void this.alertEl.offsetWidth
+    this.alertEl.classList.add('show')
+    this.alertT = sec
+  }
+
+  /** [DIR-2] Edge chevrons for incoming attacks off screen: each `{x, y}` is the clamped edge point, `angle` its bearing. */
+  threats(list: { x: number; y: number; angle: number; k: number }[]): void {
+    while (this.threatMarks.length < list.length) { const m = el('div', 'hud-threat', this.root); this.threatMarks.push(m) }
+    this.threatMarks.forEach((m, i) => {
+      const t = list[i]
+      m.style.display = t ? 'block' : 'none'
+      if (!t) return
+      m.style.transform = `translate(${t.x}px, ${t.y}px) translate(-50%, -50%) rotate(${t.angle}rad)`
+      m.style.opacity = String(0.55 + 0.45 * t.k)
+    })
+  }
+
   hitmarker(): void {
     this.hitT = 0.12
   }
@@ -194,6 +221,7 @@ export class HudView {
   }
 
   update(h: Hud, dt: number, lockScreen: { x: number; y: number } | null, flash: number, painted: { x: number; y: number }[] = []): void {
+    if (this.alertT > 0 && (this.alertT -= dt) <= 0) this.alertEl.classList.remove('show')
     const armourPct = Math.round((h.hp / h.hpMax) * 100)
     this.armourFill.style.height = `${(h.hp / h.hpMax) * 100}%`
     this.armourFill.classList.toggle('low', armourPct <= 30)

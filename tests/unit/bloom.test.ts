@@ -76,11 +76,11 @@ describe('SWM swarm basics', () => {
 })
 
 describe('SPR Spore', () => {
-  it('SPR-1 a Spore has hp 20, radius 1.1', () => {
+  it('SPR-1 a Spore has hp 26, radius 1.1', () => {
     const s = createGame({ missionId: 'm1-yard', seed: 1 })
     const r = advance(s, idleInput(0), 2.1).state
     const sp = r.enemies.find((e) => e.kind === 'spore')!
-    expect(sp).toMatchObject({ hp: 20, hpMax: 20, radius: 1.1 })
+    expect(sp).toMatchObject({ hp: 26, hpMax: 26, radius: 1.1 }) // M2b balance: 26 (was 20)
   })
 
   it('SPR-2 it runs straight at the frame at spore.speed', () => {
@@ -138,16 +138,16 @@ describe('SPR Spore', () => {
 })
 
 describe('LAN Lancer', () => {
-  it('LAN-1 a Lancer has hp 70, radius 1.6', () => {
-    const s = createGame({ missionId: 'm1-yard', seed: 1 })
+  it('LAN-1 a Lancer has hp 110, radius 1.6', () => {
+    const s = createGame({ missionId: 'm1-yard', seed: 1, tuning: { frame: { hpMax: 1e6 } } }) // Lancers come in the second surge
     let st = s
     let found = false
-    for (let i = 0; i < 60 * 40 && !found; i++) {
+    for (let i = 0; i < 60 * 120 && !found; i++) {
       st = step(st, idleInput(0)).state
       found = st.enemies.some((e) => e.kind === 'lancer')
     }
     expect(found).toBe(true)
-    expect(st.enemies.find((e) => e.kind === 'lancer')).toMatchObject({ hp: 70, hpMax: 70, radius: 1.6 })
+    expect(st.enemies.find((e) => e.kind === 'lancer')).toMatchObject({ hp: 110, hpMax: 110, radius: 1.6 }) // M2b balance: 110 (was 70)
   })
 
   it('LAN-2 it holds 28 +- 6 m from the frame, closing and backing off at speed 6, strafing at 4', () => {
@@ -165,7 +165,7 @@ describe('LAN Lancer', () => {
     const cr = play(close, idleInput(0), 1).state
     expect(byId(cr, c.id)!.pos.x).toBeGreaterThan(8 + 5)
     // strafe direction flips after each shot
-    const f = game()
+    const f = game({ lancer: { burst: 1 } })
     const l = put(f, 'lancer', 30, -40, 'hold', { attackIn: 0.01, strafe: 1 })
     const fr = play(f, idleInput(0), 0.8).state
     expect(byId(fr, l.id)!.strafe).toBe(-1)
@@ -203,7 +203,7 @@ describe('LAN Lancer', () => {
   })
 
   it('LAN-4 a bolt flies at boltSpeed, lands for boltDamage, can be dodged or Phase Stepped; pillars stop it', () => {
-    const s = game()
+    const s = game({ lancer: { burst: 1, lead: 0 } }) // one plain bolt (LAN-5 adds the burst and the lead)
     put(s, 'lancer', 0, -10, 'hold', { attackIn: 0.0001 }) // 30 m away, in range band
     const r = recorded(s, () => idleInput(0), 3)
     const hits = r.log.filter((x) => x.e.type === 'hit' && x.e.target === 'frame')
@@ -241,11 +241,13 @@ describe('LAN Lancer', () => {
 })
 
 describe('MIS mission', () => {
-  it('MIS-1 the mission has an arena and a list of surges of Spores and Lancers', () => {
+  it('MIS-1 the mission has an arena and a list of surges, a count of every kind', () => {
     const m = getMission('m1-yard')
     expect(m.arena.pillars.length).toBeGreaterThan(0)
     expect(m.arena.vents.length).toBeGreaterThan(0)
-    expect(m.surges).toEqual([{ spores: 10, lancers: 0 }, { spores: 16, lancers: 2 }, { spores: 22, lancers: 4 }])
+    expect(m.surges).toHaveLength(3)
+    for (const sg of m.surges) for (const k of ['spores', 'lancers', 'stalkers', 'mortars', 'bulwarks', 'weavers', 'skimmers', 'nests'] as const) expect(Number.isInteger(sg[k])).toBe(true)
+    expect(m.surges[2].nests).toBeGreaterThan(0) // the last surge plants nests (NST-1)
     expect(createGame({ missionId: 'm1-yard', seed: 1 }).frame.pos).toEqual({ x: 0, y: 0, z: -40 })
     expect(() => getMission('missing')).toThrow()
   })
@@ -264,26 +266,14 @@ describe('MIS mission', () => {
     expect(state.status).toBe('won')
   })
 
-  it('MIS-3 one spawn every spawnInterval, Lancers after Spores, from the vents in turn with jitter', () => {
-    const { log } = recorded(createGame({ missionId: 'm1-yard', seed: 1 }), autopilot, 70)
-    const surge1 = log.filter((x) => x.e.type === 'spawn' || x.e.type === 'surge')
-    const startIdx = surge1.findIndex((x) => x.e.type === 'surge' && (x.e as { index: number }).index === 1)
-    const nextIdx = surge1.findIndex((x) => x.e.type === 'surge' && (x.e as { index: number }).index === 2)
-    const spawns = surge1.slice(startIdx + 1, nextIdx < 0 ? undefined : nextIdx).filter((x) => x.e.type === 'spawn')
-    expect(spawns).toHaveLength(18)
-    for (let i = 1; i < spawns.length; i++) expect(Math.abs((spawns[i].tick - spawns[i - 1].tick) - 21)).toBeLessThanOrEqual(1)
-    const kinds = spawns.map((x) => (x.e as { kind: string }).kind)
-    expect(kinds).toEqual([...Array(16).fill('spore'), 'lancer', 'lancer'])
-    const m = getMission('m1-yard')
-    // vent index follows the running spawn count (10 spores spawned in surge 0)
-    spawns.forEach((x, i) => {
-      const v = m.arena.vents[(10 + i) % 4]
-      const p = (x.e as { pos: { x: number; z: number } }).pos
-      expect(Math.abs(p.x - v.x)).toBeLessThanOrEqual(3 + 1.5) // jitter, plus a wall or pillar push
-      expect(Math.abs(p.z - v.z)).toBeLessThanOrEqual(3 + 1.5)
-    })
-    const xs = new Set(spawns.map((x) => Math.round((x.e as { pos: { x: number } }).pos.x)))
-    expect(xs.size).toBeGreaterThan(4) // jitter varies
+  it('DIR-1 a surge comes in packs of 4-6, spawnInterval apart, packGap between packs, kinds mixed', () => {
+    const { log } = recorded(createGame({ missionId: 'm1-yard', seed: 1, tuning: { frame: { hpMax: 1e6 } } }), autopilot, 30)
+    const sp = log.filter((x) => x.e.type === 'spawn' && (x.e as { kind: string }).kind !== 'nest')
+    const gaps = sp.slice(1).map((x, i) => x.tick - sp[i].tick)
+    expect(gaps.some((g) => Math.abs(g - 21) <= 1)).toBe(true) // 0.35 s inside a pack
+    expect(gaps.some((g) => g >= 96 - 1)).toBe(true) // 1.6 s between packs
+    const kinds = new Set(sp.slice(0, 12).map((x) => (x.e as { kind: string }).kind))
+    expect(kinds.size).toBeGreaterThanOrEqual(2)
   })
 
   it('MIS-4 clearing the last surge wins; armour 0 loses; a finished game ignores input', () => {

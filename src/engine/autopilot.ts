@@ -20,7 +20,15 @@ const DASH_SPORE_LEAD = 0.12
 const WALL_MARGIN = 20
 const PILLAR_MARGIN = 9
 
-export function autopilot(s: GameState): PilotInput {
+/**
+ * [SIM-2] Two pilots for the challenge check. 'fight' (the default): dodges every tell, flanks Bulwarks, blades
+ * openings, goes for nests, Mortars and Weavers, and keeps off creep. 'kite': keeps away from everything and shoots,
+ * never closes in or uses the blade, and dodges only what the M1 pilot dodged. A kite pilot should lose most sorties.
+ */
+export type PilotStyle = 'fight' | 'kite'
+
+export function autopilot(s: GameState, style: PilotStyle = 'fight'): PilotInput {
+  const fight = style === 'fight'
   const T = resolveTuning(s.setup)
   const M = getMission(s.setup.missionId)
   const f = s.frame
@@ -55,6 +63,12 @@ export function autopilot(s: GameState): PilotInput {
         z += (dz / d) * w
       }
     }
+    if (fight) for (const k of s.creep) { // keep off creep
+      const dx = f.pos.x - k.x, dz = f.pos.z - k.z
+      const d = Math.hypot(dx, dz)
+      const lim = k.r + 3
+      if (d < lim && d > 1e-6) { x += (dx / d) * 1.2 * (lim - d) / lim; z += (dz / d) * 1.2 * (lim - d) / lim }
+    }
     return { x, z }
   }
 
@@ -74,8 +88,14 @@ export function autopilot(s: GameState): PilotInput {
   // --- target: nearest Spore when one is within 12 m, else nearest Lancer, else nearest anything
   const nearest = (list: Enemy[]) => list.reduce<Enemy | null>((b, e) => (!b || hd(e) < hd(b) ? e : b), null)
   let target: Enemy | null = null
-  if (nearSpore && hd(nearSpore) <= 12) target = nearSpore
-  else target = nearest(lancers.filter((e) => e.mode !== 'emerge')) ?? nearest(emerged) ?? nearest(live)
+  const open = fight ? nearest(emerged.filter((e) => (e.mode === 'stagger' || e.mode === 'recover') && hd(e) <= 18)) : null
+  const closeThreat = nearest(emerged.filter((e) => e.kind !== 'nest' && hd(e) <= 10))
+  const priority = fight ? nearest(emerged.filter((e) => e.kind === 'nest' || e.kind === 'mortar' || e.kind === 'weaver')) : null
+  if (open) target = open
+  else if (nearSpore && hd(nearSpore) <= 12) target = nearSpore
+  else if (fight && closeThreat) target = closeThreat
+  else if (priority) target = priority
+  else target = nearest(lancers.filter((e) => e.mode !== 'emerge')) ?? nearest(emerged.filter((e) => e.kind !== 'nest')) ?? nearest(emerged) ?? nearest(live)
   if (!target) return out
   const tx = target.pos.x - f.pos.x, tz = target.pos.z - f.pos.z
   const td = Math.hypot(tx, tz)
@@ -90,7 +110,7 @@ export function autopilot(s: GameState): PilotInput {
 
   // --- movement
   let wx = 0, wz = 0
-  for (const e of spores) {
+  for (const e of fight ? spores : emerged) { // a kite pilot runs from everything
     const d = hd(e)
     if (d < SPORE_BAND[0] && d > 1e-6) {
       const w = (SPORE_BAND[0] - d) / SPORE_BAND[0] * 2
@@ -98,13 +118,27 @@ export function autopilot(s: GameState): PilotInput {
       wz -= ((e.pos.z - f.pos.z) / d) * w
     }
   }
-  const band = target.kind === 'spore' ? SPORE_BAND : LANCER_BAND
+  const band: [number, number] = !fight ? [18, 26] : target.kind === 'spore' ? SPORE_BAND : target.kind === 'lancer' || target.kind === 'mortar' || target.kind === 'skimmer' ? LANCER_BAND : [3, 9]
   const ux = td > 1e-6 ? tx / td : 0, uz = td > 1e-6 ? tz / td : 0
   if (td > band[1]) { wx += ux; wz += uz }
-  else if (td < band[0] && target.kind === 'lancer') { wx -= ux; wz -= uz }
+  else if (td < band[0] && (target.kind === 'lancer' || !fight)) { wx -= ux; wz -= uz }
   const sign = Math.floor(s.tick / 150) % 2 === 0 ? 1 : -1
-  wx += -uz * sign * 0.7
-  wz += ux * sign * 0.7
+  let orbit = 0.7
+  if (fight && target.kind === 'bulwark' && target.shield > 0) { // flank: get round the shield
+    const ang = Math.abs(Math.atan2(Math.sin(Math.atan2(f.pos.x - target.pos.x, f.pos.z - target.pos.z) - target.facing), Math.cos(Math.atan2(f.pos.x - target.pos.x, f.pos.z - target.pos.z) - target.facing)))
+    if (ang < 1.4) orbit = 1.6
+  }
+  wx += -uz * sign * orbit
+  wz += ux * sign * orbit
+  if (fight) { // step out of every shell's ring before it lands
+    for (const p of s.projectiles) {
+      if (p.kind !== 'shell' || !p.aim) continue
+      const dx = f.pos.x - p.aim.x, dz = f.pos.z - p.aim.z
+      const d = Math.hypot(dx, dz)
+      const lim = T.mortar.blastRadius + T.frame.radius + 2
+      if (d < lim) { const k = d > 1e-6 ? 1 / d : 0; wx += (d > 1e-6 ? dx : 1) * k * 3; wz += (d > 1e-6 ? dz : 0) * k * 3 }
+    }
+  }
   const a = avoid()
   wx += a.x
   wz += a.z
@@ -118,7 +152,9 @@ export function autopilot(s: GameState): PilotInput {
   // build Arc with the blades while the meter is short: the lunge reaches 16 m
   const reach = f.arc < T.arc.stormCost ? ARC_BUILD_REACH : MELEE_REACH
   const closeEnemy = emerged.some((e) => hd(e) - e.radius <= reach)
-  if (closeEnemy && winding.length === 0) { out.melee = true; out.fire = false }
+  const openNear = !!open && hd(open) - open.radius <= T.melee.lungeRange
+  const shieldNear = emerged.some((e) => e.kind === 'bulwark' && e.shield > 0 && hd(e) - e.radius <= MELEE_REACH && e.mode !== 'windup')
+  if (fight && (openNear || shieldNear || (closeEnemy && winding.length === 0))) { out.melee = true; out.fire = false }
   if (f.melee || f.skill) out.fire = false
 
   // --- M2 weapons (all stateless: held buttons are read back from the frame's own flags)
@@ -139,7 +175,7 @@ export function autopilot(s: GameState): PilotInput {
   else out.beam = free && !f.dash && farLancer && f.heat < 50 && f.beamCooldown <= 0
   if (out.melee) { out.beam = false }
 
-  if (!f.skill && !f.dash && !f.melee && f.arc >= T.arc.stormCost) {
+  if (fight && !f.skill && !f.dash && !f.melee && f.arc >= T.arc.stormCost) {
     const lockedLancer = emerged.find((e) => e.id === f.lockId && e.kind === 'lancer')
     if (emerged.filter((e) => hd(e) <= 8).length >= 3) { out.skill1 = true; out.melee = false; out.fire = false }
     else if (lockedLancer && hd(lockedLancer) >= 12 && hd(lockedLancer) <= 30) { out.skill2 = true; out.melee = false; out.fire = false }
@@ -169,6 +205,7 @@ export function autopilot(s: GameState): PilotInput {
         break
       }
     }
+    if (!dashAt && fight) dashAt = tellDodge(s, T, fcY)
     if (dashAt) {
       out.dash = true
       out.melee = false
@@ -178,4 +215,31 @@ export function autopilot(s: GameState): PilotInput {
     }
   }
   return out
+}
+
+/** [SIM-2] A tell that is about to land on the frame: where to dash (across the attack's line), or null. */
+function tellDodge(s: GameState, T: ReturnType<typeof resolveTuning>, fcY: number): { x: number; z: number } | null {
+  const f = s.frame
+  const side = (e: Enemy) => { // a point off to the side of the line from the enemy to the frame
+    const dx = f.pos.x - e.pos.x, dz = f.pos.z - e.pos.z
+    const d = Math.hypot(dx, dz) || 1
+    const sgn = (e.id % 2) * 2 - 1
+    return { x: f.pos.x - (dz / d) * 10 * sgn, z: f.pos.z + (dx / d) * 10 * sgn }
+  }
+  for (const e of s.enemies) {
+    if (e.hp <= 0) continue
+    const d = Math.hypot(e.pos.x - f.pos.x, e.pos.z - f.pos.z)
+    if (e.kind === 'stalker' && e.mode === 'windup' && T.stalker.warnSec - e.t <= 0.12 && d < 14) return side(e)
+    if (e.kind === 'spore' && e.mode === 'pounce' && e.t >= T.spore.pounceWarnSec - 0.05 && d < 8) return side(e)
+    if (e.kind === 'bulwark' && e.mode === 'windup' && T.bulwark.windupSec - e.t <= 0.15 && d < T.bulwark.slamRadius + 2) {
+      return { x: f.pos.x + (f.pos.x - e.pos.x), z: f.pos.z + (f.pos.z - e.pos.z) } // straight away
+    }
+    if (e.kind === 'skimmer' && e.mode === 'lunge' && Math.hypot(d, e.pos.y - fcY) < 12) return side(e)
+  }
+  for (const p of s.projectiles) {
+    if (p.kind !== 'shell' || !p.aim) continue
+    const inside = Math.hypot(f.pos.x - p.aim.x, f.pos.z - p.aim.z) < T.mortar.blastRadius + T.frame.radius
+    if (inside && p.pos.y < 8 && p.vel.y < 0) return { x: f.pos.x + (f.pos.x - p.aim.x) * 3 + 0.1, z: f.pos.z + (f.pos.z - p.aim.z) * 3 }
+  }
+  return null
 }

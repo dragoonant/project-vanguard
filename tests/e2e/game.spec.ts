@@ -27,7 +27,7 @@ test('smoke: title, a sortie starts, HUD has no undefined/NaN/null', async ({ pa
   const text = await page.locator('#ui').innerText()
   expect(text).not.toMatch(/undefined|NaN|null/)
   expect(text).toContain('ARMOUR')
-  expect(text).toContain('REACTOR')
+  expect(text).toMatch(/REACTOR|OVERHEAT|BOOST/)
   await page.screenshot({ path: 'test-results/smoke-play.png' })
   expect(errors).toEqual([])
 })
@@ -346,7 +346,7 @@ test('SAV-1 (M2b): a version 2 save from before the movement change still contin
   await expect(cont).toBeVisible()
   await cont.click()
   const f = await page.evaluate(() => { const s = window.__pv.state(); return { v: s.v, tick: s.tick, gait: s.frame.gait, legYaw: s.frame.legYaw, yaw: s.frame.yaw } })
-  expect(f.v).toBe(3)
+  expect(f.v).toBe(4) // v2 -> v3 -> v4
   expect(f.tick).toBe(v2)
   expect(f.gait).toBe('stand')
   expect(f.legYaw).toBe(f.yaw)

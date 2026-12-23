@@ -109,6 +109,9 @@ export interface Frame {
   takeoff: number // seconds of takeoff squat left; 0 = none [MOVE-3]
   landLag: number // seconds of landing recovery left [MOVE-7]
   pivot: boolean // standing, the legs are stepping round under the torso [MOVE-8]
+  // M2b challenge [STG]
+  poise: number // stagger built up on the frame; at frame.poiseMax it staggers [STG-4]
+  staggered: number // seconds of frame stagger left: no moves, guns or dashes
 }
 
 /** [MOVE-9] What the frame's legs are doing this tick (the client poses from it). */
@@ -119,8 +122,10 @@ export interface Drone {
   cd: number // pike: seconds to the next shot; aegis: seconds until the shield is back (0 = up)
 }
 
-export type EnemyKind = 'spore' | 'lancer'
-export type EnemyMode = 'emerge' | 'chase' | 'windup' | 'hold'
+export type EnemyKind = 'spore' | 'lancer' | 'stalker' | 'mortar' | 'bulwark' | 'weaver' | 'skimmer' | 'nest'
+export const ENEMY_KINDS: readonly EnemyKind[] = ['spore', 'lancer', 'stalker', 'mortar', 'bulwark', 'weaver', 'skimmer', 'nest']
+/** emerge -> the kind's own loop. pounce: a Spore's leap; lunge: a Stalker's dash or a Skimmer's dive; recover: open after it. */
+export type EnemyMode = 'emerge' | 'chase' | 'windup' | 'hold' | 'pounce' | 'lunge' | 'recover' | 'stagger'
 
 export interface Enemy {
   id: number
@@ -132,11 +137,21 @@ export interface Enemy {
   radius: number
   mode: EnemyMode
   t: number // seconds in the current mode
-  attackIn: number // lancer: seconds until the next wind-up
-  strafe: 1 | -1 // lancer strafe direction
+  attackIn: number // seconds until the next wind-up (every kind that attacks on a timer)
+  strafe: 1 | -1 // strafe / orbit direction
+  // M2b [BLM]
+  facing: number // yaw the body faces; the Bulwark's shield covers it [BUL-2]
+  stagger: number // stagger built up; at the kind's staggerMax it staggers [STG-1]
+  shield: number // Bulwark shield hp left; 0 for every other kind
+  aim: Vec3 | null // where a pounce, lunge or dive is headed
+  shots: number // Lancer bolts left in this burst [LAN-5]
+  pouncer: boolean // a Spore that leaps [SPR-6]
 }
 
-export type ProjectileKind = 'round' | 'bolt' | 'missile' | 'pike'
+/** [WEA-2] A patch of creep a Weaver laid: it slows the frame and stops it skating. */
+export interface Creep { x: number; z: number; r: number; life: number; owner: number }
+
+export type ProjectileKind = 'round' | 'bolt' | 'missile' | 'pike' | 'shell'
 
 export interface Projectile {
   id: number
@@ -149,6 +164,7 @@ export interface Projectile {
   life: number // seconds left
   radius: number
   damage: number
+  aim?: Vec3 // a Mortar shell's landing point, shown as a ring on the ground [MOR-3]
 }
 
 export interface SurgeState {
@@ -156,7 +172,10 @@ export interface SurgeState {
   queue: EnemyKind[] // still to spawn in this surge
   spawnTimer: number
   delay: number // seconds until the next surge starts; < 0 when a surge is running
-  spawned: number // total spawns, picks the vent [MIS-3]
+  spawned: number // total spawns
+  packLeft: number // spawns left in the current pack [DIR-1]
+  packVent: number // the vent the current pack comes from
+  packs: number // packs sent this sortie; picks the pattern [DIR-2]
 }
 
 export interface Stats {
@@ -181,12 +200,15 @@ export interface Stats {
   storms: number
   rushes: number
   swings: number // melee steps started (M2b)
+  staggers: number // enemies staggered (M2b)
+  staggered: number // times the frame was staggered (M2b)
+  nests: number // nests destroyed (M2b)
 }
 
 export type Status = 'playing' | 'won' | 'lost'
 
 export interface GameState {
-  v: 3
+  v: 4
   setup: Setup
   tick: number
   status: Status
@@ -196,10 +218,14 @@ export interface GameState {
   enemies: Enemy[]
   projectiles: Projectile[]
   drones: Drone[]
+  creep: Creep[]
   surge: SurgeState
   slowmo: number // real seconds of Phase Step slow motion left [PHASE-3]
   stats: Stats
 }
+
+/** What hurt the frame: a Spore burst, a Lancer or Skimmer bolt, a Stalker claw, a Mortar shell, a Bulwark slam, a Skimmer dive. */
+export type EnemySource = 'burst' | 'bolt' | 'claw' | 'shell' | 'slam' | 'dive'
 
 /** [OVD-7] Damage the frame deals. */
 export type FrameSource = 'gun' | 'melee' | 'beam' | 'missile' | 'pike' | 'storm' | 'rush' | 'break'
@@ -209,12 +235,12 @@ export type GameEvent =
   | { type: 'surge'; index: number; of: number }
   | { type: 'spawn'; id: number; kind: EnemyKind; pos: Vec3 }
   | { type: 'shot'; id: number; from: Vec3; to: Vec3 }
-  | { type: 'hit'; target: 'frame' | number; source: FrameSource | 'burst' | 'bolt'; base: number; final: number; hpAfter: number; pos: Vec3 }
+  | { type: 'hit'; target: 'frame' | number; source: FrameSource | EnemySource; base: number; final: number; hpAfter: number; pos: Vec3 }
   | { type: 'kill'; id: number; kind: EnemyKind; source: FrameSource; pos: Vec3 }
   | { type: 'burst'; id: number; pos: Vec3 }
   | { type: 'boltFired'; id: number; from: Vec3 }
   | { type: 'dash'; dir: Vec2 }
-  | { type: 'dodged'; source: 'burst' | 'bolt' }
+  | { type: 'dodged'; source: EnemySource }
   | { type: 'phaseStep'; from: Vec3; to: Vec3; attackerId: number | null }
   | { type: 'slash'; step: 0 | 1 | 2 }
   | { type: 'strike'; step: 0 | 1 | 2 | 'rush'; pos: Vec3; yaw: number; hits: { id: number; pos: Vec3 }[] }
@@ -231,10 +257,16 @@ export type GameEvent =
   | { type: 'volley'; count: number; targets: number[] }
   | { type: 'explode'; pos: Vec3 }
   | { type: 'pike'; id: number; targetId: number }
-  | { type: 'shielded'; source: 'burst' | 'bolt' }
+  | { type: 'shielded'; source: EnemySource }
   | { type: 'skill'; kind: 'storm' | 'rush' }
   | { type: 'takeoff'; pos: Vec3 }
   | { type: 'land'; pos: Vec3; strength: number }
+  | { type: 'telegraph'; id: number; kind: EnemyKind; attack: 'pounce' | 'lunge' | 'shell' | 'slam' | 'dive' | 'burst'; at: Vec3; sec: number }
+  | { type: 'shellLand'; pos: Vec3; radius: number }
+  | { type: 'slam'; id: number; pos: Vec3; radius: number }
+  | { type: 'stagger'; id: number | 'frame'; pos: Vec3 }
+  | { type: 'shieldBreak'; id: number; pos: Vec3 }
+  | { type: 'blocked'; id: number; pos: Vec3 }
 
 export interface StepResult { state: GameState; events: GameEvent[] }
 

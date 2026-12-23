@@ -9,6 +9,7 @@ import missions from './data/missions.json' with { type: 'json' }
 import { createWorld, buildArena } from './client/world.ts'
 import { VanguardModel, preloadFrame, type ClipName } from './client/vanguard.ts'
 import { BloomViews } from './client/bloom.ts'
+import { Threats } from './client/threats.ts'
 import { DroneViews } from './client/drones.ts'
 import { Fx } from './client/fx.ts'
 import { ChaseCamera } from './client/camera.ts'
@@ -39,6 +40,7 @@ world.scene.add(enemyRoot)
 const bloomViews = new BloomViews(enemyRoot)
 const droneViews = new DroneViews(world.scene)
 const fx = new Fx(world.scene)
+const threats = new Threats(world.scene)
 const cam = new ChaseCamera()
 cam.obstacles = MISSION.arena.pillars
 const hud = new HudView(ui)
@@ -176,6 +178,7 @@ function resetViews(): void {
   bloomViews.clear()
   droneViews.clear()
   fx.clear()
+  threats.clear()
   cam.reset(state.frame.yaw)
   acc = 0
   endTimer = -1
@@ -184,7 +187,10 @@ function resetViews(): void {
 }
 
 function newGame(seed = Number(params.get('seed') ?? Math.floor(Math.random() * 1e9))): void {
-  state = createGame({ missionId: MISSION.id, seed })
+  // ?calm (tests of the HUD and controls only): the swarm never comes, so an idle frame is not attacked mid-check
+  // ?sturdy (tests that need the swarm present): the frame cannot be staggered or destroyed
+  const testTuning = { ...(params.has('calm') ? { mission: { firstSurgeDelay: 1e9 } } : {}), ...(params.has('sturdy') ? { frame: { hpMax: 1e6 }, stagger: { framePoiseMax: 1e9 } } : {}) }
+  state = createGame({ missionId: MISSION.id, seed, ...(Object.keys(testTuning).length ? { tuning: testTuning } : {}) })
   resetViews()
   const saved = writeSave(state) // before the first frame is drawn (rule 22)
   lastSaveTick = state.tick
@@ -356,6 +362,15 @@ function present(events: GameEvent[]): void {
       case 'skill': if (e.kind === 'storm') { fx.storm(state.frame.pos, tuning.arc.stormRadius); hud.say('WING STORM', true) } else hud.say('BLADE RUSH', true); break
       case 'kill': fx.kill(e.pos, e.kind === 'lancer'); break
       case 'burst': fx.burst(e.pos, tuning.spore.blastRadius); break
+      case 'shellLand': fx.shellLand(e.pos, e.radius); break
+      case 'slam': fx.land(e.pos, 1); fx.shake = Math.max(fx.shake, 0.5); break
+      case 'stagger': fx.stagger(e.pos, e.id === 'frame'); if (e.id === 'frame') { hud.alert('STAGGERED'); rumble(1, 1, 260) } else if (time - lastOpen > 2.5 && Math.hypot(e.pos.x - state.frame.pos.x, e.pos.z - state.frame.pos.z) < 18) { lastOpen = time; hud.alert('OPEN', 0.6) } break
+      case 'shieldBreak': fx.shatter(e.pos); hud.alert('SHIELD BROKEN', 0.9); break
+      case 'blocked': if (Math.random() < 0.35) fx.spark(e.pos, true); break
+      case 'telegraph':
+        if (e.attack === 'slam') threats.slam(e.at, tuning.bulwark.slamRadius, e.sec)
+        if (Math.hypot(e.at.x - state.frame.pos.x, e.at.z - state.frame.pos.z) < 16) incoming.push({ at: { ...e.at }, until: time + e.sec + 0.3, sec: e.sec })
+        break
       case 'spawn': fx.emerge(e.pos); break
       case 'dash': fx.dash(state.frame.pos, e.dir); frameModel.onDash(e.dir, state.frame.legYaw); cam.kick(7); rumble(0.35, 0.5, 90); break
       case 'takeoff': fx.takeoff(e.pos); rumble(0.15, 0.2, 60); break
@@ -424,6 +439,8 @@ function tickOnce(): void {
 const lockV = new THREE.Vector3()
 const footA = new THREE.Vector3(), footB = new THREE.Vector3()
 const bladeA = new THREE.Vector3(), bladeB = new THREE.Vector3()
+let lastOpen = -9
+let incoming: { at: { x: number; y: number; z: number }; until: number; sec: number }[] = []
 function draw(dt: number): void {
   time += dt
   if (gallery) {
@@ -453,6 +470,7 @@ function draw(dt: number): void {
   } else {
     frameModel.update(state.frame, dt, time)
     bloomViews.sync(state.enemies, state.frame.pos, dt, time)
+    threats.update(state, dt, time)
     droneViews.sync(state, dt, time)
     if (state.frame.skill?.kind === 'rush' && !state.frame.skill.struck) fx.trail(state.frame.pos)
     fx.projectiles(state.projectiles)
@@ -484,6 +502,21 @@ function draw(dt: number): void {
     if (lockV.z < 1) painted.push({ x: (lockV.x * 0.5 + 0.5) * window.innerWidth, y: (-lockV.y * 0.5 + 0.5) * window.innerHeight })
   }
   hud.update(h, dt, lockScreen, fx.flash, painted)
+  // [DIR-2] incoming tells that are off screen get a chevron on the edge, pointing their way
+  incoming = incoming.filter((t) => t.until > time && screen === 'play')
+  const chevrons: { x: number; y: number; angle: number; k: number }[] = []
+  const W = window.innerWidth, H = window.innerHeight
+  for (const t of incoming) {
+    lockV.set(t.at.x, t.at.y + 1, t.at.z).project(world.camera)
+    const behind = lockV.z > 1
+    let x = lockV.x, y = lockV.y
+    if (behind) { x = -x; y = -y }
+    if (!behind && Math.abs(x) < 0.92 && Math.abs(y) < 0.88) continue // on screen: the enemy's own tell shows it
+    const m = Math.max(Math.abs(x) / 0.92, Math.abs(y) / 0.88, 1e-6)
+    const ex = x / m, ey = y / m
+    chevrons.push({ x: (ex * 0.5 + 0.5) * W, y: (-ey * 0.5 + 0.5) * H, angle: Math.atan2(ex, ey), k: Math.max(0, Math.min(1, 1 - (t.until - time - 0.3) / t.sec)) })
+  }
+  hud.threats(chevrons.sort((a, b) => b.k - a.k).slice(0, 3)) // the three soonest
   touchControls.update(screen === 'play' && !modal && lastDevice === 'touch', {
     dashCharges: h.dashCharges, gunReady: h.gunReady, locked: h.lockId !== null,
     odReady: h.odReady, odActive: h.odActive, beamReady: h.beamReady, beamArmed: h.beamArmed, missilesReady: h.missilesReady,

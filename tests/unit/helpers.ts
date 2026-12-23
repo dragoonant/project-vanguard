@@ -4,20 +4,37 @@ import { resolveTuning } from '../../src/engine/index.ts'
 
 export const DT = 1 / 60
 
+/**
+ * RULING TEST-1: the mechanics tests pin the M1/M2 numbers they were written against, so a balance pass (M2b, sim-checked,
+ * rule 30) does not rewrite every mechanic test. Balance itself lives in tuning.json and is checked by the sim (SIM-2).
+ * A test that checks an M2b rule passes the numbers it needs.
+ */
+export const PIN: NonNullable<Setup['tuning']> = {
+  spore: { hp: 20, blastDamage: 9 },
+  lancer: { hp: 70, boltDamage: 7, attackInterval: 3.2, staggerMax: 0 },
+  melee: { damage: [28, 28, 55] },
+  gun: { falloffStart: 1e9 },
+  missiles: { damage: 22, reloadSec: 0.6 },
+}
+
 /** A game with the first surge pushed out of reach, so a test places its own enemies. */
 export function game(tuning: Setup['tuning'] = {}, seed = 1, drones: DroneKind[] = []): GameState {
-  return createGame({ missionId: 'm1-yard', seed, loadout: { drones }, tuning: { ...tuning, mission: { firstSurgeDelay: 1e9, ...(tuning?.mission ?? {}) } } })
+  const merged: Record<string, unknown> = { ...PIN }
+  for (const [g, v] of Object.entries(tuning ?? {})) merged[g] = { ...((PIN as Record<string, object>)[g] ?? {}), ...(v as object) }
+  merged.mission = { firstSurgeDelay: 1e9, ...((tuning?.mission as object) ?? {}) }
+  return createGame({ missionId: 'm1-yard', seed, loadout: { drones }, tuning: merged as Setup['tuning'] })
 }
 
 export const inp = (o: Partial<PilotInput> = {}): PilotInput => ({ ...idleInput(0), ...o })
 
 /** Arrange an enemy (test set-up only; behaviour is then driven through step/advance). */
-export function put(s: GameState, kind: EnemyKind, x: number, z: number, mode: EnemyMode = kind === 'spore' ? 'chase' : 'hold', extra: Partial<Enemy> = {}): Enemy {
+export function put(s: GameState, kind: EnemyKind, x: number, z: number, mode: EnemyMode = kind === 'spore' || kind === 'stalker' || kind === 'bulwark' || kind === 'weaver' || kind === 'skimmer' ? 'chase' : 'hold', extra: Partial<Enemy> = {}): Enemy {
   const T = resolveTuning(s.setup)
-  const kt = kind === 'spore' ? T.spore : T.lancer
+  const kt = T[kind] as unknown as { hp: number; radius: number }
   const e: Enemy = {
-    id: s.nextId++, kind, pos: { x, y: 0, z }, vel: { x: 0, z: 0 }, hp: kt.hp, hpMax: kt.hp, radius: kt.radius,
-    mode, t: 0, attackIn: 1e9, strafe: 1, ...extra,
+    id: s.nextId++, kind, pos: { x, y: kind === 'skimmer' ? T.skimmer.hover : 0, z }, vel: { x: 0, z: 0 }, hp: kt.hp, hpMax: kt.hp, radius: kt.radius,
+    mode, t: 0, attackIn: 1e9, strafe: 1, facing: Math.atan2(s.frame.pos.x - x, s.frame.pos.z - z), stagger: 0,
+    shield: kind === 'bulwark' ? T.bulwark.shield : 0, aim: null, shots: kind === 'lancer' ? T.lancer.burst : 0, pouncer: false, ...extra,
   }
   s.enemies.push(e)
   return e

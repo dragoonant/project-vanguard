@@ -6,9 +6,10 @@
 // -> surge/spawn -> win/lose -> tick++.
 // Every point of damage the frame deals goes through dealDamage (Overdrive scale, damageDealt, gauge, kill source).
 import type {
-  DroneKind, Enemy, EnemyKind, FrameSource, GameEvent, GameState, MissionData, PilotInput, Projectile, Setup, StepResult, Tuning, Vec3,
+  DroneKind, Enemy, EnemyKind, EnemySource, FrameSource, GameEvent, GameState, MissionData, PilotInput, Projectile, Setup, StepResult, Tuning, Vec3,
 } from './types.ts'
 import { rand, seedRng } from './rng.ts'
+import { ENEMY_KINDS } from './types.ts'
 import { getMission, resolveTuning } from './tuning.ts'
 import { camDir, lockCandidates, rushTarget } from './query.ts'
 
@@ -114,7 +115,7 @@ export function createGame(setup: Setup): GameState {
   stored.loadout = { drones: sanitiseLoadout(stored.loadout, T.drones.slots) } // [DRN-1, DRN-6]
   const st = M.arena.playerStart
   return {
-    v: 3,
+    v: 4,
     setup: stored,
     tick: 0,
     status: 'playing',
@@ -144,14 +145,16 @@ export function createGame(setup: Setup): GameState {
       missilesHeld: false, painted: [], paintIn: 0, missileAmmo: T.missiles.ammo, missileReload: 0,
       shieldFor: 0,
       gait: 'stand', legYaw: st.yaw, spool: 0, takeoff: 0, landLag: 0, pivot: false,
+      poise: 0, staggered: 0,
     },
     drones: (stored.loadout.drones as DroneKind[]).map((kind) => ({ kind, cd: 0 })),
     enemies: [],
     projectiles: [],
-    surge: { index: -1, queue: [], spawnTimer: 0, delay: T.mission.firstSurgeDelay, spawned: 0 },
+    creep: [],
+    surge: { index: -1, queue: [], spawnTimer: 0, delay: T.mission.firstSurgeDelay, spawned: 0, packLeft: 0, packVent: 0, packs: 0 },
     slowmo: 0,
     stats: { kills: 0, shots: 0, shotHits: 0, meleeHits: 0, dashes: 0, dodges: 0, phaseSteps: 0, overheats: 0, damageTaken: 0, damageDealt: 0,
-      overdrives: 0, breaks: 0, beams: 0, beamHits: 0, missiles: 0, missileHits: 0, pikeShots: 0, shielded: 0, storms: 0, rushes: 0, swings: 0,
+      overdrives: 0, breaks: 0, beams: 0, beamHits: 0, missiles: 0, missileHits: 0, pikeShots: 0, shielded: 0, storms: 0, rushes: 0, swings: 0, staggers: 0, staggered: 0, nests: 0,
     },
   }
 }
@@ -163,7 +166,12 @@ export function stepInPlace(s: GameState, rawInput: unknown): GameEvent[] {
   if (s.status !== 'playing') { s.tick++; return ev } // [MIS-4]
   const T = resolveTuning(s.setup)
   const c: Ctx = { s, T, M: getMission(s.setup.missionId), ev, dt: T.dt, wdt: s.slowmo > 0 ? T.dt * T.phase.slowScale : T.dt, killedBy: new Map(), burst: new Set() }
-  const inp = sanitiseInput(rawInput)
+  const raw = sanitiseInput(rawInput)
+  const f0 = s.frame
+  // [STG-4] a staggered frame takes no moves, shots, dashes or blows; held weapons stay as they are
+  const inp: PilotInput = f0.staggered > 0
+    ? { ...raw, moveX: 0, moveY: 0, boost: false, dash: false, melee: false, fire: false, lockCycle: false, overdrive: false, skill1: false, skill2: false, beam: f0.beamHeld, missiles: f0.missilesHeld }
+    : raw
 
   frameTimers(c)
   lockStage(c, inp)
@@ -178,6 +186,7 @@ export function stepInPlace(s: GameState, rawInput: unknown): GameEvent[] {
   droneStage(c, inp)
   moveFrame(c, inp)
   enemyStage(c)
+  creepStage(c)
   separationStage(c)
   projectileStage(c)
   deathStage(c)
@@ -244,6 +253,8 @@ function frameTimers(c: Ctx) {
     }
   }
   f.landLag = Math.max(0, f.landLag - dt)
+  f.staggered = Math.max(0, f.staggered - dt)
+  if (f.staggered <= 0) f.poise = Math.max(0, f.poise - T.stagger.framePoiseRegen * dt) // [STG-4]
   // [DASH-1] recharge while below the maximum
   if (f.dashCharges >= T.dash.charges) f.dashRecharge = 0
   else {
@@ -401,8 +412,38 @@ function meleeStrike(c: Ctx, step: 0 | 1 | 2) {
 /** Every point of damage the frame deals. [OVD-1, OVD-3, OVD-7] */
 function dealDamage(c: Ctx, e: Enemy, amount: number, source: FrameSource) {
   const f = c.s.frame
+  const T = c.T
   const running = f.odLeft > 0
-  const final = source !== 'break' && running ? amount * c.T.overdrive.damageScale : amount
+  const blade = source === 'melee' || source === 'rush' || source === 'storm'
+  let base = amount
+  if (blade && e.mode === 'stagger') base *= T.stagger.meleeBonus // [STG-3] the blade punishes an opening
+  if (e.kind === 'bulwark' && e.shield > 0 && source !== 'break') { // [BUL-2]
+    const ang = Math.abs(wrapPi(Math.atan2(f.pos.x - e.pos.x, f.pos.z - e.pos.z) - e.facing))
+    if (ang <= (T.bulwark.shieldArcDeg * PI) / 360) {
+      if (blade || source === 'beam') {
+        const used = Math.min(e.shield, base)
+        e.shield -= used
+        base -= used
+        if (e.shield <= 0) { e.shield = 0; c.ev.push({ type: 'shieldBreak', id: e.id, pos: enemyCentre(e) }) }
+      } else {
+        base *= T.bulwark.shieldTake
+        c.ev.push({ type: 'blocked', id: e.id, pos: enemyCentre(e) })
+      }
+    }
+  }
+  // [STG-1] stagger builds by source; at staggerMax the enemy is open
+  const kt = kindTuning(T, e.kind)
+  if (kt.staggerMax > 0 && e.mode !== 'stagger' && e.mode !== 'emerge') {
+    const mul = blade ? (source === 'melee' ? T.stagger.melee : T.stagger.skill) : source === 'break' ? T.stagger.breakMul : (T.stagger as unknown as Record<string, number>)[source] ?? 0.5
+    e.stagger += amount * mul
+    if (e.stagger >= kt.staggerMax) {
+      e.stagger = 0
+      e.mode = 'stagger'; e.t = 0; e.aim = null
+      c.s.stats.staggers++
+      c.ev.push({ type: 'stagger', id: e.id, pos: enemyCentre(e) })
+    }
+  }
+  const final = source !== 'break' && running ? base * T.overdrive.damageScale : base
   e.hp = Math.max(0, e.hp - final)
   c.s.stats.damageDealt += final
   if (source !== 'break' && !running) f.od = Math.min(c.T.overdrive.max, f.od + c.T.overdrive.perDamage * final) // [OVD-1]
@@ -524,7 +565,8 @@ function moveFrame(c: Ctx, inp: PilotInput) {
   const moving = wl > 1e-3
   const m = f.melee
   // MOVE-5 the skate spool: a held stick on the ground lights the leg boosters after skateSpool
-  if (f.vent > 0 || m || f.skill || (grounded && wl < 0.6)) f.spool = 0
+  const creeping = grounded && s.creep.length > 0 && onCreep(s, f.pos.x, f.pos.z) // [WEA-2]
+  if (f.vent > 0 || m || f.skill || creeping || (grounded && wl < 0.6)) f.spool = 0
   else if (grounded) f.spool = Math.min(F.skateSpool, f.spool + dt)
   let faceYaw: number | null = null // set directly (lunge, melee)
   let wantYaw: number | null = null // turned toward at turnRate
@@ -572,6 +614,7 @@ function moveFrame(c: Ctx, inp: PilotInput) {
     if (f.vent > 0) speed *= T.heat.ventMoveScale
     if (f.beamCharge > 0) speed *= T.beam.moveScale // [BEAM-1]
     if (f.odLeft > 0) speed *= T.overdrive.speedScale // [OVD-3]
+    if (creeping) speed *= T.weaver.slow // [WEA-2]
     const brakeTo = (rate: number) => { // slow along the current heading
       const n = Math.max(0, hs - rate * dt)
       const k = hs > EPS ? n / hs : 0
@@ -975,7 +1018,7 @@ function firePike(c: Ctx, t: Enemy) {
 // ---------------------------------------------------------------- hits on the frame [DASH-3, PHASE, OVD-3, DRN-4]
 /** Order: dash invulnerability / Phase Step -> Overdrive auto Phase Step -> Aegis shield -> damage. `pos` is where the hit is
  *  drawn; for a bolt it is also the point the Aegis arc is measured to (a burst is measured to its attacker). */
-function hitFrame(c: Ctx, source: 'burst' | 'bolt', base: number, attacker: Enemy | null, pos: Vec3) {
+function hitFrame(c: Ctx, source: EnemySource, base: number, attacker: Enemy | null, pos: Vec3, poise = 0) {
   const { s, T } = c
   const f = s.frame
   if (f.dash && f.dash.t <= T.phase.window && f.invuln > 0) { phaseStep(c, attacker, false); return }
@@ -998,6 +1041,18 @@ function hitFrame(c: Ctx, source: 'burst' | 'bolt', base: number, attacker: Enem
   f.hp = Math.max(0, f.hp - base)
   s.stats.damageTaken += base
   c.ev.push({ type: 'hit', target: 'frame', source, base, final: base, hpAfter: f.hp, pos: { ...pos } })
+  // [STG-4] heavy blows build poise damage; at the limit the frame staggers (never in Overdrive)
+  if (poise > 0 && f.odLeft <= 0 && f.staggered <= 0) {
+    f.poise += poise
+    if (f.poise >= T.stagger.framePoiseMax) {
+      f.poise = 0
+      f.staggered = T.stagger.frameStaggerSec
+      f.melee = null
+      f.firing = false
+      s.stats.staggered++
+      c.ev.push({ type: 'stagger', id: 'frame', pos: { ...f.pos } })
+    }
+  }
 }
 
 function phaseStep(c: Ctx, attacker: Enemy | null, auto: boolean) {
@@ -1026,26 +1081,59 @@ function phaseStep(c: Ctx, attacker: Enemy | null, auto: boolean) {
   c.ev.push({ type: 'phaseStep', from, to: { ...f.pos }, attackerId: attacker ? attacker.id : null })
 }
 
-// ---------------------------------------------------------------- enemies [SWM, SPR, LAN]
-function spawnEnemy(c: Ctx, kind: EnemyKind) {
+// ---------------------------------------------------------------- enemies [SWM, SPR, LAN, STK, MOR, BUL, WEA, SKM, NST, STG]
+type KindTuning = { hp: number; radius: number; emergeSec: number; staggerMax: number }
+const kindTuning = (T: Tuning, k: EnemyKind): KindTuning => T[k] as unknown as KindTuning
+const ATTACKERS: readonly EnemyKind[] = ['lancer', 'stalker', 'mortar', 'bulwark', 'skimmer']
+const START_MODE: Record<EnemyKind, Enemy['mode']> = { spore: 'chase', lancer: 'hold', stalker: 'chase', mortar: 'hold', bulwark: 'chase', weaver: 'chase', skimmer: 'chase', nest: 'hold' }
+const attackTimer = (c: Ctx, k: EnemyKind): number => {
+  const t = c.T[k] as unknown as { attackInterval?: number; attackJitter?: number; spawnEvery?: number }
+  if (k === 'nest') return c.T.nest.spawnEvery
+  if (k === 'weaver') return c.T.weaver.layEvery
+  return (t.attackInterval ?? 0) + rand(c.s) * (t.attackJitter ?? 0)
+}
+
+function spawnEnemy(c: Ctx, kind: EnemyKind, at?: { x: number; z: number }) {
   const { s, T, M } = c
-  const v = M.arena.vents[s.surge.spawned % M.arena.vents.length]
-  const jit = T.mission.spawnJitter
+  const sg = s.surge
+  const v = at ?? M.arena.vents[sg.packVent % M.arena.vents.length]
+  const jit = at ? 2.5 : T.mission.spawnJitter
   const jx = (rand(s) * 2 - 1) * jit
   const jz = (rand(s) * 2 - 1) * jit
-  const kt = kind === 'spore' ? T.spore : T.lancer
+  const kt = kindTuning(T, kind)
+  const f = s.frame
   const e: Enemy = {
-    id: s.nextId++, kind, pos: { x: v.x + jx, y: 0, z: v.z + jz }, vel: { x: 0, z: 0 },
-    hp: kt.hp, hpMax: kt.hp, radius: kt.radius, mode: 'emerge', t: 0, attackIn: 0, strafe: 1,
+    id: s.nextId++, kind, pos: { x: v.x + (kind === 'nest' ? 0 : jx), y: kind === 'skimmer' ? T.skimmer.hover : 0, z: v.z + (kind === 'nest' ? 0 : jz) }, vel: { x: 0, z: 0 },
+    hp: kt.hp, hpMax: kt.hp, radius: kt.radius, mode: 'emerge', t: 0, attackIn: 0, strafe: rand(s) < 0.5 ? 1 : -1,
+    facing: 0, stagger: 0, shield: kind === 'bulwark' ? T.bulwark.shield : 0, aim: null,
+    shots: kind === 'lancer' ? T.lancer.burst : 0, pouncer: kind === 'spore' && rand(s) < T.spore.pounceChance,
   }
-  if (kind === 'lancer') {
-    e.strafe = rand(s) < 0.5 ? 1 : -1
-    e.attackIn = T.lancer.attackInterval + rand(s) * T.lancer.attackJitter
-  }
+  e.facing = Math.atan2(f.pos.x - e.pos.x, f.pos.z - e.pos.z)
+  e.attackIn = attackTimer(c, kind)
   resolveCircle(e.pos, e.radius, M)
   s.enemies.push(e)
   s.surge.spawned++
   c.ev.push({ type: 'spawn', id: e.id, kind, pos: { ...e.pos } })
+}
+
+/** [DIR-3] Only maxAttackers non-Spore enemies wind up or strike at once; the rest wait their turn. */
+function mayAttack(c: Ctx, e: Enemy): boolean {
+  let n = 0
+  for (const o of c.s.enemies) if (o !== e && o.hp > 0 && ATTACKERS.includes(o.kind) && (o.mode === 'windup' || o.mode === 'lunge')) n++
+  if (n < c.T.director.maxAttackers) return true
+  e.attackIn = c.T.director.tokenWait
+  return false
+}
+
+/** Where the frame will be in `sec` seconds if it keeps its velocity (the swarm's lead) [LAN-5, MOR-2]. */
+function predict(c: Ctx, sec: number, lead: number): Vec3 {
+  const f = c.s.frame
+  const fc = frameCentre(c)
+  return { x: fc.x + f.vel.x * sec * lead, y: fc.y, z: fc.z + f.vel.z * sec * lead }
+}
+
+function telegraph(c: Ctx, e: Enemy, attack: 'pounce' | 'lunge' | 'shell' | 'slam' | 'dive' | 'burst', at: Vec3, sec: number) {
+  c.ev.push({ type: 'telegraph', id: e.id, kind: e.kind, attack, at: { ...at }, sec })
 }
 
 function enemyStage(c: Ctx) {
@@ -1054,16 +1142,32 @@ function enemyStage(c: Ctx) {
   for (const e of [...s.enemies]) {
     if (e.hp <= 0) continue // killed this tick: no burst, no shot [SPR-4]
     e.t += wdt
+    const kt = kindTuning(T, e.kind)
     if (e.mode === 'emerge') { // [SWM-1]
-      if (e.t >= (e.kind === 'spore' ? T.spore.emergeSec : T.lancer.emergeSec)) { e.mode = e.kind === 'spore' ? 'chase' : 'hold'; e.t = 0 }
+      if (e.t >= kt.emergeSec) { e.mode = START_MODE[e.kind]; e.t = 0; if (e.kind !== 'nest' && e.kind !== 'weaver') e.attackIn *= T.director.firstAttack } // [DIR-3] it attacks soon after it emerges
       continue
     }
+    if (e.kind !== 'nest') e.stagger = Math.max(0, e.stagger - T.stagger.decay * wdt)
     let mx = 0, mz = 0 // own movement velocity
     const dx = f.pos.x - e.pos.x, dz = f.pos.z - e.pos.z
     const d = Math.hypot(dx, dz)
     const ux = d > EPS ? dx / d : 0, uz = d > EPS ? dz / d : 0
-    if (e.kind === 'spore') sporeAi(c, e, ux, uz, (v) => { mx = v.x; mz = v.z })
-    else lancerAi(c, e, d, ux, uz, (v) => { mx = v.x; mz = v.z })
+    const move = (v: { x: number; z: number }) => { mx = v.x; mz = v.z }
+    if (e.mode === 'stagger') { // [STG-2] open: no moves, no attacks
+      if (e.t >= T.stagger.staggerSec) { e.mode = START_MODE[e.kind]; e.t = 0; e.attackIn = attackTimer(c, e.kind); e.aim = null }
+    } else switch (e.kind) {
+      case 'spore': sporeAi(c, e, d, ux, uz, move); break
+      case 'lancer': lancerAi(c, e, d, ux, uz, move); break
+      case 'stalker': stalkerAi(c, e, d, ux, uz, move); break
+      case 'mortar': mortarAi(c, e, d, ux, uz, move); break
+      case 'bulwark': bulwarkAi(c, e, d, ux, uz, move); break
+      case 'weaver': weaverAi(c, e, d, ux, uz, move); break
+      case 'skimmer': skimmerAi(c, e, d, ux, uz, move); break
+      case 'nest': nestAi(c, e); break
+    }
+    if (e.kind === 'nest') { e.vel.x = 0; e.vel.z = 0; continue }
+    if (e.kind === 'skimmer' && e.mode !== 'lunge' && e.mode !== 'recover') e.pos.y += clamp(T.skimmer.hover - e.pos.y, -6 * wdt, 6 * wdt) // back up to the hover height
+    if (e.kind !== 'bulwark' && e.mode !== 'lunge' && e.mode !== 'pounce' && d > EPS) e.facing = turnToward(e.facing, Math.atan2(dx, dz), 8 * wdt)
     e.pos.x += (mx + e.vel.x) * wdt
     e.pos.z += (mz + e.vel.z) * wdt
     const decay = Math.exp(-T.frame.moveAccel * wdt) // knockback fades at the frame's accel rate
@@ -1072,51 +1176,267 @@ function enemyStage(c: Ctx) {
   }
 }
 
-function sporeAi(c: Ctx, e: Enemy, ux: number, uz: number, move: (v: { x: number; z: number }) => void) {
-  const { s, T } = c
+const near3 = (a: Vec3, b: Vec3, r: number) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) <= r
+
+function sporeAi(c: Ctx, e: Enemy, d: number, ux: number, uz: number, move: (v: { x: number; z: number }) => void) {
+  const { s, T, wdt } = c
   const f = s.frame
+  const S = T.spore
   if (e.mode === 'chase') {
-    move({ x: ux * T.spore.speed, z: uz * T.spore.speed })
+    move({ x: ux * S.speed, z: uz * S.speed })
+    if (near3(frameCentre(c), enemyCentre(e), S.triggerRange)) { e.mode = 'windup'; e.t = 0 } // [SPR-3]
+    else if (e.pouncer && d >= S.pounceMin && d <= S.pounceMax) { // [SPR-6] a crouch, then a leap where the frame is going
+      e.pouncer = false
+      e.mode = 'pounce'; e.t = 0
+      e.aim = predict(c, S.pounceWarnSec + d / S.pounceSpeed, 1)
+      telegraph(c, e, 'pounce', e.aim, S.pounceWarnSec)
+    }
+  } else if (e.mode === 'pounce') {
+    if (e.t < S.pounceWarnSec) return // the crouch: the tell
+    if (e.aim) { // in the air it bends toward the frame, part of the way: a late quick boost still slips it
+      const fc = frameCentre(c), k = Math.min(1, S.pounceHome * wdt * 6)
+      e.aim = { x: e.aim.x + (fc.x - e.aim.x) * k, y: e.aim.y, z: e.aim.z + (fc.z - e.aim.z) * k }
+    }
+    const aim = e.aim ?? frameCentre(c)
+    const ax = aim.x - e.pos.x, az = aim.z - e.pos.z
+    const ad = Math.hypot(ax, az)
+    const step = S.pounceSpeed * wdt
+    if (ad > EPS) { e.facing = Math.atan2(ax, az); move({ x: (ax / ad) * Math.min(S.pounceSpeed, ad / wdt), z: (az / ad) * Math.min(S.pounceSpeed, ad / wdt) }) }
+    if (near3(frameCentre(c), enemyCentre(e), S.triggerRange) || ad <= step || e.t >= S.pounceWarnSec + S.pounceMaxSec) {
+      e.mode = 'windup'; e.t = S.windupSec - 0.12 // lands primed: a short fuse
+    }
+  } else if (e.mode === 'windup' && e.t >= S.windupSec) {
     const fc = frameCentre(c), ec = enemyCentre(e)
-    if (Math.hypot(fc.x - ec.x, fc.y - ec.y, fc.z - ec.z) <= T.spore.triggerRange) { e.mode = 'windup'; e.t = 0 } // [SPR-3]
-  } else if (e.mode === 'windup' && e.t >= T.spore.windupSec) {
-    const fc = frameCentre(c), ec = enemyCentre(e)
-    const reach = Math.hypot(fc.x - ec.x, fc.y - ec.y, fc.z - ec.z) <= T.spore.blastRadius
+    const reach = near3(fc, ec, S.blastRadius)
     c.ev.push({ type: 'burst', id: e.id, pos: ec })
     e.hp = 0
     c.burst.add(e.id)
-    if (reach) hitFrame(c, 'burst', T.spore.blastDamage, e, f.pos) // [SPR-4]
+    if (reach) hitFrame(c, 'burst', S.blastDamage, e, f.pos, S.poise) // [SPR-4]
   }
+}
+
+function fireBolt(c: Ctx, e: Enemy, from: Vec3, to: Vec3, speed: number, damage: number) {
+  const { s, T } = c
+  const vx = to.x - from.x, vy = to.y - from.y, vz = to.z - from.z
+  const len = Math.hypot(vx, vy, vz) || 1
+  const id = s.nextId++
+  s.projectiles.push({
+    id, kind: 'bolt', targetId: null, owner: 'enemy', sourceId: e.id, pos: from,
+    vel: { x: (vx / len) * speed, y: (vy / len) * speed, z: (vz / len) * speed },
+    life: T.lancer.boltLife, radius: T.lancer.boltRadius, damage,
+  })
+  capProjectiles(c)
+  c.ev.push({ type: 'boltFired', id, from: { ...from } })
 }
 
 function lancerAi(c: Ctx, e: Enemy, d: number, ux: number, uz: number, move: (v: { x: number; z: number }) => void) {
   const { s, T, wdt } = c
+  const L = T.lancer
   if (e.mode === 'hold') {
     let radial = 0
-    if (d > T.lancer.preferredRange + T.lancer.rangeBand) radial = T.lancer.speed
-    else if (d < T.lancer.preferredRange - T.lancer.rangeBand) radial = -T.lancer.speed
-    const sx = -uz * e.strafe * T.lancer.strafeSpeed, sz = ux * e.strafe * T.lancer.strafeSpeed
+    if (d > L.preferredRange + L.rangeBand) radial = L.speed
+    else if (d < L.preferredRange - L.rangeBand) radial = -L.speed
+    const sx = -uz * e.strafe * L.strafeSpeed, sz = ux * e.strafe * L.strafeSpeed
     move({ x: ux * radial + sx, z: uz * radial + sz })
     e.attackIn -= wdt
-    if (e.attackIn <= 0) { e.mode = 'windup'; e.t = 0 } // [LAN-3]
-  } else if (e.mode === 'windup' && e.t >= T.lancer.windupSec) {
-    const from: Vec3 = { x: e.pos.x, y: e.pos.y + T.lancer.aimHeight, z: e.pos.z }
-    const to = frameCentre(c)
-    const vx = to.x - from.x, vy = to.y - from.y, vz = to.z - from.z
-    const len = Math.hypot(vx, vy, vz) || 1
-    const id = s.nextId++
-    s.projectiles.push({
-      id, kind: 'bolt', targetId: null, owner: 'enemy', sourceId: e.id, pos: from,
-      vel: { x: (vx / len) * T.lancer.boltSpeed, y: (vy / len) * T.lancer.boltSpeed, z: (vz / len) * T.lancer.boltSpeed },
-      life: T.lancer.boltLife, radius: T.lancer.boltRadius, damage: T.lancer.boltDamage,
-    })
-    capProjectiles(c)
-    c.ev.push({ type: 'boltFired', id, from: { ...from } })
+    if (e.attackIn <= 0 && mayAttack(c, e)) { e.mode = 'windup'; e.t = 0; e.shots = L.burst } // [LAN-3]
+  } else if (e.mode === 'windup' && e.t >= L.windupSec) {
+    // [LAN-5] a burst, each bolt led toward where the frame is going: a steady circle-strafe walks into it
+    const from: Vec3 = { x: e.pos.x, y: e.pos.y + L.aimHeight, z: e.pos.z }
+    const fc = frameCentre(c)
+    const flight = Math.hypot(fc.x - from.x, fc.z - from.z) / L.boltSpeed
+    fireBolt(c, e, from, predict(c, flight, L.lead), L.boltSpeed, L.boltDamage)
+    e.shots--
+    if (e.shots > 0) { e.t = L.windupSec - L.burstGap; return }
     e.strafe = e.strafe === 1 ? -1 : 1
-    e.attackIn = T.lancer.attackInterval + rand(s) * T.lancer.attackJitter
+    e.attackIn = attackTimer(c, 'lancer')
     e.mode = 'hold'
     e.t = 0
+    void s
   }
+}
+
+/** [STK] Faster than the frame on foot: it circles at a flank, crouches, then dashes in for a claw. Open after a miss. */
+function stalkerAi(c: Ctx, e: Enemy, d: number, ux: number, uz: number, move: (v: { x: number; z: number }) => void) {
+  const { T, wdt } = c
+  const K = T.stalker
+  if (e.mode === 'chase') {
+    const radial = clamp((d - K.circleRange) * 1.5, -K.speed, K.speed)
+    const tang = Math.sqrt(Math.max(0, K.speed * K.speed - radial * radial)) * 0.85
+    move({ x: ux * radial - uz * e.strafe * tang, z: uz * radial + ux * e.strafe * tang })
+    e.attackIn -= wdt
+    if (e.attackIn <= 0 && d < K.circleRange * 1.6 && mayAttack(c, e)) {
+      e.mode = 'windup'; e.t = 0
+      e.aim = predict(c, K.warnSec + 0.15, 0.6)
+      telegraph(c, e, 'lunge', e.aim, K.warnSec)
+    }
+  } else if (e.mode === 'windup') {
+    if (e.t >= K.warnSec) {
+      e.mode = 'lunge'; e.t = 0
+      const a = e.aim ?? frameCentre(c)
+      e.facing = Math.atan2(a.x - e.pos.x, a.z - e.pos.z)
+    }
+  } else if (e.mode === 'lunge') {
+    const F = fwd(e.facing)
+    move({ x: F.x * K.lungeSpeed, z: F.z * K.lungeSpeed })
+    const fc = frameCentre(c)
+    if (Math.hypot(fc.x - e.pos.x, fc.z - e.pos.z) <= K.reach + c.T.frame.radius && c.s.frame.pos.y < 3.5) {
+      hitFrame(c, 'claw', K.damage, e, c.s.frame.pos, K.poise)
+      e.mode = 'recover'; e.t = 0
+    } else if (e.t >= K.lungeSec) { e.mode = 'recover'; e.t = 0 }
+  } else if (e.mode === 'recover') {
+    if (e.t >= K.recoverSec) { e.mode = 'chase'; e.t = 0; e.attackIn = attackTimer(c, 'stalker'); e.strafe = e.strafe === 1 ? -1 : 1 }
+  }
+}
+
+/** [MOR] Far back, lobs a shell to where the frame will be; the landing point shows as a ring for the whole flight. */
+function mortarAi(c: Ctx, e: Enemy, d: number, ux: number, uz: number, move: (v: { x: number; z: number }) => void) {
+  const { s, T, M, wdt } = c
+  const R = T.mortar
+  if (e.mode === 'hold') {
+    let radial = 0
+    if (d > R.preferredRange + R.rangeBand) radial = R.speed
+    else if (d < R.preferredRange - R.rangeBand) radial = -R.speed * 1.5
+    move({ x: ux * radial, z: uz * radial })
+    e.attackIn -= wdt
+    if (e.attackIn <= 0 && mayAttack(c, e)) { e.mode = 'windup'; e.t = 0 }
+  } else if (e.mode === 'windup' && e.t >= R.windupSec) {
+    const from: Vec3 = { x: e.pos.x, y: e.pos.y + R.aimHeight, z: e.pos.z }
+    const p = predict(c, R.flightSec, R.lead)
+    const pr = Math.hypot(p.x, p.z), lim = M.arena.radius - 2
+    const aim: Vec3 = pr > lim ? { x: (p.x / pr) * lim, y: 0, z: (p.z / pr) * lim } : { x: p.x, y: 0, z: p.z }
+    const g = T.frame.gravity, tf = R.flightSec
+    const id = s.nextId++
+    s.projectiles.push({
+      id, kind: 'shell', targetId: null, owner: 'enemy', sourceId: e.id, pos: from,
+      vel: { x: (aim.x - from.x) / tf, y: (aim.y - from.y + 0.5 * g * tf * tf) / tf, z: (aim.z - from.z) / tf },
+      life: tf + 1, radius: R.blastRadius, damage: R.damage, aim,
+    })
+    capProjectiles(c)
+    telegraph(c, e, 'shell', aim, tf)
+    e.attackIn = attackTimer(c, 'mortar')
+    e.mode = 'hold'; e.t = 0
+  }
+}
+
+function shellBlast(c: Ctx, p: Projectile, at: Vec3) {
+  const f = c.s.frame
+  c.ev.push({ type: 'shellLand', pos: { ...at }, radius: c.T.mortar.blastRadius })
+  if (Math.hypot(f.pos.x - at.x, f.pos.z - at.z) <= c.T.mortar.blastRadius + c.T.frame.radius && f.pos.y < 6) {
+    hitFrame(c, 'shell', p.damage, findEnemyAny(c.s, p.sourceId), { x: at.x, y: at.y + 1, z: at.z }, c.T.mortar.poise)
+  }
+}
+
+/** [BUL] Shielded in front and slow to turn: flank it, or break the shield with the blade or the beam. Slams close. */
+function bulwarkAi(c: Ctx, e: Enemy, d: number, ux: number, uz: number, move: (v: { x: number; z: number }) => void) {
+  const { s, T, wdt } = c
+  const B = T.bulwark
+  const f = s.frame
+  if (e.mode !== 'lunge' && e.mode !== 'windup') e.facing = turnToward(e.facing, Math.atan2(f.pos.x - e.pos.x, f.pos.z - e.pos.z), B.turnRate * wdt)
+  if (e.mode === 'chase') {
+    const F = fwd(e.facing)
+    if (d > B.slamRange - 1) move({ x: (F.x * 0.6 + ux * 0.4) * B.speed, z: (F.z * 0.6 + uz * 0.4) * B.speed })
+    e.attackIn -= wdt
+    if (e.attackIn <= 0 && d <= B.slamRange && mayAttack(c, e)) {
+      e.mode = 'windup'; e.t = 0
+      const at = { x: e.pos.x + F.x * 2, y: 0, z: e.pos.z + F.z * 2 }
+      e.aim = at
+      telegraph(c, e, 'slam', at, B.windupSec)
+    }
+  } else if (e.mode === 'windup' && e.t >= B.windupSec) {
+    const at = e.aim ?? e.pos
+    c.ev.push({ type: 'slam', id: e.id, pos: { ...at }, radius: B.slamRadius })
+    if (Math.hypot(f.pos.x - at.x, f.pos.z - at.z) <= B.slamRadius && f.pos.y < 3) hitFrame(c, 'slam', B.slamDamage, e, f.pos, B.poise)
+    e.mode = 'recover'; e.t = 0
+  } else if (e.mode === 'recover' && e.t >= B.recoverSec) { e.mode = 'chase'; e.t = 0; e.attackIn = attackTimer(c, 'bulwark') }
+}
+
+/** [WEA] Keeps its distance and lays creep that slows the frame and stops it skating: the open ground shrinks. */
+function weaverAi(c: Ctx, e: Enemy, d: number, ux: number, uz: number, move: (v: { x: number; z: number }) => void) {
+  const { s, T, wdt } = c
+  const W = T.weaver
+  let radial = 0
+  if (d > W.keepRange + W.rangeBand) radial = W.speed
+  else if (d < W.keepRange - W.rangeBand) radial = -W.speed
+  const tang = W.speed * 0.8
+  move({ x: ux * radial - uz * e.strafe * tang, z: uz * radial + ux * e.strafe * tang })
+  e.attackIn -= wdt
+  if (e.attackIn <= 0) {
+    e.attackIn = W.layEvery
+    s.creep.push({ x: e.pos.x, z: e.pos.z, r: W.creepRadius, life: W.creepLife, owner: e.id })
+    if (s.creep.length > W.creepMax) s.creep.splice(0, s.creep.length - W.creepMax)
+  }
+  if (rand(s) < wdt * 0.15) e.strafe = e.strafe === 1 ? -1 : 1
+}
+
+/** [SKM] Flies: orbits and fires down; dives at a frame in the air (and every few attacks), then sits low and open. */
+function skimmerAi(c: Ctx, e: Enemy, d: number, ux: number, uz: number, move: (v: { x: number; z: number }) => void) {
+  const { s, T, wdt } = c
+  const K = T.skimmer
+  const f = s.frame
+  if (e.mode === 'chase') {
+    const radial = clamp((d - K.orbitRange) * 1.2, -K.speed, K.speed)
+    const tang = Math.sqrt(Math.max(0, K.speed * K.speed - radial * radial))
+    move({ x: ux * radial - uz * e.strafe * tang, z: uz * radial + ux * e.strafe * tang })
+    e.attackIn -= wdt
+    if (e.attackIn <= 0 && mayAttack(c, e)) {
+      e.mode = 'windup'; e.t = 0
+      const dive = f.pos.y > 3 || e.shots + 1 >= K.diveEvery
+      if (dive) { e.aim = predict(c, K.warnSec + 0.3, 0.7); telegraph(c, e, 'dive', e.aim, K.warnSec) } else e.aim = null
+    }
+  } else if (e.mode === 'windup') {
+    if (e.aim) { // a dive: hover still for the tell, then drop on the mark
+      if (e.t >= K.warnSec) { e.mode = 'lunge'; e.t = 0; e.shots = 0 }
+    } else if (e.t >= K.windupSec) {
+      const from: Vec3 = { x: e.pos.x, y: e.pos.y, z: e.pos.z }
+      const fc = frameCentre(c)
+      fireBolt(c, e, from, predict(c, Math.hypot(fc.x - from.x, fc.y - from.y, fc.z - from.z) / T.lancer.boltSpeed, T.lancer.lead), T.lancer.boltSpeed, K.boltDamage)
+      e.shots++
+      e.mode = 'chase'; e.t = 0; e.attackIn = attackTimer(c, 'skimmer')
+    }
+  } else if (e.mode === 'lunge') {
+    const a = e.aim ?? frameCentre(c)
+    const ax = a.x - e.pos.x, ay = a.y - (e.pos.y + e.radius), az = a.z - e.pos.z
+    const al = Math.hypot(ax, ay, az)
+    if (al > EPS) {
+      const sp = Math.min(K.diveSpeed, al / wdt)
+      move({ x: (ax / al) * sp, z: (az / al) * sp })
+      e.pos.y = Math.max(0.5, e.pos.y + (ay / al) * sp * wdt)
+    }
+    if (near3(frameCentre(c), enemyCentre(e), K.diveReach + T.frame.radius)) {
+      hitFrame(c, 'dive', K.diveDamage, e, f.pos, K.poise)
+      e.mode = 'recover'; e.t = 0
+    } else if (e.t >= K.diveSec || al < 1) { e.mode = 'recover'; e.t = 0 }
+  } else if (e.mode === 'recover') {
+    e.pos.y = Math.max(0.5, e.pos.y - 8 * wdt) // sits low: the blade can reach it
+    if (e.t >= K.recoverSec) { e.mode = 'chase'; e.t = 0; e.attackIn = attackTimer(c, 'skimmer') }
+  }
+}
+
+/** [NST] A planted hive: spawns Spores until it is destroyed. The surge does not end while one stands. */
+function nestAi(c: Ctx, e: Enemy) {
+  const { s, T, wdt } = c
+  e.attackIn -= wdt
+  if (e.attackIn > 0) return
+  e.attackIn = T.nest.spawnEvery
+  const nests = s.enemies.filter((o) => o.kind === 'nest' && o.hp > 0).length
+  const spores = s.enemies.filter((o) => o.kind === 'spore' && o.hp > 0).length
+  if (spores < T.nest.maxChildren * nests && s.enemies.length < T.caps.enemies) spawnEnemy(c, 'spore', e.pos)
+}
+
+/** [WEA-2] Creep withers over time, and fast once its Weaver is dead. */
+function creepStage(c: Ctx) {
+  const { s, T, wdt } = c
+  for (const k of s.creep) {
+    k.life -= wdt
+    if (k.owner !== 0 && !s.enemies.some((e) => e.id === k.owner && e.hp > 0)) { k.life = Math.min(k.life, T.weaver.fadeOnDeath); k.owner = 0 }
+  }
+  s.creep = s.creep.filter((k) => k.life > 0)
+}
+
+export function onCreep(s: GameState, x: number, z: number): boolean {
+  for (const k of s.creep) if ((x - k.x) ** 2 + (z - k.z) ** 2 <= k.r * k.r) return true
+  return false
 }
 
 /** [SWM-2] Enemies push apart, out of pillars and out of the frame; the frame is never pushed. */
@@ -1127,6 +1447,7 @@ function separationStage(c: Ctx) {
   for (let i = 0; i < en.length; i++) {
     for (let j = i + 1; j < en.length; j++) {
       const a = en[i], b = en[j]
+      if (Math.abs(a.pos.y - b.pos.y) > 3) continue // a Skimmer flies over the swarm
       let dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z
       const d0 = Math.hypot(dx, dz)
       const min = a.radius + b.radius
@@ -1230,6 +1551,14 @@ function projectileStage(c: Ctx) {
   const keep: Projectile[] = []
   for (const p of [...s.projectiles]) {
     const pdt = p.owner === 'frame' ? c.dt : c.wdt // enemy bolts feel slow motion [PHASE-3]; the frame's shots do not
+    if (p.kind === 'shell') { // [MOR-3] a lobbed shell: over the pillars, bursts where it lands
+      p.vel.y -= T.frame.gravity * pdt
+      p.pos.x += p.vel.x * pdt; p.pos.y += p.vel.y * pdt; p.pos.z += p.vel.z * pdt
+      p.life -= pdt
+      if (p.pos.y <= 0 || p.life <= 0) shellBlast(c, p, { x: p.pos.x, y: 0, z: p.pos.z })
+      else keep.push(p)
+      continue
+    }
     const homing = p.kind === 'missile' || p.kind === 'pike'
     if (homing) steerHoming(c, p, pdt)
     const d: Vec3 = { x: p.vel.x * pdt, y: p.vel.y * pdt, z: p.vel.z * pdt }
@@ -1251,7 +1580,12 @@ function projectileStage(c: Ctx) {
       if (target && tHit <= tWall) {
         if (p.kind === 'missile') explodeMissile(c, at(tHit), target)
         else if (p.kind === 'pike') dealDamage(c, target, p.damage, 'pike')
-        else { s.stats.shotHits++; dealDamage(c, target, p.damage, 'gun') }
+        else { // [GUN-6] the rifle is a close-range weapon: damage falls off past falloffStart
+          s.stats.shotHits++
+          const G = T.gun, fd = Math.hypot(target.pos.x - s.frame.pos.x, target.pos.z - s.frame.pos.z)
+          const k = fd <= G.falloffStart ? 1 : Math.max(G.falloffMin, 1 - (1 - G.falloffMin) * (fd - G.falloffStart) / (G.falloffEnd - G.falloffStart))
+          dealDamage(c, target, p.damage * k, 'gun')
+        }
         removed = true
       } else if (tWall <= 1) {
         if (p.kind === 'missile') explodeMissile(c, at(tWall), null)
@@ -1260,7 +1594,7 @@ function projectileStage(c: Ctx) {
     } else {
       const t = segSphere(p.pos, d, frameCentre(c), T.frame.hitRadius + p.radius)
       if (t >= 0 && t <= tWall) {
-        hitFrame(c, 'bolt', p.damage, findEnemyAny(s, p.sourceId), p.pos)
+        hitFrame(c, 'bolt', p.damage, findEnemyAny(s, p.sourceId), p.pos, T.lancer.poise)
         removed = true
       } else if (tWall <= 1) removed = true
     }
@@ -1285,6 +1619,10 @@ function deathStage(c: Ctx) {
     if (e.hp > 0) { alive.push(e); continue }
     if (!c.burst.has(e.id)) {
       s.stats.kills++
+      if (e.kind === 'nest') s.stats.nests++
+      const by = c.killedBy.get(e.id) ?? 'gun'
+      const close = Math.hypot(e.pos.x - s.frame.pos.x, e.pos.z - s.frame.pos.z) <= c.T.director.closeKill
+      if ((close || by === 'melee' || by === 'rush' || by === 'storm') && s.frame.odLeft <= 0) s.frame.od = Math.min(c.T.overdrive.max, s.frame.od + c.T.director.closeKillOd) // [DIR-4]
       c.ev.push({ type: 'kill', id: e.id, kind: e.kind, source: c.killedBy.get(e.id) ?? 'gun', pos: enemyCentre(e) })
     }
     if (s.frame.lockId === e.id) { s.frame.lockId = null; c.ev.push({ type: 'lock', id: null }) } // [LOCK-2]
@@ -1292,26 +1630,83 @@ function deathStage(c: Ctx) {
   s.enemies = alive
 }
 
-// ---------------------------------------------------------------- surges [MIS]
+// ---------------------------------------------------------------- surges [MIS, DIR]
+const SURGE_KEYS: Record<Exclude<EnemyKind, 'nest'>, string> = { spore: 'spores', lancer: 'lancers', stalker: 'stalkers', mortar: 'mortars', bulwark: 'bulwarks', weaver: 'weavers', skimmer: 'skimmers' }
+
+/** [DIR-1] The surge's enemies in the order they come: kinds dealt round-robin so every pack is mixed. */
+function surgeQueue(def: Record<string, number>): EnemyKind[] {
+  const left = new Map<EnemyKind, number>()
+  for (const k of ENEMY_KINDS) if (k !== 'nest') left.set(k, Math.max(0, Math.floor(def[SURGE_KEYS[k as Exclude<EnemyKind, 'nest'>]] ?? 0)))
+  const out: EnemyKind[] = []
+  for (;;) {
+    let any = false
+    for (const k of ENEMY_KINDS) {
+      const n = left.get(k) ?? 0
+      if (n <= 0) continue
+      const take = k === 'spore' ? Math.min(n, 3) : 1 // Spores come three at a time between the others
+      for (let i = 0; i < take; i++) out.push(k)
+      left.set(k, n - take)
+      any = true
+    }
+    if (!any) return out
+  }
+}
+
+/** [DIR-2] Which vent the next pack comes from: ahead of the frame, then behind it, then a pincer from both flanks. */
+function pickVent(c: Ctx, pattern: number): number {
+  const { s, M } = c
+  const f = s.frame
+  const F = fwd(f.yaw)
+  const R = rgt(f.yaw)
+  const pt = pattern === 0 ? { x: f.pos.x + F.x * 40, z: f.pos.z + F.z * 40 } : pattern === 1 ? { x: f.pos.x - F.x * 40, z: f.pos.z - F.z * 40 } : { x: f.pos.x + R.x * 40, z: f.pos.z + R.z * 40 }
+  let best = 0, bd = Infinity
+  M.arena.vents.forEach((v, i) => { const d = Math.hypot(v.x - pt.x, v.z - pt.z); if (d < bd) { bd = d; best = i } })
+  return best
+}
+
+function farthestVent(c: Ctx, from: number): number {
+  const vs = c.M.arena.vents
+  let best = from, bd = -1
+  vs.forEach((v, i) => { const d = Math.hypot(v.x - vs[from].x, v.z - vs[from].z); if (d > bd) { bd = d; best = i } })
+  return best
+}
+
 function surgeStage(c: Ctx) {
   const { s, T, M, wdt } = c
   const sg = s.surge
+  const D = T.director
   const last = M.surges.length - 1
   if (sg.delay >= 0) {
     sg.delay -= wdt
     if (sg.delay > 0 || sg.index >= last) return
     sg.index++
-    const def = M.surges[sg.index]
-    sg.queue = [...Array<EnemyKind>(def.spores).fill('spore'), ...Array<EnemyKind>(def.lancers).fill('lancer')] // Lancers after Spores
+    const def = M.surges[sg.index] as unknown as Record<string, number>
+    sg.queue = surgeQueue(def)
     sg.spawnTimer = 0
+    sg.packLeft = 0
     sg.delay = -1
     c.ev.push({ type: 'surge', index: sg.index, of: M.surges.length })
+    // [NST-1] nests are planted at the vents farthest from the frame, at once
+    const nests = Math.max(0, Math.floor(def.nests ?? 0))
+    const f = s.frame
+    const order = M.arena.vents.map((v, i) => ({ i, d: Math.hypot(v.x - f.pos.x, v.z - f.pos.z) })).sort((a, b) => b.d - a.d)
+    for (let n = 0; n < nests && n < order.length; n++) spawnEnemy(c, 'nest', M.arena.vents[order[n].i])
   }
   if (sg.queue.length > 0) {
     sg.spawnTimer -= wdt
     while (sg.queue.length > 0 && sg.spawnTimer <= 0 && s.enemies.length < T.caps.enemies) {
+      if (sg.packLeft <= 0) { // a new pack
+        sg.packLeft = D.packMin + Math.floor(rand(s) * (D.packMax - D.packMin + 1))
+        sg.packVent = pickVent(c, sg.packs % 3)
+        sg.packs++
+      }
+      const pincer = (sg.packs - 1) % 3 === 2
+      const base = sg.packVent
+      if (pincer && sg.packLeft % 2 === 0) sg.packVent = farthestVent(c, base) // [DIR-2] alternate flanks
       spawnEnemy(c, sg.queue.shift() as EnemyKind)
-      sg.spawnTimer += T.mission.spawnInterval
+      sg.packVent = base
+      sg.packLeft--
+      sg.spawnTimer += sg.packLeft > 0 ? T.mission.spawnInterval : D.packGap
     }
     if (sg.queue.length > 0 && sg.spawnTimer < 0) sg.spawnTimer = 0 // spawning waits at the cap
   } else if (s.enemies.length === 0 && sg.index < last) {

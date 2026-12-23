@@ -195,6 +195,36 @@ export class Fx {
     this.shake = Math.max(this.shake, big ? 0.35 : 0.15)
   }
 
+  /** [STG] An enemy staggers: an amber crack of light and sparks; the frame staggering is a harder, redder jolt. */
+  stagger(p: Vec3, frame: boolean): void {
+    const c = new THREE.Vector3(p.x, p.y + (frame ? 3 : 2), p.z)
+    for (let i = 0; i < (frame ? 30 : 22); i++) {
+      const v = new THREE.Vector3(Math.random() - 0.5, Math.random() * 0.8, Math.random() - 0.5).normalize().multiplyScalar(10 + Math.random() * 10)
+      this.glow.emit(c, v, 0.3 + Math.random() * 0.2, 1, frame ? 0.35 : 0.7, frame ? 0.25 : 0.25, 0.5, { drag: 3, grav: 20 })
+    }
+    this.light(c, frame ? 0xff3a20 : 0xffb347, frame ? 30 : 18, 0.25, 16)
+    this.shake = Math.max(this.shake, frame ? 0.7 : 0.18)
+    if (frame) this.flash = Math.max(this.flash, 0.35)
+  }
+
+  /** [BUL-2] The Bulwark's shield breaks: a shower of pale chitin shards and a cyan flash. */
+  shatter(p: Vec3): void {
+    const c = new THREE.Vector3(p.x, p.y + 1, p.z)
+    for (let i = 0; i < 50; i++) {
+      const v = new THREE.Vector3(Math.random() - 0.5, Math.random() * 0.9, Math.random() - 0.5).normalize().multiplyScalar(8 + Math.random() * 16)
+      if (i % 2) this.glow.emit(c, v, 0.4 + Math.random() * 0.3, 0.4, 1, 0.9, 0.4, { drag: 2, grav: 18 })
+      else this.smoke.emit(c, v.multiplyScalar(0.8), 0.9 + Math.random() * 0.4, 0.78, 0.75, 0.7, 0.5, { drag: 1.5, grav: 22 })
+    }
+    this.light(c, 0x5ff3e0, 40, 0.3, 22)
+    this.shake = Math.max(this.shake, 0.4)
+  }
+
+  /** A shell bursting where it lands: a column of fire, a ring of dust. */
+  shellLand(p: Vec3, radius: number): void {
+    this.burst(p, radius)
+    this.land({ x: p.x, y: 0, z: p.z }, 1)
+  }
+
   /** A Spore bursting: deep red fire, a small flash sphere, smoke. */
   burst(p: Vec3, radius: number): void {
     const c = new THREE.Vector3(p.x, p.y + 1, p.z)
@@ -362,10 +392,15 @@ export class Fx {
       } else {
         if (nb >= 200) continue
         this.q.identity()
-        this.s.setScalar(p.radius * (1.1 + Math.sin(performance.now() / 40 + p.id) * 0.15))
+        const shell = p.kind === 'shell' // [MOR-3] a lobbed shell: a heavy ember with a smoke trail
+        this.s.setScalar((shell ? 0.9 : p.radius) * (1.1 + Math.sin(performance.now() / 40 + p.id) * 0.15))
         this.m.compose(new THREE.Vector3(p.pos.x, p.pos.y, p.pos.z), this.q, this.s)
         this.bolts.setMatrixAt(nb++, this.m)
-        if (Math.random() < 0.5) this.glow.emit(new THREE.Vector3(p.pos.x, p.pos.y, p.pos.z), new THREE.Vector3(0, 0, 0), 0.25, 0.5, 1, 0.3, 0.6, { drag: 1 })
+        const at = new THREE.Vector3(p.pos.x, p.pos.y, p.pos.z)
+        if (shell) {
+          this.glow.emit(at, new THREE.Vector3(0, 0, 0), 0.3, 1, 0.5, 0.2, 1.4, { drag: 1 })
+          if (Math.random() < 0.8) this.smoke.emit(at, new THREE.Vector3(Math.random() - 0.5, 0.5, Math.random() - 0.5), 1.1, 0.25, 0.22, 0.2, 1.2, { drag: 1.5, grow: 2 })
+        } else if (Math.random() < 0.5) this.glow.emit(at, new THREE.Vector3(0, 0, 0), 0.25, 0.5, 1, 0.3, 0.6, { drag: 1 })
       }
     }
     for (const [mesh, n] of [[this.tracers, nt], [this.bolts, nb], [this.missiles, nm], [this.pikes, np]] as const) {

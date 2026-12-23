@@ -70,7 +70,7 @@ for (const m of missionsJson.missions) {
   })
   if (a.vents.length === 0) fail(`${where}: no vents`)
   m.surges.forEach((s, i) => {
-    for (const k of ['spores', 'lancers'] as const) if (!Number.isInteger(s[k]) || s[k] < 0) fail(`${where}: surge ${i} ${k} must be a non-negative integer`)
+    for (const k of ['spores', 'lancers', 'stalkers', 'mortars', 'bulwarks', 'weavers', 'skimmers', 'nests'] as const) if (!Number.isInteger(s[k]) || s[k] < 0) fail(`${where}: surge ${i} ${k} must be a non-negative integer`)
   })
   if (m.surges.length === 0) fail(`${where}: no surges`)
 }

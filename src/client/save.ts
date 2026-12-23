@@ -5,7 +5,7 @@ import { query } from '../engine/index.ts'
 import missions from '../data/missions.json' with { type: 'json' }
 
 export const SAVE_KEY = 'pv-save'
-export const SAVE_VERSION = 3
+export const SAVE_VERSION = 4
 
 export interface SaveEnvelope {
   game: 'project-vanguard'
@@ -69,9 +69,10 @@ export function readSave(): SaveRead {
   const env = raw as Partial<SaveEnvelope>
   if (!env || typeof env !== 'object' || env.game !== 'project-vanguard') return { ok: false, reason: 'The save in this slot belongs to a different game.' }
   if (env.version === 2) migrateV2(env) // [SAV-3] M2b added movement fields; a v2 sortie still continues
+  if (env.version === 3) migrateV3(env) // [SAV-3] M2b added the challenge fields; a v3 sortie still continues
   if (env.version !== SAVE_VERSION) return { ok: false, reason: `The save is from another version of the game (save v${String(env.version)}, game v${SAVE_VERSION}).` }
   const snap = env.snapshot as Partial<GameState> | undefined
-  if (!snap || snap.v !== 3 || !snap.frame || !Array.isArray(snap.enemies) || !snap.setup) return { ok: false, reason: 'The saved sortie is incomplete.' }
+  if (!snap || snap.v !== 4 || !snap.frame || !Array.isArray(snap.enemies) || !snap.setup) return { ok: false, reason: 'The saved sortie is incomplete.' }
   if (!missions.missions.some((m) => m.id === snap.setup!.missionId)) return { ok: false, reason: `The saved sortie uses a mission that is no longer in the game (${String(snap.setup.missionId)}).` }
   if (snap.status !== 'playing') return { ok: false, reason: 'The saved sortie had already ended.' }
   return { ok: true, save: env as SaveEnvelope }
@@ -86,6 +87,22 @@ function migrateV2(env: Partial<SaveEnvelope>): void {
     snap.v = 3
   }
   env.version = 3
+}
+
+/** v3 -> v4: the M2b challenge fields start empty (no poise, no creep, no pack under way). */
+function migrateV3(env: Partial<SaveEnvelope>): void {
+  type Snap3 = { v: number; frame?: { pos: { x: number; z: number } }; enemies?: { kind: string; pos: { x: number; z: number } }[]; stats?: Record<string, number>; surge?: Record<string, number>; creep?: unknown[] }
+  const snap = env.snapshot as unknown as Snap3 | undefined
+  if (snap && snap.v === 3 && snap.frame) {
+    const fp = snap.frame.pos
+    Object.assign(snap.frame, { poise: 0, staggered: 0 })
+    for (const e of snap.enemies ?? []) Object.assign(e, { facing: Math.atan2(fp.x - e.pos.x, fp.z - e.pos.z), stagger: 0, shield: 0, aim: null, shots: e.kind === 'lancer' ? 3 : 0, pouncer: false })
+    if (snap.stats) { snap.stats.staggers ??= 0; snap.stats.staggered ??= 0; snap.stats.nests ??= 0 }
+    if (snap.surge) Object.assign(snap.surge, { packLeft: 0, packVent: 0, packs: 0 })
+    snap.creep = []
+    snap.v = 4
+  }
+  env.version = 4
 }
 
 export function ago(ms: number): string {

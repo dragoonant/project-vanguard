@@ -20,6 +20,11 @@ Codename; the title is open (Q4). Credited to **evilgouki**. Owner decisions car
 | D12 | Drone name | The tracking drone is **Pike**; the Bloom enemy keeps "Lancer". | owner, 2026-12-22 (batch 2) | spec DRN-1 |
 | D13 | Difficulty | **One tuned difficulty until M5**; Story / Pilot / Ace arrive with the hangar. | owner, 2026-12-22 (batch 2) | |
 | D14 | M2b before the boss | Owner: the animations are dull, the frame should move with the weight and speed of the genre's heavy war machines, and the enemies only make you kite. **M2b: movement first, then enemies that punish kiting.** Movement: walk to skate, skids, chained quick boosts with carry, heavy air control, takeoff squat, landing stomp, legs apart from the torso (spec MOVE-5..9, DASH-5, FRM). | owner, 2026-12-22 | |
+| D15 | Overnight run to M5 | Owner, going to bed: continue through M5. Authorised: GPU studio runs through M5 (one job at a time, stopped after), Gemini concept art in the owner's Chrome with downloads, a push to Pages at the end of each milestone. New choices get a default logged here as a decision. | owner, 2026-12-22 | |
+| D16 | M3 boss: the crawling hive | A building-sized hive: armour plates that break off, egg sacs that spawn Spores; phase 2 enrages (charges, a spore mortar barrage); phase 3 exposes the core. | owner, 2026-12-22 | |
+| D17 | M4 hub: a menu hub | A hangar screen with the frame on display; briefings and refit are panels (phone friendly). | owner, 2026-12-22 | |
+| D18 | M5 second frame: the A2 skirmisher | Lighter and faster: more boost and quick-boost charges, less armour, fewer heavies. | owner, 2026-12-22 | |
+| D19 | Challenge target | On Pilot difficulty a kite-only pilot loses most sorties; one that boosts, flanks, dodges tells and uses the blade wins about 80% (sim: kite and fight autopilots). | owner, 2026-12-22 | |
 | D8 | Save key (rule 22) | `pv-save`; real-time autosave every 5 s, on surge start, pause and page hide (spec SAV-2). | default | spec SAV |
 
 ## 2. Open questions (each with a default; never blocks work)
@@ -50,7 +55,7 @@ KB rules 1, 2, 6, 8-13, 19-30 apply without re-asking. Adapted:
 | M1 | One arena, VANGUARD stand-in: move, heat, dash, Phase Step, melee, main gun, one wave of Spores and Lancers, save and Continue | Playable on Pages with a screenshot; gates green; autopilot e2e | done | 2026-12-22 | engine agent about 0.21M |
 | M1b | Touch controls for phones (D9) | Phone-size e2e: stick, each button, two fingers at once, a mission on touch input | done | 2026-12-22 | |
 | M2 | Overdrive plus 2 drones and the heavy weapon groups; the rigged frame GLB in place | Overdrive in sim and e2e; GLB through `?gallery` | done | 2026-12-22 | sim 50/50, e2e 21/21, `?gallery` |
-| M2b | Movement feel (MOVE-5..9, FRM), then enemies that punish kiting: smarter Lancers and Spores, five new roles, stagger, an encounter director, objectives | Movement: e2e drives every gait; enemies: a kite-only autopilot loses most sorties, a fighting one wins about 80% | movement done | 2026-12-22 | |
+| M2b | Movement feel (MOVE-5..9, FRM), then enemies that punish kiting: smarter Lancers and Spores, five new roles, stagger, an encounter director, objectives | Movement: e2e drives every gait; enemies: a kite-only autopilot loses most sorties, a fighting one wins about 80% | done: kite 14/50, fight 45/50 | 2026-12-22 | |
 | M3 | First hive boss with breakable parts and an enraged phase | Boss beaten by autopilot in sim | | | |
 | M4 | Mission layer: carrier hub, briefings, 3 missions, refit between them | Campaign save across missions | | | |
 | M5 | Hangar: parts, rarity, power cap, pilot tree, 2nd frame kit | Loadout changes stats in sim | | | |

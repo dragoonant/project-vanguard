@@ -13,9 +13,9 @@ describe('autopilot and replay', () => {
     const r = advance(createGame({ missionId: 'm1-yard', seed: 1 }), autopilot, 30).state
     expect({ tick: r.tick, kills: r.stats.kills, hp: r.frame.hp, shots: r.stats.shots, status: r.status, surge: r.surge.index }).toMatchInlineSnapshot(`
       {
-        "hp": 100,
-        "kills": 27,
-        "shots": 107,
+        "hp": 47,
+        "kills": 22,
+        "shots": 92,
         "status": "playing",
         "surge": 1,
         "tick": 1800,
