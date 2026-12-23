@@ -50,6 +50,9 @@ for (const g of ['overdrive', 'beam', 'missiles', 'arc', 'drones', 'pike', 'aegi
 const ids = new Set<string>()
 const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z)
 for (const m of missionsJson.missions) {
+  if (!['surges', 'nests', 'boss'].includes(m.objective)) fail(`${m.id}: objective must be surges, nests or boss (CMP-2)`)
+  if (m.objective === 'boss' && !m.surges.some((g) => g.boss > 0)) fail(`${m.id}: a boss sortie needs a surge with boss > 0`)
+  if (m.objective === 'nests' && !m.surges.some((g) => g.nests > 0)) fail(`${m.id}: a nest sortie needs nests`)
   if (ids.has(m.id)) fail(`mission ${m.id}: duplicate id`)
   ids.add(m.id)
   const a = m.arena
@@ -70,7 +73,7 @@ for (const m of missionsJson.missions) {
   })
   if (a.vents.length === 0) fail(`${where}: no vents`)
   m.surges.forEach((s, i) => {
-    for (const k of ['spores', 'lancers', 'stalkers', 'mortars', 'bulwarks', 'weavers', 'skimmers', 'nests'] as const) if (!Number.isInteger(s[k]) || s[k] < 0) fail(`${where}: surge ${i} ${k} must be a non-negative integer`)
+    for (const k of ['spores', 'lancers', 'stalkers', 'mortars', 'bulwarks', 'weavers', 'skimmers', 'nests', 'boss'] as const) if (!Number.isInteger(s[k]) || s[k] < 0) fail(`${where}: surge ${i} ${k} must be a non-negative integer`)
   })
   if (m.surges.length === 0) fail(`${where}: no surges`)
 }

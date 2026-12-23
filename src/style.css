@@ -224,3 +224,34 @@ body.touch .hud-hint { display: none; }
 .hud-boss-mark { position: absolute; top: -3px; bottom: -3px; width: 2px; background: rgba(111, 246, 255, 0.9); }
 .hud-boss-parts { font-size: 10px; letter-spacing: 0.24em; color: rgba(255, 220, 170, 0.75); margin-top: 3px; }
 @media (max-width: 700px) { .hud-boss { top: 46px; width: 70vw; } .hud-boss-name { font-size: 10px; letter-spacing: 0.2em; } }
+
+/* [CMP-6] the carrier hub: panels on the left, the frame on display on the right */
+.hub { background: linear-gradient(90deg, rgba(8, 7, 6, 0.92) 0%, rgba(8, 7, 6, 0.78) 38%, rgba(8, 7, 6, 0) 62%); display: flex; align-items: stretch; justify-content: flex-start; }
+.hub button { pointer-events: auto; background: rgba(10, 8, 6, 0.35); border: none; border-left: 1px solid var(--filament-dim); color: #b9b19c; font-family: var(--display); font-size: 14px; letter-spacing: 0.22em; padding: 9px 16px 9px 14px; text-align: left; cursor: pointer; transition: color 0.12s, border-color 0.12s, text-shadow 0.12s; }
+.hub button.focus { color: var(--ivory); border-left: 3px solid var(--filament); padding-left: 12px; text-shadow: 0 0 14px rgba(224, 163, 71, 0.7); }
+.hub button:disabled { color: rgba(185, 177, 156, 0.45); cursor: default; }
+.hub button .sub { display: block; font-size: 11px; letter-spacing: 0.06em; color: var(--filament); margin-top: 3px; text-shadow: none; }
+.hub-col { width: min(520px, 92vw); padding: 36px 40px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+.hub h2 { margin: 0; }
+.hub-record { font-size: 12px; letter-spacing: 0.2em; color: rgba(255, 220, 170, 0.8); }
+.hub-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+.hub-tabs button { flex: 0 0 auto; padding: 8px 14px; }
+.hub-tabs button.tab.on { border-color: var(--filament); color: #fff3df; box-shadow: inset 0 -2px 0 var(--filament); }
+.hub-sorties { display: flex; flex-direction: column; gap: 6px; }
+.hub-sorties button { text-align: left; }
+.hub-sorties button.locked { opacity: 0.45; }
+.hub-sorties button.sel { border-color: var(--filament); background: rgba(255, 179, 71, 0.12); }
+.hub-sorties .tag { float: right; font-size: 10px; letter-spacing: 0.2em; color: rgba(111, 246, 255, 0.9); }
+.hub-brief { border: 1px solid rgba(255, 179, 71, 0.35); padding: 14px 16px; background: rgba(10, 8, 6, 0.6); }
+.hub-brief h3 { margin: 4px 0 6px; letter-spacing: 0.12em; }
+.hub-brief .threats { font-size: 12px; color: rgba(255, 210, 160, 0.8); }
+.hub-brief .best { font-size: 12px; color: rgba(111, 246, 255, 0.85); letter-spacing: 0.1em; }
+.hub-brief .launch { margin-top: 8px; width: 100%; }
+.hub-refit { display: flex; flex-direction: column; gap: 6px; }
+.hub-refit button.toggle::after { content: 'OFF'; float: right; font-size: 11px; letter-spacing: 0.2em; color: rgba(255, 220, 170, 0.5); }
+.hub-refit button.toggle.on::after { content: 'FITTED'; color: rgba(111, 246, 255, 0.95); }
+.paid { color: rgba(111, 246, 255, 0.9); letter-spacing: 0.08em; }
+@media (max-width: 700px) {
+  .hub { background: linear-gradient(180deg, rgba(8, 7, 6, 0.55) 0%, rgba(8, 7, 6, 0.9) 45%); align-items: flex-end; }
+  .hub-col { width: 100vw; max-height: 72vh; padding: 16px 18px; }
+}

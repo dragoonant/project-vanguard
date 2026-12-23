@@ -418,6 +418,8 @@ function dealDamage(c: Ctx, e: Enemy, amount: number, source: FrameSource) {
   const blade = source === 'melee' || source === 'rush' || source === 'storm'
   let base = amount
   if (blade && e.mode === 'stagger') base *= T.stagger.meleeBonus // [STG-3] the blade punishes an opening
+  if (e.kind === 'nest' && (source === 'gun' || source === 'missile' || source === 'pike')) base *= T.nest.lightTake // [NST-2] a nest's hide turns light fire: push in
+  else if (e.kind === 'nest' && blade) base *= T.nest.bladeMul
   if (e.kind === 'plate' && (source === 'gun' || source === 'missile' || source === 'pike')) base *= T.hive.plateLightTake // [HIV-2] plates shrug off light fire
   else if (e.kind === 'plate' && blade) base *= T.hive.plateBlade // and crack under the blade
   if (e.kind === 'hive' && source !== 'break') { // [HIV-2] a standing plate takes the blow for its quarter
@@ -1440,7 +1442,11 @@ function nestAi(c: Ctx, e: Enemy) {
   e.attackIn = T.nest.spawnEvery
   const nests = s.enemies.filter((o) => o.kind === 'nest' && o.hp > 0).length
   const spores = s.enemies.filter((o) => o.kind === 'spore' && o.hp > 0).length
-  if (spores < T.nest.maxChildren * nests && s.enemies.length < T.caps.enemies) spawnEnemy(c, 'spore', e.pos)
+  if (spores < T.nest.maxChildren * nests && s.enemies.length < T.caps.enemies) {
+    e.shots = (e.shots ?? 0) + 1
+    // [NST-1] every stalkerEvery-th brood is a Stalker
+    spawnEnemy(c, T.nest.stalkerEvery > 0 && e.shots % T.nest.stalkerEvery === 0 ? 'stalker' : 'spore', e.pos)
+  }
 }
 
 // ---------------------------------------------------------------- the hive boss [HIV]
@@ -1948,6 +1954,12 @@ function outcomeStage(c: Ctx) {
   const { s, M } = c
   if (s.frame.hp <= 0) { s.frame.hp = 0; s.status = 'lost'; c.ev.push({ type: 'missionFailed' }); return }
   const sg = s.surge
+  // [CMP-2] a nest sortie is won when the last surge is out and every nest is dead: the rest of the swarm bursts
+  if (M.objective === 'nests' && sg.index === M.surges.length - 1 && sg.delay < 0 && sg.queue.length === 0 && s.stats.nests > 0 && !s.enemies.some((e) => e.kind === 'nest')) {
+    for (const e of s.enemies) c.ev.push({ type: 'burst', id: e.id, pos: enemyCentre(e) })
+    s.enemies = []
+    s.projectiles = s.projectiles.filter((p) => p.owner === 'frame')
+  }
   if (sg.index === M.surges.length - 1 && sg.delay < 0 && sg.queue.length === 0 && s.enemies.length === 0) {
     s.status = 'won'
     c.ev.push({ type: 'missionComplete' })

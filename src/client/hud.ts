@@ -264,7 +264,7 @@ export class HudView {
       : h.nextSurgeIn > 0
         ? `SURGE ${h.surgeIndex + 1} OF ${h.surgeCount} CLEARED  ·  NEXT ${h.nextSurgeIn.toFixed(0)}`
         : `SURGE ${h.surgeIndex + 1} OF ${h.surgeCount}`
-    this.contacts.textContent = `CONTACTS ${h.enemiesLeft}`
+    this.contacts.textContent = h.objective ? `${h.objective}  ·  CONTACTS ${h.enemiesLeft}` : `CONTACTS ${h.enemiesLeft}`
     const m = Math.floor(h.timeSec / 60)
     const s = Math.floor(h.timeSec % 60)
     this.clock.textContent = `T+${m}:${String(s).padStart(2, '0')}  ·  KILLS ${h.stats.kills}`

@@ -331,12 +331,15 @@
     "staggerMax": 40
   },
   "nest": {
-    "hp": 420,
+    "hp": 600,
     "radius": 3.2,
     "emergeSec": 1.5,
     "spawnEvery": 3.2,
     "maxChildren": 6,
-    "staggerMax": 0
+    "staggerMax": 0,
+    "lightTake": 0.2,
+    "bladeMul": 1.5,
+    "stalkerEvery": 4
   },
   "stagger": {
     "$comment": "STG: hits build stagger on an enemy by source; at its staggerMax it is open for staggerSec and the blade deals meleeBonus.",
@@ -425,5 +428,12 @@
     "radius": 1.9,
     "emergeSec": 2.5,
     "staggerMax": 0
+  },
+  "campaign": {
+    "$comment": "CMP-4: salvage paid at the end of a sortie.",
+    "salvageWin": 300,
+    "salvagePerKill": 4,
+    "salvageLoss": 2,
+    "replayMul": 0.5
   }
 }

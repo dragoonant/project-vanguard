@@ -103,11 +103,101 @@
           "nests": 2,
           "boss": 0
         }
+      ],
+      "objective": "surges",
+      "threats": "Spores, Lancers and Stalkers, then Mortars, Weavers, Skimmers and Bulwarks; nests in the last surge."
+    },
+    {
+      "id": "m3-foundry",
+      "name": "Sortie 02: The Foundry Line",
+      "objective": "nests",
+      "brief": "The swarm has rooted four nests along the old foundry line. Push in and burn out every nest; the brood dies with them.",
+      "threats": "Four nests that spawn Spores until destroyed, guarded by Bulwarks and Mortars; Weavers creep the lanes between the furnaces.",
+      "arena": {
+        "radius": 76,
+        "playerStart": {
+          "x": 0,
+          "z": -58,
+          "yaw": 0
+        },
+        "pillars": [
+          {
+            "x": -26,
+            "z": -18,
+            "r": 5,
+            "h": 30
+          },
+          {
+            "x": 26,
+            "z": -16,
+            "r": 5,
+            "h": 30
+          },
+          {
+            "x": -8,
+            "z": 12,
+            "r": 3.5,
+            "h": 20
+          },
+          {
+            "x": 14,
+            "z": 20,
+            "r": 4,
+            "h": 24
+          },
+          {
+            "x": -36,
+            "z": 30,
+            "r": 4.5,
+            "h": 28
+          },
+          {
+            "x": 38,
+            "z": 34,
+            "r": 4,
+            "h": 22
+          }
+        ],
+        "vents": [
+          {
+            "x": -50,
+            "z": 44
+          },
+          {
+            "x": 52,
+            "z": 46
+          },
+          {
+            "x": 0,
+            "z": 56
+          },
+          {
+            "x": -60,
+            "z": 0
+          },
+          {
+            "x": 60,
+            "z": 2
+          }
+        ]
+      },
+      "surges": [
+        {
+          "spores": 18,
+          "lancers": 4,
+          "stalkers": 5,
+          "mortars": 3,
+          "bulwarks": 3,
+          "weavers": 3,
+          "skimmers": 3,
+          "nests": 4,
+          "boss": 0
+        }
       ]
     },
     {
       "id": "m2-hive",
-      "name": "Sortie 02: The Brood Mound",
+      "name": "Sortie 03: The Brood Mound",
       "brief": "The swarm's mother hive has crawled up out of the old foundry pits. Break its plates, burst its sacs and burn out its core.",
       "arena": {
         "radius": 80,
@@ -173,7 +263,9 @@
           "nests": 0,
           "boss": 1
         }
-      ]
+      ],
+      "objective": "boss",
+      "threats": "The Brood Mound: plates, sacs, charges when enraged, shockwaves once its core is open. Spore and Lancer escorts."
     }
   ]
 }

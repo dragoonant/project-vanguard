@@ -100,6 +100,7 @@ Status per section: **M1** = built and tested; **M2** = specified 2026-12-22 for
 - **WEA-2** On creep (on the ground) the frame cannot skate (MOVE-5) and moves at `weaver.slow` (0.55) of its speed. When its Weaver dies, a patch lasts at most `fadeOnDeath` (4 s) more.
 - **SKM-1** **Skimmer** (`skimmer.*`): flies at `hover` (9 m), orbiting at `orbitRange`. Every `attackInterval` + jitter it fires a led bolt (`boltDamage` 9); every `diveEvery` (3) attacks, or at once when the frame is above 3 m, it **dives** instead: still for `warnSec` (`telegraph` `dive`), then down at `diveSpeed` toward where the frame was going, for `diveDamage` (21) and `poise` within `diveReach` + `frame.radius`; then it sits low for `recoverSec` (the blade reaches it) and climbs back.
 - **NST-1** **Nest** (`nest.*`): planted at once when its surge starts, at the vents farthest from the frame (`nests` in the surge). It never moves; every `spawnEvery` (3.2 s) it spawns a Spore beside it while living Spores number fewer than `maxChildren` (6) per living nest. The surge cannot end while a nest stands.
+- **NST-2** *(M4)* A nest's hide turns light fire: it takes `nest.lightTake` from the rifle, missiles and the Pike and `nest.bladeMul` from the blade; every `nest.stalkerEvery`-th brood it spawns is a Stalker. (So a nest has to be pushed into, not shot from range: before this, missiles killed every nest from range in 36 s and the kite pilot won 20/20.)
 - **STG-1** Hits build an enemy's `stagger` by `damage x stagger.<source>` (blade 1.6, Storm and Rush 1.6, beam 1.2, missile 0.6, Pike 0.5, rifle 0.35, Break 2); it decays at `stagger.decay` (10/s). At the kind's `staggerMax` (Spores and nests: never) the enemy is **staggered** (`stagger` event) for `stagger.staggerSec` (1.6 s): it does not move or attack.
 - **STG-3** The blade (melee, Storm, Rush) deals `stagger.meleeBonus` (1.6x) to a staggered enemy.
 - **STG-4** Heavy blows carry **poise** damage (Spore burst, bolts, claw, shell, slam, dive). The frame's `poise` builds and regenerates at `stagger.framePoiseRegen` (20/s); at `stagger.framePoiseMax` (60) the frame is **staggered** for `stagger.frameStaggerSec` (0.55 s): no moving, firing, dashing, blows or skills (held weapons stay held), and the melee step is cancelled. Never in Overdrive.
@@ -208,6 +209,18 @@ Owner D9, 2026-12-22. These rules live in the client (`src/client/touch.ts`), wh
 - **INV-5** Save then load (`JSON.parse(JSON.stringify(s))`) deep-equals the state.
 - **INV-6** Projectile and enemy counts respect `caps`.
 - **INV-7** *(M2)* `0 <= od <= overdrive.max`; `0 <= arc <= arc.max`; `0 <= missileAmmo <= missiles.ammo`; `painted` has at most `missiles.maxTargets` distinct ids; `0 <= beamCharge <= beam.chargeMax`; the gauge is 0 while Overdrive runs; at most `drones.slots` drones, no duplicate kinds.
+
+## 17. The campaign: carrier hub, briefings, refit (CMP) - M4
+*(Owner D17: a menu hub; a hangar screen with the frame on display, briefings and refit as panels.)*
+- **CMP-1** The campaign is three sorties in order: `m1-yard` (Kessler Yard: hold against three surges), `m3-foundry` (Sortie 02, The Foundry Line: destroy every nest), `m2-hive` (Sortie 03, The Brood Mound: kill the boss; its id is from M3). A sortie is open when the one before it is done; done sorties stay open to replay.
+- **CMP-2** **Objectives** (the mission's `objective` in missions.json): `surges` (MIS-1: every surge cleared), `nests` (every nest destroyed; the rest of the swarm then bursts), `boss` (HIV-8). The HUD's top line names the objective's progress (`NESTS 2 / 4`).
+- **CMP-3** **Campaign save** `pv-campaign` (separate from the sortie save `pv-save`): `{ v: 1, done: missionId[], salvage, loadout: { drones }, best: { [missionId]: { timeSec, armourPct } }, savedAt }`. Written when a sortie ends and when the refit changes; read at start. A damaged or unknown-version campaign save is refused with its reason and an offer to discard, like SAV-2.
+- **CMP-4** **Salvage**: a won sortie pays `campaign.salvageWin` plus `campaign.salvagePerKill` per kill, a lost one `campaign.salvageLoss` per kill; replays pay `campaign.replayMul` of that. Salvage is spent in the M5 hangar.
+- **CMP-5** **Refit** (between sorties): the drone loadout (none, Pike, Aegis, or both; DRN) and, from M5, parts. The sortie is created with the campaign's loadout.
+- **CMP-6** **Hub** screen (client): the frame on display in a lit hangar bay turning slowly; panels SORTIES (each with its briefing, objective, threats and best result; LAUNCH), REFIT, and the campaign record. The title opens the hub (CARRIER) or a quick sortie (NEW SORTIE = Kessler Yard with the campaign loadout).
+- **CMP-7** After-action: RETURN TO CARRIER shows what the sortie paid and what it opened.
+- **SIM-4** `npm run sim -- --mission m3-foundry`: fight 19/20 (mean 60 s, 80 armour left on wins), kite 8/20. Sortie 01 after the nest change: fight 47/50, kite 7/50.
+
 
 ## 16. Rulings log
 

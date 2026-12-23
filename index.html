@@ -19,13 +19,46 @@
           <p class="brief" data-brief></p>
           <nav class="menu">
             <button data-action="continue" hidden>CONTINUE SORTIE<span class="sub" data-sub></span></button>
-            <button data-action="new">NEW SORTIE<span class="sub">Sortie 01 · Cargo Yard</span></button>
-            <button data-action="new-hive">HIVE ASSAULT<span class="sub">Sortie 02 · The Brood Mound (boss)</span></button>
+            <button data-action="carrier">CARRIER<span class="sub" data-carrier-sub>The campaign: sorties, briefings, refit</span></button>
+            <button data-action="new">NEW SORTIE<span class="sub">Quick sortie · Kessler Yard</span></button>
             <button data-action="controls">CONTROLS</button>
             <button data-action="discard" hidden>DISCARD SAVE</button>
           </nav>
           <p class="save-note" data-save-note></p>
           <p class="credit">An original game by evilgouki · controller recommended</p>
+        </div>
+      </section>
+
+      <section id="hub" class="layer hub" hidden>
+        <div class="hub-col">
+          <div class="kicker">CARRIER · HANGAR BAY 02</div>
+          <h2>VANGUARD ON THE RACK</h2>
+          <div class="hub-record" data-record></div>
+          <div class="hub-tabs">
+            <button data-action="tab-sorties" class="tab">SORTIES</button>
+            <button data-action="tab-refit" class="tab">REFIT</button>
+            <button data-action="title">BACK TO TITLE</button>
+          </div>
+          <div class="hub-panel" data-panel="sorties">
+            <nav class="hub-sorties" data-sorties></nav>
+            <div class="hub-brief" data-brief-card>
+              <div class="kicker" data-brief-obj></div>
+              <h3 data-brief-name></h3>
+              <p class="brief" data-brief-text></p>
+              <p class="threats" data-brief-threats></p>
+              <p class="best" data-brief-best></p>
+              <button data-action="launch" class="launch">LAUNCH</button>
+            </div>
+          </div>
+          <div class="hub-panel" data-panel="refit" hidden>
+            <p class="brief">Drone bays: two. Each drone flies with the frame for the whole sortie (DRN).</p>
+            <nav class="hub-refit">
+              <button data-action="drone-pike" class="toggle">PIKE DRONE<span class="sub">Tracks the lock and fires a homing round</span></button>
+              <button data-action="drone-aegis" class="toggle">AEGIS DRONE<span class="sub">Blocks one hit, then recharges</span></button>
+            </nav>
+            <p class="save-note">Parts and the pilot's skills come with the hangar refit (M5).</p>
+          </div>
+          <p class="save-note" data-hub-note></p>
         </div>
       </section>
 
@@ -47,8 +80,10 @@
           <div class="kicker">AFTER-ACTION</div>
           <h2 data-result></h2>
           <p class="brief" data-sub></p>
+          <p class="paid" data-paid></p>
           <div class="stats" data-stats></div>
           <nav class="menu">
+            <button data-action="carrier" data-end-carrier>RETURN TO CARRIER</button>
             <button data-action="new">NEW SORTIE</button>
             <button data-action="copy">COPY REPORT</button>
             <button data-action="title">TITLE</button>

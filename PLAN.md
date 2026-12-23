@@ -57,7 +57,7 @@ KB rules 1, 2, 6, 8-13, 19-30 apply without re-asking. Adapted:
 | M2 | Overdrive plus 2 drones and the heavy weapon groups; the rigged frame GLB in place | Overdrive in sim and e2e; GLB through `?gallery` | done | 2026-12-22 | sim 50/50, e2e 21/21, `?gallery` |
 | M2b | Movement feel (MOVE-5..9, FRM), then enemies that punish kiting: smarter Lancers and Spores, five new roles, stagger, an encounter director, objectives | Movement: e2e drives every gait; enemies: a kite-only autopilot loses most sorties, a fighting one wins about 80% | done: kite 14/50, fight 45/50 | 2026-12-22 | |
 | M3 | First hive boss with breakable parts and an enraged phase | Boss beaten by autopilot in sim | done: 19/20, mean 92 s (kite 4/20) | 2026-12-22 | |
-| M4 | Mission layer: carrier hub, briefings, 3 missions, refit between them | Campaign save across missions | | | |
+| M4 | Mission layer: carrier hub, briefings, 3 missions, refit between them | Campaign save across missions | done: e2e win, reload, refit carries | 2026-12-23 | |
 | M5 | Hangar: parts, rarity, power cap, pilot tree, 2nd frame kit | Loadout changes stats in sim | | | |
 | M6 | Story beats, voices, music, polish | `sounds.html` judged by ear | | | |
 

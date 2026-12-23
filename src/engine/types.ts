@@ -330,6 +330,7 @@ export interface Hud {
   shieldUp: boolean // Aegis shield ready (false without Aegis)
   // M3 [HIV-8]
   boss: { name: string; hp: number; hpMax: number; phase: 1 | 2 | 3; marks: [number, number]; plates: number; sacs: number } | null
+  objective: string // [CMP-2] the top line's progress, e.g. 'NESTS 2 / 4'
 }
 
 /** [SAV-2] What Continue names. */

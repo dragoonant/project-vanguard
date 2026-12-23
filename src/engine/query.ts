@@ -45,6 +45,16 @@ export function rushTarget(s: GameState): number | null {
   return best
 }
 
+/** [CMP-2] The objective's progress for the HUD's top line. */
+function objectiveText(s: GameState, M: ReturnType<typeof getMission>): string {
+  if (M.objective === 'nests') {
+    const planted = M.surges.reduce((n, g) => n + Math.min(g.nests, M.arena.vents.length), 0)
+    return `NESTS ${s.stats.nests} / ${planted}`
+  }
+  if (M.objective === 'boss') return s.enemies.some((e) => e.kind === 'hive') ? 'KILL THE BROOD MOUND' : 'THE BROOD MOUND RISES'
+  return ''
+}
+
 /** [HIV-8] The boss bar: the hive's name, hp, phase marks and standing parts. */
 function bossHud(s: GameState, T: ReturnType<typeof resolveTuning>): Hud['boss'] {
   const h = s.enemies.find((e) => e.kind === 'hive' && e.hp > 0)
@@ -111,6 +121,7 @@ export function hud(s: GameState): Hud {
     })),
     shieldUp: s.drones.some((d) => d.kind === 'aegis' && d.cd <= 0),
     boss: bossHud(s, T),
+    objective: objectiveText(s, M),
   }
 }
 

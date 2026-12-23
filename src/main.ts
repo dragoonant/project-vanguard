@@ -17,6 +17,9 @@ import { HudView } from './client/hud.ts'
 import { PilotControls, MenuControls, endFrame, rumble, lastDevice, touch } from './client/input.ts'
 import { TouchControls } from './client/touch.ts'
 import { readSave, writeSave, clearSave, ago, storageError } from './client/save.ts'
+import { CAMPAIGN_ORDER, applySortie, clearCampaign, freshCampaign, isOpen, readCampaign, writeCampaign } from './client/campaign.ts'
+import type { Campaign, SortieResult } from './client/campaign.ts'
+import { HANGAR_POS, buildHangar } from './client/hangar.ts'
 
 const DT = tuning.dt
 const params = new URLSearchParams(location.search)
@@ -34,6 +37,14 @@ const canvas = document.getElementById('view') as HTMLCanvasElement
 const ui = document.getElementById('ui') as HTMLElement
 const world = createWorld(canvas)
 let arena = buildArena(world.scene, MISSION)
+const hangar = buildHangar(world.scene)
+// ---- the campaign (CMP-3) ----
+let campaignNote = ''
+let campaign: Campaign = (() => { const r = readCampaign(); if (r.ok) return r.c; campaignNote = `${r.reason} It was set aside; a new campaign starts here.`; return freshCampaign() })()
+let hubSel: string = CAMPAIGN_ORDER[0]
+let hubTab: 'sorties' | 'refit' = 'sorties'
+let lastResult: SortieResult | null = null
+let campaignApplied = false
 preloadFrame().catch(() => {}) // rule 26: the frame model loads while the title shows; a failure shows the stand-in
 const frameModel = new VanguardModel()
 world.scene.add(frameModel.root)
@@ -83,7 +94,7 @@ if (gallery) {
   fill()
 }
 
-type Screen = 'title' | 'play' | 'pause' | 'end'
+type Screen = 'title' | 'play' | 'pause' | 'end' | 'hub'
 let screen: Screen = 'title'
 let state: GameState = createGame({ missionId: MISSION.id, seed: 1 })
 let autopilotOn = params.get('autopilot') === '1'
@@ -98,7 +109,7 @@ let hitStop = 0 // real seconds the sim holds still after a heavy blow lands (pr
 
 // ---- screens ----
 const screens: Record<string, HTMLElement> = {}
-for (const id of ['title', 'pause', 'end', 'confirm', 'controls']) screens[id] = document.getElementById(id) as HTMLElement
+for (const id of ['title', 'pause', 'end', 'confirm', 'controls', 'hub']) screens[id] = document.getElementById(id) as HTMLElement
 let modal: 'confirm' | 'controls' | null = null
 let confirmYes: (() => void) | null = null
 let focusIndex = 0
@@ -106,6 +117,7 @@ let focusIndex = 0
 function activeLayer(): HTMLElement | null {
   if (modal) return screens[modal]
   if (screen === 'title') return screens.title
+  if (screen === 'hub') return screens.hub
   if (screen === 'pause') return screens.pause
   if (screen === 'end') return screens.end
   return null
@@ -128,7 +140,10 @@ function show(next: Screen): void {
   screens.title.hidden = next !== 'title'
   screens.pause.hidden = next !== 'pause'
   screens.end.hidden = next !== 'end'
-  hud.root.hidden = next === 'title'
+  screens.hub.hidden = next !== 'hub'
+  hud.root.hidden = next === 'title' || next === 'hub'
+  hangar.visible = next === 'hub'
+  arena.visible = next !== 'hub'
   document.body.dataset.screen = next
   if (next !== 'play' && document.pointerLockElement) document.exitPointerLock()
   menuControls.latch()
@@ -173,6 +188,7 @@ function refreshTitle(): void {
   } else note.textContent = storageError ?? ''
   if (storageError) { note.textContent = storageError; note.classList.add('warn') }
   ;(screens.title.querySelector('[data-brief]') as HTMLElement).textContent = MISSION.brief
+  ;(screens.title.querySelector('[data-carrier-sub]') as HTMLElement).textContent = campaign.done.length ? `Campaign: ${campaign.done.length} of ${CAMPAIGN_ORDER.length} sorties cleared · salvage ${campaign.salvage}` : 'The campaign: sorties, briefings, refit'
 }
 
 // ---- game flow ----
@@ -203,7 +219,9 @@ function newGame(seed = Number(params.get('seed') ?? Math.floor(Math.random() * 
   // ?calm (tests of the HUD and controls only): the swarm never comes, so an idle frame is not attacked mid-check
   // ?sturdy (tests that need the swarm present): the frame cannot be staggered or destroyed
   const testTuning = { ...(params.has('calm') ? { mission: { firstSurgeDelay: 1e9 } } : {}), ...(params.has('sturdy') ? { frame: { hpMax: 1e6 }, stagger: { framePoiseMax: 1e9 } } : {}) }
-  state = createGame({ missionId: MISSION.id, seed, ...(Object.keys(testTuning).length ? { tuning: testTuning } : {}) })
+  state = createGame({ missionId: MISSION.id, seed, loadout: { drones: [...campaign.loadout.drones] }, ...(Object.keys(testTuning).length ? { tuning: testTuning } : {}) }) // [CMP-5]
+  campaignApplied = false
+  lastResult = null
   resetViews()
   const saved = writeSave(state) // before the first frame is drawn (rule 22)
   lastSaveTick = state.tick
@@ -238,6 +256,16 @@ function pause(): void {
 
 function finish(): void {
   clearSave() // a finished game clears its save (rule 22)
+  if (!campaignApplied) { // [CMP-4, CMP-7] pay salvage, mark it done, open the next
+    campaignApplied = true
+    lastResult = applySortie(campaign, state)
+    if (lastResult.opened) hubSel = lastResult.opened
+    writeCampaign(campaign)
+  }
+  const paidEl = screens.end.querySelector('[data-paid]') as HTMLElement
+  const r = lastResult
+  const openedName = r?.opened ? missionById(r.opened).name : ''
+  paidEl.textContent = r ? `Salvage +${r.paid}${r.firstClear ? ' · first clear' : ''}${r.best ? ' · best time' : ''}${openedName ? ` · opened ${openedName}` : ''}` : ''
   const h = query.hud(state)
   const won = state.status === 'won'
   ;(screens.end.querySelector('[data-result]') as HTMLElement).textContent = won ? 'SYNC HELD' : 'SYNC LOST'
@@ -281,17 +309,76 @@ function report(): string {
   ].join('\n')
 }
 
+/** [CMP-6] Fill the hub from the campaign. */
+function refreshHub(): void {
+  const hub = screens.hub
+  const list = hub.querySelector('[data-sorties]') as HTMLElement
+  list.textContent = ''
+  CAMPAIGN_ORDER.forEach((id, i) => {
+    const m = missionById(id)
+    const open = isOpen(campaign, id)
+    const b = document.createElement('button')
+    b.dataset.action = `sortie:${id}`
+    b.classList.toggle('locked', !open)
+    b.classList.toggle('sel', id === hubSel)
+    const tag = campaign.done.includes(id) ? 'CLEARED' : open ? (i === CAMPAIGN_ORDER.length - 1 ? 'BOSS' : 'OPEN') : 'LOCKED'
+    b.innerHTML = `<span class="tag"></span>`
+    ;(b.firstChild as HTMLElement).textContent = tag
+    b.appendChild(document.createTextNode(m.name.toUpperCase()))
+    list.appendChild(b)
+  })
+  const m = missionById(hubSel)
+  const open = isOpen(campaign, hubSel)
+  const obj = m.objective === 'nests' ? 'OBJECTIVE · DESTROY EVERY NEST' : m.objective === 'boss' ? 'OBJECTIVE · KILL THE BROOD MOUND' : `OBJECTIVE · HOLD THE YARD · ${m.surges.length} SURGES`
+  ;(hub.querySelector('[data-brief-obj]') as HTMLElement).textContent = obj
+  ;(hub.querySelector('[data-brief-name]') as HTMLElement).textContent = m.name
+  ;(hub.querySelector('[data-brief-text]') as HTMLElement).textContent = m.brief
+  ;(hub.querySelector('[data-brief-threats]') as HTMLElement).textContent = `Threats: ${m.threats}`
+  const best = campaign.best[hubSel]
+  ;(hub.querySelector('[data-brief-best]') as HTMLElement).textContent = best ? `Best: ${Math.floor(best.timeSec / 60)}:${String(best.timeSec % 60).padStart(2, '0')} · armour ${best.armourPct}%` : ''
+  const launch = hub.querySelector('[data-action="launch"]') as HTMLButtonElement
+  launch.disabled = !open
+  launch.textContent = open ? 'LAUNCH' : 'LOCKED · CLEAR THE SORTIE BEFORE IT'
+  ;(hub.querySelector('[data-record]') as HTMLElement).textContent = `CLEARED ${campaign.done.length} / ${CAMPAIGN_ORDER.length} · SALVAGE ${campaign.salvage} · DRONES ${campaign.loadout.drones.length ? campaign.loadout.drones.map((d) => d.toUpperCase()).join(' + ') : 'NONE'}`
+  for (const k of ['pike', 'aegis'] as const) (hub.querySelector(`[data-action="drone-${k}"]`) as HTMLElement).classList.toggle('on', campaign.loadout.drones.includes(k))
+  hub.querySelectorAll<HTMLElement>('[data-panel]').forEach((p) => { p.hidden = p.dataset.panel !== hubTab })
+  hub.querySelectorAll<HTMLElement>('.hub-tabs .tab').forEach((t) => t.classList.toggle('on', t.dataset.action === `tab-${hubTab}`))
+  ;(hub.querySelector('[data-hub-note]') as HTMLElement).textContent = campaignNote
+  if (screen === 'hub') setFocus(Math.min(focusIndex, buttons().length - 1))
+}
+
 function handleAction(action: string): void {
+  if (action.startsWith('sortie:')) { hubSel = action.slice(7); refreshHub(); return }
   switch (action) {
     case 'new':
     case 'new-hive': {
-      const id = action === 'new-hive' ? 'm2-hive' : 'm1-yard'
+      const id = action === 'new-hive' ? 'm2-hive' : 'm1-yard' // NEW SORTIE: the quick sortie (it still counts for the campaign)
       const go = () => { closeModal(); clearSave(); newGame(undefined, id) }
       if (readSave()?.ok) openModal('confirm', 'Start a new sortie? The saved sortie will be discarded.', go)
       else go()
       break
     }
     case 'continue': continueGame(); break
+    case 'carrier': refreshHub(); show('hub'); break
+    case 'tab-sorties': hubTab = 'sorties'; refreshHub(); break
+    case 'tab-refit': hubTab = 'refit'; refreshHub(); break
+    case 'drone-pike': case 'drone-aegis': { // [CMP-5]
+      const k = action === 'drone-pike' ? 'pike' : 'aegis'
+      const d = campaign.loadout.drones
+      campaign.loadout.drones = d.includes(k) ? d.filter((x) => x !== k) : [...d, k]
+      writeCampaign(campaign)
+      refreshHub()
+      break
+    }
+    case 'launch': {
+      if (!isOpen(campaign, hubSel)) break
+      const id = hubSel
+      const go = () => { closeModal(); clearSave(); newGame(undefined, id) }
+      if (readSave()?.ok) openModal('confirm', 'Launch a new sortie? The saved sortie will be discarded.', go)
+      else go()
+      break
+    }
+    case 'reset-campaign': openModal('confirm', 'Start the campaign again? Every cleared sortie, salvage and best time is lost.', () => { clearCampaign(); campaign = freshCampaign(); hubSel = CAMPAIGN_ORDER[0]; closeModal(); refreshHub() }); break
     case 'discard': openModal('confirm', 'Discard the saved sortie? This cannot be undone.', () => { clearSave(); closeModal(); refreshTitle(); setFocus(0) }); break
     case 'controls': openModal('controls'); break
     case 'close': closeModal(); break
@@ -475,6 +562,20 @@ function draw(dt: number): void {
     world.render()
     return
   }
+  if (screen === 'hub') {
+    // [CMP-6] the frame on its rack in the hangar bay, turning slowly; framed on the right so the panels stay clear
+    galleryTurn += dt * 0.25
+    const hp = { x: HANGAR_POS.x, y: 0, z: HANGAR_POS.z }
+    frameModel.update({ ...state.frame, pos: hp, yaw: galleryTurn, legYaw: galleryTurn, vel: { x: 0, y: 0, z: 0 }, firing: false, melee: null, dash: null, boosting: false, gait: 'stand', takeoff: 0, pivot: false, skill: null, odLeft: 0 }, dt, time)
+    const narrow = window.innerWidth < 700
+    world.camera.position.set(hp.x + (narrow ? 0 : -3.5), narrow ? 6.5 : 5, hp.z + (narrow ? 15 : 13))
+    world.camera.lookAt(hp.x + (narrow ? 0 : -4.2), narrow ? 5.6 : 4.2, hp.z)
+    bloomViews.sync([], hp, dt, time)
+    droneViews.sync({ ...state, frame: { ...state.frame, pos: hp } }, dt, time)
+    fx.update(dt)
+    world.render()
+    return
+  }
   if (screen === 'title') {
     // the frame stands in the yard while the camera circles it
     const f = state.frame
@@ -559,6 +660,7 @@ function menuTick(dt: number): void {
   if (m.back) {
     if (modal) closeModal()
     else if (screen === 'pause') handleAction('resume')
+    else if (screen === 'hub') handleAction('title')
   }
   if (m.start && screen === 'pause' && !modal) handleAction('resume')
 }
