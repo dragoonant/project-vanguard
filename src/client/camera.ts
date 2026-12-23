@@ -21,7 +21,7 @@ export class ChaseCamera {
     const a = dx * dx + dz * dz
     if (a < 1e-6) return to
     for (const p of this.obstacles) {
-      const r = p.r + 1.2
+      const r = p.r * 1.45 + 1.2 // the stacked blocks on a tower overhang its collision radius
       const fx = from.x - p.x, fz = from.z - p.z
       const b = 2 * (fx * dx + fz * dz)
       const c = fx * fx + fz * fz - r * r
