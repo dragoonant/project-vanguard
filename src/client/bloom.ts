@@ -1,7 +1,10 @@
 // The Bloom stand-ins (docs/figures.md section 5): wet pearl chitin over dark iron ribs with cyan cores.
 // One mesh group per living enemy id, created on first sight and removed when the enemy leaves the state.
 import * as THREE from 'three'
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import type { Enemy } from '../engine/types.ts'
+import bloomModels from '../data/bloom-models.json' with { type: 'json' }
 import tuning from '../data/tuning.json' with { type: 'json' }
 import { COLORS } from './world.ts'
 
@@ -22,6 +25,104 @@ interface EnemyView {
   extra?: THREE.Object3D // the kind's moving part: Bulwark shield, Mortar tube, Skimmer wings, nest sacs
   extra2?: THREE.Object3D
   mark: THREE.Mesh // [STG-2] the open ring over a staggered or recovering enemy
+  model?: THREE.Object3D // the Hunyuan model (D15), once loaded; the procedural shapes hide
+  modelMats?: THREE.MeshStandardMaterial[] // its per-enemy materials: their glow mask pulses with the tells
+  flashMeshes?: THREE.Mesh[] // the additive overlays, shown only while a hit flashes
+}
+
+// ---- the Hunyuan models of the Bloom (docs/figures.md section 5, D15) ----
+// Static meshes (KB rule 15): the tells move the whole body (crouch, rear, jolt, squash) and a glow mask taken from the
+// texture's saturated, bright pixels (the cyan, acid-green and amber organs) pulses with them. A view made before its model
+// loaded upgrades on the next frame. A failed load keeps the procedural stand-in.
+type ModelKind = keyof typeof bloomModels.models
+const TEMPLATES = new Map<string, THREE.Object3D>()
+let bloomLoading: Promise<void> | null = null
+const glowMask = (map: THREE.Texture): THREE.Texture | null => {
+  const img = map.image as CanvasImageSource & { width: number; height: number }
+  if (!img || !img.width) return null
+  const c = document.createElement('canvas')
+  c.width = img.width
+  c.height = img.height
+  const g = c.getContext('2d', { willReadFrequently: true })
+  if (!g) return null
+  g.drawImage(img, 0, 0)
+  const d = g.getImageData(0, 0, c.width, c.height)
+  const px = d.data
+  for (let i = 0; i < px.length; i += 4) {
+    const r = px[i], gg = px[i + 1], b = px[i + 2]
+    const hi = Math.max(r, gg, b), lo = Math.min(r, gg, b)
+    const k = hi > 110 && hi - lo > 70 ? Math.min(1, (hi - lo - 70) / 60) : 0 // only the saturated, bright organs glow
+    px[i] = r * k; px[i + 1] = gg * k; px[i + 2] = b * k
+  }
+  g.putImageData(d, 0, 0)
+  const t = new THREE.CanvasTexture(c)
+  t.flipY = map.flipY
+  t.colorSpace = THREE.SRGBColorSpace
+  return t
+}
+/** Start loading every Bloom model once (rule 26: preload while the title shows). */
+export function preloadBloom(): Promise<void> {
+  if (!bloomLoading) {
+    const loader = new GLTFLoader()
+    loader.setMeshoptDecoder(MeshoptDecoder)
+    bloomLoading = Promise.all((Object.keys(bloomModels.models) as ModelKind[]).map((k) =>
+      loader.loadAsync(`${import.meta.env.BASE_URL}models/bloom_${k}.glb`).then((gltf) => {
+        const root = gltf.scene
+        root.traverse((o) => {
+          const m = o as THREE.Mesh
+          if (!m.isMesh) return
+          m.castShadow = true
+          const mat = m.material as THREE.MeshStandardMaterial
+          mat.roughness = 0.42
+          mat.metalness = 0.18
+          const mask = mat.map ? glowMask(mat.map) : null
+          if (mask) { mat.emissiveMap = mask; mat.emissive = new THREE.Color(1, 1, 1); mat.emissiveIntensity = 0.9 }
+        })
+        TEMPLATES.set(k, root)
+      }, () => { /* the stand-in stays */ }))).then(() => {})
+  }
+  return bloomLoading
+}
+export const bloomModelsLoaded = () => TEMPLATES.size
+
+/** Put the kind's model in the view and hide the procedural shapes it replaces (the Bulwark's shield and the nest's
+ *  sacs stay: they are gameplay readouts). */
+function attachModel(v: EnemyView): void {
+  const t = TEMPLATES.get(v.kind)
+  if (!t) return
+  const m = t.clone(true)
+  const mats: THREE.MeshStandardMaterial[] = []
+  m.traverse((o) => {
+    const mesh = o as THREE.Mesh
+    if (!mesh.isMesh) return
+    const own = (mesh.material as THREE.MeshStandardMaterial).clone()
+    mesh.material = own
+    mats.push(own)
+  })
+  const keep = new Set<THREE.Object3D>([v.mark])
+  if (v.kind === 'bulwark' && v.extra) keep.add(v.extra)
+  if (v.kind === 'nest' && v.extra) keep.add(v.extra)
+  if (v.kind === 'nest' && v.extra) v.extra.scale.setScalar(0.5) // smaller pods in the model's own vents
+  for (const c of [...v.body.children]) if (!keep.has(c)) c.visible = false
+  for (const l of v.legs) l.visible = false
+  m.position.y = -v.body.position.y // the model stands on the ground; the body's origin stays where the squash pivots
+  v.body.add(m)
+  v.model = m
+  v.modelMats = mats
+  // hit flash: one additive overlay per model mesh, shown only while lit
+  const flash = v.flashMat ?? new THREE.MeshBasicMaterial({ color: 0xfff4e0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })
+  v.flashMat = flash
+  v.flashMeshes = []
+  m.traverse((o) => {
+    const mesh = o as THREE.Mesh
+    if (!mesh.isMesh || mesh.userData.flash) return
+    const over = new THREE.Mesh(mesh.geometry, flash)
+    over.userData.flash = true
+    over.scale.setScalar(1.015)
+    over.visible = false
+    mesh.add(over)
+    v.flashMeshes!.push(over)
+  })
 }
 
 const glowMat = (hex: number, k = 1.6) => new THREE.MeshStandardMaterial({ color: 0x061a18, emissive: new THREE.Color(hex), emissiveIntensity: k, roughness: 0.3 })
@@ -462,6 +563,7 @@ export class BloomViews {
         this.views.set(e.id, v)
         this.parent.add(v.group)
       }
+      if (!v.model && TEMPLATES.has(v.kind)) attachModel(v)
       v.group.position.set(e.pos.x, e.pos.y, e.pos.z)
       const toFrame = Math.atan2(framePos.x - e.pos.x, framePos.z - e.pos.z)
       v.group.rotation.y = e.kind === 'spore' || e.kind === 'lancer' ? toFrame : e.kind === 'nest' ? 0 : e.facing
@@ -525,6 +627,16 @@ export class BloomViews {
       v.body.position.z = -v.flash * 0.45
       if (v.flashMat) v.flashMat.opacity = v.flash * v.flash * 0.85
       v.coreMat.emissiveIntensity = glow + v.flash * 4
+      if (v.model) {
+        for (const m of v.modelMats!) m.emissiveIntensity = 0.5 + glow * 0.32 + v.flash * 1.5
+        for (const o of v.flashMeshes!) o.visible = v.flash > 0.02
+        // the static model keeps a gait: a bob in step and a slight roll; the flier banks and rises with its wingbeat
+        const bob = e.kind === 'skimmer' ? Math.sin(v.phase) * 0.35 : e.kind === 'hive' || e.kind === 'nest' ? 0 : Math.abs(Math.sin(v.phase)) * Math.min(1, speed / 5) * 0.12
+        v.model.position.y = -v.body.position.y + bob
+        v.model.rotation.z = e.kind === 'skimmer' ? Math.sin(v.phase * 0.5) * 0.18 : Math.sin(v.phase) * Math.min(1, speed / 6) * 0.04
+        if (e.kind === 'mortar' && e.mode === 'windup') v.model.rotation.x = -Math.min(1, e.t / (def.windupSec ?? 0.8)) * 0.12
+        else v.model.rotation.x = 0
+      }
       chitin.emissive.setRGB(0, 0, 0)
     }
     for (const [id, v] of this.views) {

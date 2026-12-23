@@ -463,3 +463,33 @@ test('M5 (HNG-1..6): the hangar buys and fits a part within the power cap, the p
   await page.screenshot({ path: 'test-results/m5-hangar.png' })
   expect(errors).toEqual([])
 })
+
+test('D15 models: every Bloom kind loads its Hunyuan model, and the SKIRMISHER kit puts its own rigged model on the frame', async ({ page }) => {
+  const errors = errorsOf(page)
+  await page.goto('./?seed=2')
+  await page.waitForFunction(() => !!window.__pv)
+  await expect.poll(() => page.evaluate(() => window.__pv.bloomModels()), { timeout: 30000 }).toBe(9)
+  await expect.poll(() => page.evaluate(() => window.__pv.model().kit), { timeout: 20000 }).toBe('vanguard')
+  await page.evaluate(() => {
+    localStorage.removeItem('pv-save')
+    localStorage.setItem('pv-campaign', JSON.stringify({ v: 2, done: ['m1-yard'], salvage: 0, loadout: { drones: [] }, best: {}, savedAt: 0, kit: 'skirmisher', kits: ['vanguard', 'skirmisher'], fits: {}, owned: [], skills: [], xp: 0, difficulty: 'pilot' }))
+  })
+  await page.reload()
+  await page.waitForFunction(() => !!window.__pv)
+  await page.getByRole('button', { name: /CARRIER/ }).click()
+  await expect.poll(() => page.evaluate(() => window.__pv.model().kit), { timeout: 20000 }).toBe('skirmisher')
+  const m = await page.evaluate(() => window.__pv.model())
+  for (const c of ['idle', 'walk', 'skate', 'qb_l', 'slash_dd', 'shoot']) expect(m.clips).toContain(c)
+  await page.getByRole('button', { name: 'LAUNCH' }).click()
+  await expect.poll(() => page.evaluate(() => window.__pv.screen())).toBe('play')
+  const seen = await page.evaluate(() => {
+    const pv = window.__pv
+    pv.autopilot(true)
+    const s = new Set<string>()
+    for (let i = 0; i < 120 && pv.state().status === 'playing'; i++) { pv.advance(0.1); s.add(pv.model().clip) }
+    return [...s]
+  })
+  expect(seen.length).toBeGreaterThan(2)
+  await page.screenshot({ path: 'test-results/d15-skirmisher.png' })
+  expect(errors).toEqual([])
+})

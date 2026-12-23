@@ -8,7 +8,8 @@ import tuning from './data/tuning.json' with { type: 'json' }
 import missions from './data/missions.json' with { type: 'json' }
 import { createWorld, buildArena } from './client/world.ts'
 import { VanguardModel, preloadFrame, type ClipName } from './client/vanguard.ts'
-import { BloomViews } from './client/bloom.ts'
+import type { Enemy } from './engine/types.ts'
+import { BloomViews, preloadBloom, bloomModelsLoaded } from './client/bloom.ts'
 import { Threats } from './client/threats.ts'
 import { DroneViews } from './client/drones.ts'
 import { Fx } from './client/fx.ts'
@@ -50,6 +51,7 @@ let hubMsg = ''
 let lastResult: SortieResult | null = null
 let campaignApplied = false
 preloadFrame().catch(() => {}) // rule 26: the frame model loads while the title shows; a failure shows the stand-in
+preloadBloom().catch(() => {}) // [D15] the Bloom models too; any that fail keep their procedural stand-ins
 const frameModel = new VanguardModel()
 world.scene.add(frameModel.root)
 const enemyRoot = new THREE.Group()
@@ -411,6 +413,7 @@ function refreshHub(): void {
   ;(hub.querySelector('[data-diff]') as HTMLElement).append(`DIFFICULTY · ${dif.name}`, Object.assign(document.createElement('span'), { className: 'sub', textContent: dif.desc }))
   refreshHangar(hub)
   frameModel.setKit(campaign.kit)
+  ;(hub.querySelector('[data-rack]') as HTMLElement).textContent = `${kitById(campaign.kit).name} ON THE RACK`
   hub.querySelectorAll<HTMLElement>('[data-panel]').forEach((p) => { p.hidden = p.dataset.panel !== hubTab })
   hub.querySelectorAll<HTMLElement>('.hub-tabs .tab').forEach((t) => t.classList.toggle('on', t.dataset.action === `tab-${hubTab}`))
   ;(hub.querySelector('[data-hub-note]') as HTMLElement).textContent = hubMsg || campaignNote
@@ -640,8 +643,19 @@ function draw(dt: number): void {
     const f = state.frame
     galleryTurn += dt * 0.35
     frameModel.update({ ...f, yaw: galleryTurn, legYaw: galleryTurn, vel: { x: 0, y: 0, z: 0 }, firing: false, melee: null, dash: null, boosting: false, gait: 'stand', takeoff: 0, pivot: false }, dt, time)
-    world.camera.position.set(f.pos.x + 9, 4.4, f.pos.z + 9)
-    world.camera.lookAt(f.pos.x, 3.2, f.pos.z)
+    if (params.get('gallery') === 'bloom') { // [D15] the Bloom models in a row, each turning, for the close-up check
+      const kinds = ['spore', 'lancer', 'stalker', 'mortar', 'bulwark', 'weaver', 'skimmer', 'nest', 'hive'] as const
+      const row = kinds.map((k, i) => ({ id: 9000 + i, kind: k, pos: { x: f.pos.x - 30 + i * 8.5 + (k === 'hive' ? 4 : 0), y: k === 'skimmer' ? 2.5 : 0, z: f.pos.z - (k === 'hive' ? 18 : 0) }, vel: { x: 0, y: 0, z: 0 }, facing: galleryTurn + i, mode: 'hold', t: 0, hp: 1, hpMax: 1, shield: 0, attackIn: 9, phase: 1 })) as unknown as Enemy[]
+      bloomViews.sync(row, { x: f.pos.x, z: f.pos.z + 60 }, dt, time)
+      frameModel.root.visible = false
+      const gp = document.querySelector('.gallery-panel') as HTMLElement | null
+      if (gp) gp.style.display = 'none'
+      world.camera.position.set(f.pos.x + 4, 17, f.pos.z + 44)
+      world.camera.lookAt(f.pos.x + 4, 2.5, f.pos.z - 6)
+    } else {
+      world.camera.position.set(f.pos.x + 9, 4.4, f.pos.z + 9)
+      world.camera.lookAt(f.pos.x, 3.2, f.pos.z)
+    }
     fx.update(dt)
     world.render()
     return
@@ -788,11 +802,13 @@ declare global {
       save(): void
       fill(o: { od?: number; arc?: number }): void
       look(yaw: number, pitch: number): { x: number; y: number; z: number } | null
-      model(): { status: string; clip: string; clips: string[]; bones: string[] }
+      model(): { status: string; clip: string; clips: string[]; bones: string[]; kit: string | null }
+      bloomModels(): number
     }
   }
 }
 window.__pv = {
+  bloomModels: () => bloomModelsLoaded(),
   advance(sec: number) {
     const n = Math.round(sec / DT)
     for (let i = 0; i < n && screen === 'play'; i++) {
@@ -827,7 +843,7 @@ window.__pv = {
     return cam.origin()
   },
   /** Test hook: the frame model's load state, the clip it plays now, and its clips and bones. */
-  model: () => ({ ...frameModel.describe(), clip: frameModel.clip }),
+  model: () => ({ ...frameModel.describe(), clip: frameModel.clip, kit: frameModel.kitShown }),
   /** Test hook: set the Overdrive gauge or the Arc meter (plain JSON state, so this is a direct write). */
   fill(o: { od?: number; arc?: number }) {
     if (o.od !== undefined) state.frame.od = o.od

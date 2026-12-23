@@ -2,7 +2,7 @@
 
 Rewrite this file at the end of every milestone; do not append. `ls` every path before claiming it exists.
 
-**As of:** 2026-12-22 | **Milestone:** M5 done (the hangar: parts, power cap, pilot skills, the SKIRMISHER kit, Story / Pilot / Ace); M6 (sound and story) next, not started | **Last commit:** see `git log -1`
+**As of:** 2026-12-23 | **Milestone:** M5 done, plus the D15 GPU models (nine Bloom models and the rigged SKIRMISHER); M6 (sound and story) next, not started | **Last commit:** see `git log -1`
 
 ## What works now
 | Area | State | Evidence |
@@ -23,11 +23,11 @@ Rewrite this file at the end of every milestone; do not append. `ls` every path 
 | Touch (D9, TCH-1..6) | Yes, with BEAM, MSL, STORM, RUSH and OVR/BREAK buttons; the arms panel and callouts placed clear of the armour stack, the reactor and every button in portrait and landscape | e2e `tests/e2e/touch.spec.ts` (8 tests, incl. `M2 HUD at phone size`: no HUD block overlaps another or a button, with the Overdrive callout up) |
 | Rules 21, 24, 26 | Yes | e2e `rule 21`, `rule 24`, `M2 gallery` |
 | AI | CPU autopilot uses Overdrive, the heavies and both drones | sim; e2e `M2: a mission on autopilot ...` |
-| Art | 1 GLB (the frame); the Bloom (8 kinds, each with its own tells and an open ring when staggered) and the arena procedural; GPU models for the new kinds and the boss are queued (D15; the boss concept is in `art/concepts/boss-brood-mound.jpg`) | `public/models/vanguard.glb` |
+| Art (D15, 2026-12-23) | 11 GLBs, all from Gemini concepts through the local Hunyuan studio: the VANGUARD and the **SKIRMISHER** (rigged, 17 bones, 31 clips each, 2.3 MB each; the SKIRMISHER is its own A2 model with its own effect points), and **nine static Bloom models** (Spore, Lancer, Stalker, Mortar, Bulwark, Weaver, Skimmer, nest, the Brood Mound; 1.9 MB together). The Bloom models glow where their texture is bright cyan (a mask made at load), pulse with their tells, flash when hit, bob and roll as they move; the Bulwark's shield, the nest's pods and the boss's plates and sacs stay as their game pieces on top. A model that fails to load keeps the procedural stand-in | `?gallery=bloom` (all nine in a row); `?gallery`; e2e `D15 models`; concepts in `art/concepts/` |
 | Audio | None yet (M6); pad rumble only | |
 
 ## Gates (run before every commit)
-`npm run typecheck` | `npm test` (176) | `npm run validate:data` | `npm run sim` (50 games, fight), `npm run sim -- --kite`, `npm run sim -- --mission m2-hive` | `npm run e2e` (28 tests) | after a new GLB: `npm run models:optimize`
+`npm run typecheck` | `npm test` (176) | `npm run validate:data` | `npm run sim` (50 games, fight), `npm run sim -- --kite`, `npm run sim -- --mission m2-hive` | `npm run e2e` (29 tests) | after a new GLB: `npm run models:optimize`
 
 ## Open
 | Item | Owner of the decision | Default in use |
@@ -37,6 +37,7 @@ Rewrite this file at the end of every milestone; do not append. `ls` every path 
 | Title | owner (D7) | Keep the codename; the rigged frame is now on screen to decide with. |
 
 ## Known gaps (left alone on purpose)
+- The Bloom models are static meshes (KB rule 15): their gait is a bob and a roll, not legs that step. Rigging them is a later choice.
 - Hunyuan turned the upright beam cannons into fixed forward-pointing cannons, so they no longer swing between carry and level; the charge glow sits at their muzzles.
 - Feel is judged in the browser and by eye; no automated check says the movement "feels" heavy. The owner's play decides the tuning (rule 30).
 - The camera pulls in for pillars, not for the boundary containers.

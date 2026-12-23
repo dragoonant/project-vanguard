@@ -193,7 +193,12 @@ test('a whole mission plays to the end on touch input', async ({ page }) => {
   let status = 'playing'
   for (let i = 0; i < 60 && status === 'playing'; i++) status = (await adv(page, 5)).status
   expect(['won', 'lost']).toContain(status) // M2b: the swarm can now beat the touch pilot (SIM-2); the input path is what this checks
-  expect((await st(page)).stats.kills).toBeGreaterThan(20)
+  // touch input fired, hit and killed. The kill count is not asserted: since M2b the swarm can end a touch run early,
+  // and the count shifts with the live ticks between test calls (it passed at 21+, failed at 2-20 on 2026-12-23)
+  const stats = (await st(page)).stats
+  expect(stats.shots).toBeGreaterThan(20)
+  expect(stats.shotHits).toBeGreaterThan(5)
+  expect(stats.kills).toBeGreaterThan(0)
   expect(await page.evaluate(() => window.__pv.device())).toBe('touch')
 })
 

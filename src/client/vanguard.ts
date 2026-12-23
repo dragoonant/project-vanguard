@@ -6,30 +6,45 @@
 import * as THREE from 'three'
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
+import { clone as skeletonClone } from 'three/examples/jsm/utils/SkeletonUtils.js'
+import { SKIRMISHER_FX } from './skirmisher-fx.ts'
 import type { Frame } from '../engine/types.ts'
 import tuning from '../data/tuning.json' with { type: 'json' }
 import { COLORS } from './world.ts'
 
 const mat = (color: number, rough = 0.62, metal = 0.45) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal })
 
+export type KitId = 'vanguard' | 'skirmisher'
 export const FRAME_GLB = `${import.meta.env.BASE_URL}models/vanguard.glb`
-const RIG_HEIGHT = 6.2 // metres from the soles to the helmet top; the GLB has the helmet top at 1.0 (rig_machine HEAD_TOP)
-const RIG_K = 1 / 0.945 // body-frame units (whole mesh 1.0 tall) to GLB units (helmet top 1.0): rigs.json head_top z
 const FPS = 30 // the clips are keyed at 30 frames a second
 
-let loading: Promise<GLTF> | null = null
-/** Start loading the frame model once; every caller shares the same promise (rule 26: preload before the sortie). */
-export function preloadFrame(): Promise<GLTF> {
-  if (!loading) {
-    const loader = new GLTFLoader()
-    loader.setMeshoptDecoder(MeshoptDecoder) // without it a meshopt GLB fails and the stand-in shows (KB gotcha)
-    loading = loader.loadAsync(FRAME_GLB)
-  }
-  return loading
+type P3 = [number, number, number]
+/** Each kit's rigged model and where its effect pieces sit, in its rig's body frame (Blender axes: machine left +x,
+ *  back +y, up +z; the whole mesh 1.0 tall; tools/rig/rigs.json). headTop is the rig's `head_top` z. [HNG-4, D15] */
+export interface FrameFxShape { url: string; height: number; headTop: number; muzzle: P3; blade: P3; back: [P3, P3]; tips: [P3, P3]; cells: [P3, P3]; vents: [P3, P3]; qbBack: [P3, P3]; qbFront: [P3, P3]; qbL: P3; qbR: P3; heelL: P3; heelR: P3 }
+export const FRAME_FX: Record<KitId, FrameFxShape> = {
+  vanguard: {
+    url: FRAME_GLB, height: 6.2, headTop: 0.945,
+    muzzle: [-0.23, -0.02, 0.99], blade: [0.3, -0.04, 0.44], back: [[-0.05, 0.16, 0.6], [0.165, 0.16, 0.6]],
+    tips: [[-0.045, -0.38, 0.97], [0.175, -0.38, 0.97]], cells: [[-0.13, -0.17, 0.81], [0.245, -0.17, 0.81]], vents: [[-0.016, -0.15, 0.735], [0.133, -0.15, 0.735]],
+    qbBack: [[-0.03, 0.2, 0.66], [0.15, 0.2, 0.66]], qbFront: [[0.0, -0.1, 0.5], [0.12, -0.1, 0.5]], qbL: [0.33, 0.0, 0.72], qbR: [-0.21, 0.0, 0.72],
+    heelL: [0.211, 0.07, 0.07], heelR: [-0.089, 0.07, 0.07],
+  },
+  skirmisher: SKIRMISHER_FX,
 }
 
-/** A point in the rig's body frame (Blender axes: machine left +x, back +y, up +z) in the model's local metres. */
-const bodyPoint = (x: number, y: number, z: number) => new THREE.Vector3(x, z, -y).multiplyScalar(RIG_K * RIG_HEIGHT)
+const loading = new Map<KitId, Promise<GLTF>>()
+/** Start loading a kit's frame model once; every caller shares the same promise (rule 26: preload before the sortie). */
+export function preloadFrame(kit: KitId = 'vanguard'): Promise<GLTF> {
+  let p = loading.get(kit)
+  if (!p) {
+    const loader = new GLTFLoader()
+    loader.setMeshoptDecoder(MeshoptDecoder) // without it a meshopt GLB fails and the stand-in shows (KB gotcha)
+    p = loader.loadAsync(FRAME_FX[kit].url)
+    loading.set(kit, p)
+  }
+  return p
+}
 const glowMat = (color: number) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })
 
 /** Clips the frame plays, and whether the view drives their time by hand (true) or lets the mixer run them (false). */
@@ -339,25 +354,44 @@ export class VanguardModel {
 
     this.body.visible = false // nothing while the model loads (rule 26)
     this.root.add(this.rig)
-    preloadFrame().then((g) => this.attachRig(g), () => {
+    preloadFrame('vanguard').then((g) => { if (this.kit === 'vanguard') this.attachRig(g, 'vanguard') }, () => {
+      if (this.kit !== 'vanguard') return
       this.status = 'standin'
       this.body.visible = true
     })
   }
 
-  private kit: 'vanguard' | 'skirmisher' = 'vanguard'
-  /** [HNG-4] The SKIRMISHER kit on the same rig: a slimmer frame in a cold gunmetal finish (its own model is queued, D15). */
-  setKit(kit: 'vanguard' | 'skirmisher'): void {
+  private kit: KitId = 'vanguard'
+  private shown: KitId | null = null // the kit whose model is on the rig
+  private model: THREE.Object3D | null = null
+  /** [HNG-4] Show the kit's own rigged model (the SKIRMISHER is its own Hunyuan model from the A2 concept, D15). The same
+   *  17-bone skeleton and clip names, so every clip and effect works on either; the points come from FRAME_FX. */
+  setKit(kit: KitId): void {
     this.kit = kit
-    const sk = kit === 'skirmisher'
-    this.rig.scale.set(sk ? 0.9 : 1, sk ? 0.97 : 1, sk ? 0.9 : 1)
-    for (const m of this.rigMats) m.color.setRGB(...((sk ? [0.5, 0.58, 0.68] : [0.72, 0.72, 0.72]) as [number, number, number]))
+    if (this.shown === kit) return
+    preloadFrame(kit).then((g) => { if (this.kit === kit && this.shown !== kit) this.attachRig(g, kit) }, () => { /* keeps the model it has */ })
   }
+  get kitShown(): KitId | null { return this.shown }
 
-  /** Swap the stand-in for the rigged model and move the effect pieces onto its bones. */
-  private attachRig(gltf: GLTF): void {
-    const model = gltf.scene
-    model.scale.setScalar(RIG_HEIGHT)
+  /** Swap the stand-in (or the other kit's model) for this kit's rigged model and move the effect pieces onto its bones. */
+  private attachRig(gltf: GLTF, kit: KitId): void {
+    const fx: FrameFxShape = FRAME_FX[kit]
+    const bodyPoint = (p: P3) => new THREE.Vector3(p[0], p[2], -p[1]).multiplyScalar(fx.height / fx.headTop)
+    if (this.model) { // take the other kit's model off: its effect holders ride its bones and go with it
+      this.rig.remove(this.model)
+      this.mixer?.stopAllAction()
+      this.actions.clear()
+      this.weights.clear()
+      this.rigMats.length = 0
+      this.jets.length = 0
+      this.bones.clear()
+      this.aimQ.clear()
+    }
+    // a clone, so the cached scene can be put back on the rig later
+    const model = skeletonClone(gltf.scene)
+    this.model = model
+    this.shown = kit
+    model.scale.setScalar(fx.height)
     model.traverse((o) => {
       const m = o as THREE.Mesh
       if (!m.isMesh) return
@@ -375,7 +409,6 @@ export class VanguardModel {
       this.rigMats.push(own)
     })
     this.rig.add(model)
-    this.setKit(this.kit)
     this.mixer = new THREE.AnimationMixer(model)
     for (const a of gltf.animations) {
       if (!(a.name in CLIPS)) continue
@@ -391,10 +424,10 @@ export class VanguardModel {
 
     // effect pieces, placed at their body-frame points in the bind pose and carried by a bone from then on
     this.root.updateMatrixWorld(true)
-    const holder = (bone: string, x: number, y: number, z: number): THREE.Group => {
+    const holder = (bone: string, p: P3): THREE.Group => {
       const b = model.getObjectByName(bone) ?? model
       const h = new THREE.Group()
-      const wp = this.root.localToWorld(bodyPoint(x, y, z))
+      const wp = this.root.localToWorld(bodyPoint(p))
       b.add(h)
       h.position.copy(b.worldToLocal(wp))
       const want = this.root.getWorldQuaternion(new THREE.Quaternion())
@@ -404,44 +437,35 @@ export class VanguardModel {
       return h
     }
     // the rail rifle's muzzle, at the top of the upright rifle
-    const muzzle = holder('weapon_R', -0.23, -0.02, 0.99)
+    const muzzle = holder('weapon_R', fx.muzzle)
     this.muzzle.position.set(0, 0, 0)
     muzzle.add(this.muzzle)
     // the drawn blade comes out of the left forearm binder and points down the arm
-    const blade = holder('hand_L', 0.3, -0.04, 0.44)
+    const blade = holder('hand_L', fx.blade)
     this.sword.position.set(0, 0, 0)
     this.sword.rotation.set(Math.PI, 0, 0)
     blade.add(this.sword)
     // thrusters under the back pack
-    const back = [holder('chest', -0.05, 0.16, 0.6), holder('chest', 0.165, 0.16, 0.6)]
+    const back = fx.back.map((p) => holder('chest', p))
     this.flames.forEach((fl, i) => { fl.position.set(0, -1.1, 0); back[i].add(fl) })
     // beam cannon muzzles (the cannons point forward over the shoulders), the missile grids and the chest vents
-    for (const x of [-0.045, 0.175]) {
-      const tip = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), this.tipGlow)
-      holder('chest', x, -0.38, 0.97).add(tip)
-    }
-    for (const x of [-0.13, 0.245]) {
-      const cells = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.75), this.cellGlow)
-      holder('chest', x, -0.17, 0.81).add(cells)
-    }
-    for (const x of [-0.016, 0.133]) {
-      const v = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.22), this.ventGlow)
-      holder('chest', x, -0.15, 0.735).add(v)
-    }
+    for (const p of fx.tips) holder('chest', p).add(new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), this.tipGlow))
+    for (const p of fx.cells) holder('chest', p).add(new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.75), this.cellGlow))
+    for (const p of fx.vents) holder('chest', p).add(new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.22), this.ventGlow))
     // quick-boost jets (model axes: +x machine left, +y up, +z forward): back, front, both sides; leg boosters at the heels
-    const addJet = (bone: string, x: number, y: number, z: number, dir: [number, number, number], r: number, len: number, kind: 'qb' | 'foot') => {
+    const addJet = (bone: string, p: P3, dir: [number, number, number], r: number, len: number, kind: 'qb' | 'foot') => {
       const m = jet(r, len)
       const d = new THREE.Vector3(...dir).normalize()
       m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d)
-      holder(bone, x, y, z).add(m)
+      holder(bone, p).add(m)
       this.jets.push({ mesh: m, dir: d, kind })
     }
-    for (const x of [-0.03, 0.15]) addJet('chest', x, 0.2, 0.66, [0, 0, -1], 0.34, 3.4, 'qb')
-    for (const x of [0.0, 0.12]) addJet('pelvis', x, -0.1, 0.5, [0, -0.2, 1], 0.26, 2.4, 'qb')
-    addJet('chest', 0.33, 0.0, 0.72, [1, -0.1, 0], 0.3, 2.8, 'qb')
-    addJet('chest', -0.21, 0.0, 0.72, [-1, -0.1, 0], 0.3, 2.8, 'qb')
-    addJet('foot_L', 0.211, 0.07, 0.07, [0, -0.35, -1], 0.16, 1.4, 'foot')
-    addJet('foot_R', -0.089, 0.07, 0.07, [0, -0.35, -1], 0.16, 1.4, 'foot')
+    for (const p of fx.qbBack) addJet('chest', p, [0, 0, -1], 0.34, 3.4, 'qb')
+    for (const p of fx.qbFront) addJet('pelvis', p, [0, -0.2, 1], 0.26, 2.4, 'qb')
+    addJet('chest', fx.qbL, [1, -0.1, 0], 0.3, 2.8, 'qb')
+    addJet('chest', fx.qbR, [-1, -0.1, 0], 0.3, 2.8, 'qb')
+    addJet('foot_L', fx.heelL, [0, -0.35, -1], 0.16, 1.4, 'foot')
+    addJet('foot_R', fx.heelR, [0, -0.35, -1], 0.16, 1.4, 'foot')
     model.traverse((o) => { if ((o as THREE.Bone).isBone) this.bones.set(o.name, o) })
     // the aim pose: the shoot clip's aim key (7), read once, then laid over every gait while firing
     const shoot = this.actions.get('shoot')
@@ -452,6 +476,7 @@ export class VanguardModel {
       for (const n of AIM_BONES) { const b = this.bones.get(n); if (b) this.aimQ.set(n, b.quaternion.clone()) }
       for (const [n, a] of this.actions) a.setEffectiveWeight(n === 'idle' ? 1 : 0)
     }
+    this.body.visible = false
     this.status = 'rigged'
   }
 

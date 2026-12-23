@@ -1,0 +1,59 @@
+{
+  "about": "Hunyuan models of the Bloom (D15): yaw turns the generated mesh so its head faces the engine's facing 0; size is metres along fit. Prepared by tools/models/bloom_prep.py. faces is the triangle budget after decimation (many Spores share the screen).",
+  "models": {
+    "spore": {
+      "yaw": 0,
+      "size": 2.4,
+      "fit": "length",
+      "faces": 6000
+    },
+    "lancer": {
+      "yaw": 0,
+      "size": 4.6,
+      "fit": "height",
+      "faces": 9000
+    },
+    "stalker": {
+      "yaw": 90,
+      "size": 5.2,
+      "fit": "length",
+      "faces": 9000
+    },
+    "mortar": {
+      "yaw": 0,
+      "size": 4.4,
+      "fit": "length",
+      "faces": 10000
+    },
+    "bulwark": {
+      "yaw": 0,
+      "size": 5.4,
+      "fit": "length",
+      "faces": 10000
+    },
+    "weaver": {
+      "yaw": 0,
+      "size": 3.6,
+      "fit": "length",
+      "faces": 9000
+    },
+    "skimmer": {
+      "yaw": 0,
+      "size": 6.0,
+      "fit": "length",
+      "faces": 8000
+    },
+    "nest": {
+      "yaw": 0,
+      "size": 6.6,
+      "fit": "length",
+      "faces": 12000
+    },
+    "hive": {
+      "yaw": 0,
+      "size": 15,
+      "fit": "length",
+      "faces": 36000
+    }
+  }
+}
