@@ -17,7 +17,9 @@ import { HudView } from './client/hud.ts'
 import { PilotControls, MenuControls, endFrame, rumble, lastDevice, touch } from './client/input.ts'
 import { TouchControls } from './client/touch.ts'
 import { readSave, writeSave, clearSave, ago, storageError } from './client/save.ts'
-import { CAMPAIGN_ORDER, applySortie, clearCampaign, freshCampaign, isOpen, readCampaign, writeCampaign } from './client/campaign.ts'
+import { CAMPAIGN_ORDER, applySortie, clearCampaign, fitPart, frameLoadout, freshCampaign, isOpen, kitOpen, owns, partCost, pointsLeft, readCampaign, skillCost, toggleSkill, writeCampaign } from './client/campaign.ts'
+import { DIFFICULTIES, KITS, PARTS, SKILLS, SLOTS, difficultyById, kitById, loadoutStats, loadoutTuning, mergeTuning, partById } from './engine/loadout.ts'
+import type { Slot } from './engine/loadout.ts'
 import type { Campaign, SortieResult } from './client/campaign.ts'
 import { HANGAR_POS, buildHangar } from './client/hangar.ts'
 
@@ -42,7 +44,9 @@ const hangar = buildHangar(world.scene)
 let campaignNote = ''
 let campaign: Campaign = (() => { const r = readCampaign(); if (r.ok) return r.c; campaignNote = `${r.reason} It was set aside; a new campaign starts here.`; return freshCampaign() })()
 let hubSel: string = CAMPAIGN_ORDER[0]
-let hubTab: 'sorties' | 'refit' = 'sorties'
+let hubTab: 'sorties' | 'refit' | 'pilot' = 'sorties'
+let hubSlot: Slot = 'arms'
+let hubMsg = ''
 let lastResult: SortieResult | null = null
 let campaignApplied = false
 preloadFrame().catch(() => {}) // rule 26: the frame model loads while the title shows; a failure shows the stand-in
@@ -219,9 +223,11 @@ function newGame(seed = Number(params.get('seed') ?? Math.floor(Math.random() * 
   // ?calm (tests of the HUD and controls only): the swarm never comes, so an idle frame is not attacked mid-check
   // ?sturdy (tests that need the swarm present): the frame cannot be staggered or destroyed
   const testTuning = { ...(params.has('calm') ? { mission: { firstSurgeDelay: 1e9 } } : {}), ...(params.has('sturdy') ? { frame: { hpMax: 1e6 }, stagger: { framePoiseMax: 1e9 } } : {}) }
-  state = createGame({ missionId: MISSION.id, seed, loadout: { drones: [...campaign.loadout.drones] }, ...(Object.keys(testTuning).length ? { tuning: testTuning } : {}) }) // [CMP-5]
+  const tun = mergeTuning(loadoutTuning(frameLoadout(campaign)), testTuning as never) // [HNG-1] the hangar's loadout, then any test flags
+  state = createGame({ missionId: MISSION.id, seed, loadout: { drones: [...campaign.loadout.drones] }, ...(Object.keys(tun).length ? { tuning: tun } : {}) }) // [CMP-5]
   campaignApplied = false
   lastResult = null
+  frameModel.setKit(campaign.kit)
   resetViews()
   const saved = writeSave(state) // before the first frame is drawn (rule 22)
   lastSaveTick = state.tick
@@ -265,7 +271,7 @@ function finish(): void {
   const paidEl = screens.end.querySelector('[data-paid]') as HTMLElement
   const r = lastResult
   const openedName = r?.opened ? missionById(r.opened).name : ''
-  paidEl.textContent = r ? `Salvage +${r.paid}${r.firstClear ? ' · first clear' : ''}${r.best ? ' · best time' : ''}${openedName ? ` · opened ${openedName}` : ''}` : ''
+  paidEl.textContent = r ? `Salvage +${r.paid} · pilot xp +${r.xp}${r.firstClear ? ' · first clear' : ''}${r.best ? ' · best time' : ''}${openedName ? ` · opened ${openedName}` : ''}${r.kitOpened ? ' · the SKIRMISHER kit is on the rack' : ''}` : ''
   const h = query.hud(state)
   const won = state.status === 'won'
   ;(screens.end.querySelector('[data-result]') as HTMLElement).textContent = won ? 'SYNC HELD' : 'SYNC LOST'
@@ -309,6 +315,65 @@ function report(): string {
   ].join('\n')
 }
 
+const btn = (action: string, label: string, sub = '', cls = ''): HTMLButtonElement => {
+  const b = document.createElement('button')
+  b.dataset.action = action
+  if (cls) b.className = cls
+  b.append(label)
+  if (sub) b.append(Object.assign(document.createElement('span'), { className: 'sub', textContent: sub }))
+  return b
+}
+
+/** [HNG-6] The hangar and pilot panels: kit, slots, parts to fit or buy, power, stats; the skill tree. */
+function refreshHangar(hub: HTMLElement): void {
+  const l = frameLoadout(campaign)
+  const st = loadoutStats(l)
+  const stock = loadoutStats({ ...l, fit: { ...kitById('vanguard').stock }, kit: 'vanguard', skills: [], difficulty: 'pilot' })
+  const kits = hub.querySelector('[data-kits]') as HTMLElement
+  kits.textContent = ''
+  for (const k of KITS) kits.append(btn(`kit:${k.id}`, k.name, kitOpen(campaign, k.id) ? `Power ${k.power} · ${k.desc}` : 'Comes aboard with your first cleared sortie', [k.id === campaign.kit ? 'on' : '', kitOpen(campaign, k.id) ? '' : 'locked'].join(' ').trim()))
+  ;(hub.querySelector('[data-power-fill]') as HTMLElement).style.width = `${Math.min(100, (st.power / st.powerMax) * 100)}%`
+  ;(hub.querySelector('[data-power-text]') as HTMLElement).textContent = `POWER ${st.power} / ${st.powerMax}`
+  const grid = hub.querySelector('[data-stat-grid]') as HTMLElement
+  grid.textContent = ''
+  const rows: [string, number, number][] = [['ARMOUR', st.armour, stock.armour], ['SPEED', st.speed, stock.speed], ['BOOSTS', st.boosts, stock.boosts], ['RIFLE DPS', st.rifleDps, stock.rifleDps], ['BEAM', st.beam, stock.beam], ['MISSILES', st.missiles, stock.missiles], ['HEAT', st.heat, stock.heat]]
+  for (const [k, v, ref] of rows) {
+    const d = document.createElement('div')
+    const b = document.createElement('b')
+    b.textContent = String(v)
+    b.className = v > ref ? 'up' : v < ref ? 'down' : ''
+    d.append(b, k)
+    grid.append(d)
+  }
+  const slots = hub.querySelector('[data-slots]') as HTMLElement
+  slots.textContent = ''
+  for (const sl of SLOTS) slots.append(btn(`slot:${sl}`, sl.toUpperCase(), partById(l.fit[sl])?.name ?? '-', sl === hubSlot ? 'on' : ''))
+  const parts = hub.querySelector('[data-parts]') as HTMLElement
+  parts.textContent = ''
+  for (const p of PARTS.filter((x) => x.slot === hubSlot)) {
+    const fitted = l.fit[hubSlot] === p.id
+    const price = owns(campaign, p.id) ? (fitted ? 'FITTED' : 'OWNED') : `${partCost(p.id)} SALVAGE`
+    const b = btn(`part:${p.id}`, `${p.name}  ·  ${p.power} P  ·  ${price}`, p.desc, fitted ? 'on' : '')
+    const r = document.createElement('span')
+    r.className = `r-${p.rarity}`
+    r.textContent = `${p.rarity.toUpperCase()} · `
+    b.insertBefore(r, b.firstChild)
+    parts.append(b)
+  }
+  // pilot
+  ;(hub.querySelector('[data-points]') as HTMLElement).textContent = `Pilot xp ${campaign.xp} · skill points left ${pointsLeft(campaign)} (one per ${250} xp; a third-tier skill costs 2). Each branch opens from the top.`
+  const sk = hub.querySelector('[data-skills]') as HTMLElement
+  sk.textContent = ''
+  const branches = [...new Set(SKILLS.map((k) => k.branch))]
+  for (const b of branches) sk.append(Object.assign(document.createElement('div'), { className: 'branch', textContent: b }))
+  for (let tier = 1; tier <= 3; tier++) for (const b of branches) {
+    const k = SKILLS.find((x) => x.branch === b && x.tier === tier)!
+    const has = campaign.skills.includes(k.id)
+    const prev = tier === 1 || campaign.skills.includes(SKILLS.find((x) => x.branch === b && x.tier === tier - 1)!.id)
+    sk.append(btn(`skill:${k.id}`, `${k.name}${has ? ' ✓' : ` · ${skillCost(k.id)} P`}`, k.desc, [has ? 'on' : '', prev ? '' : 'locked'].join(' ').trim()))
+  }
+}
+
 /** [CMP-6] Fill the hub from the campaign. */
 function refreshHub(): void {
   const hub = screens.hub
@@ -339,16 +404,29 @@ function refreshHub(): void {
   const launch = hub.querySelector('[data-action="launch"]') as HTMLButtonElement
   launch.disabled = !open
   launch.textContent = open ? 'LAUNCH' : 'LOCKED · CLEAR THE SORTIE BEFORE IT'
-  ;(hub.querySelector('[data-record]') as HTMLElement).textContent = `CLEARED ${campaign.done.length} / ${CAMPAIGN_ORDER.length} · SALVAGE ${campaign.salvage} · DRONES ${campaign.loadout.drones.length ? campaign.loadout.drones.map((d) => d.toUpperCase()).join(' + ') : 'NONE'}`
+  ;(hub.querySelector('[data-record]') as HTMLElement).textContent = `CLEARED ${campaign.done.length} / ${CAMPAIGN_ORDER.length} · SALVAGE ${campaign.salvage} · ${kitById(campaign.kit).name} · ${difficultyById(campaign.difficulty).name} · DRONES ${campaign.loadout.drones.length ? campaign.loadout.drones.map((d) => d.toUpperCase()).join(' + ') : 'NONE'}`
   for (const k of ['pike', 'aegis'] as const) (hub.querySelector(`[data-action="drone-${k}"]`) as HTMLElement).classList.toggle('on', campaign.loadout.drones.includes(k))
+  ;(hub.querySelector('[data-diff]') as HTMLElement).innerHTML = ''
+  const dif = difficultyById(campaign.difficulty)
+  ;(hub.querySelector('[data-diff]') as HTMLElement).append(`DIFFICULTY · ${dif.name}`, Object.assign(document.createElement('span'), { className: 'sub', textContent: dif.desc }))
+  refreshHangar(hub)
+  frameModel.setKit(campaign.kit)
   hub.querySelectorAll<HTMLElement>('[data-panel]').forEach((p) => { p.hidden = p.dataset.panel !== hubTab })
   hub.querySelectorAll<HTMLElement>('.hub-tabs .tab').forEach((t) => t.classList.toggle('on', t.dataset.action === `tab-${hubTab}`))
-  ;(hub.querySelector('[data-hub-note]') as HTMLElement).textContent = campaignNote
+  ;(hub.querySelector('[data-hub-note]') as HTMLElement).textContent = hubMsg || campaignNote
   if (screen === 'hub') setFocus(Math.min(focusIndex, buttons().length - 1))
 }
 
 function handleAction(action: string): void {
   if (action.startsWith('sortie:')) { hubSel = action.slice(7); refreshHub(); return }
+  if (action.startsWith('kit:')) { // [HNG-4]
+    const k = action.slice(4) as typeof campaign.kit
+    if (kitOpen(campaign, k)) { campaign.kit = k; hubMsg = ''; writeCampaign(campaign) } else hubMsg = 'The SKIRMISHER kit comes aboard with your first cleared sortie.'
+    refreshHub(); return
+  }
+  if (action.startsWith('slot:')) { hubSlot = action.slice(5) as Slot; hubMsg = ''; refreshHub(); return }
+  if (action.startsWith('part:')) { const why = fitPart(campaign, action.slice(5)); hubMsg = why ?? ''; if (!why) writeCampaign(campaign); refreshHub(); return }
+  if (action.startsWith('skill:')) { const why = toggleSkill(campaign, action.slice(6)); hubMsg = why ?? ''; if (!why) writeCampaign(campaign); refreshHub(); return }
   switch (action) {
     case 'new':
     case 'new-hive': {
@@ -361,7 +439,13 @@ function handleAction(action: string): void {
     case 'continue': continueGame(); break
     case 'carrier': refreshHub(); show('hub'); break
     case 'tab-sorties': hubTab = 'sorties'; refreshHub(); break
-    case 'tab-refit': hubTab = 'refit'; refreshHub(); break
+    case 'tab-refit': hubTab = 'refit'; hubMsg = ''; refreshHub(); break
+    case 'tab-pilot': hubTab = 'pilot'; hubMsg = ''; refreshHub(); break
+    case 'difficulty': { // [HNG-5] cycles Story -> Pilot -> Ace
+      const i = DIFFICULTIES.findIndex((d) => d.id === campaign.difficulty)
+      campaign.difficulty = DIFFICULTIES[(i + 1) % DIFFICULTIES.length].id
+      writeCampaign(campaign); refreshHub(); break
+    }
     case 'drone-pike': case 'drone-aegis': { // [CMP-5]
       const k = action === 'drone-pike' ? 'pike' : 'aegis'
       const d = campaign.loadout.drones

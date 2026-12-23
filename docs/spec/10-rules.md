@@ -222,8 +222,20 @@ Owner D9, 2026-12-22. These rules live in the client (`src/client/touch.ts`), wh
 - **SIM-4** `npm run sim -- --mission m3-foundry`: fight 19/20 (mean 60 s, 80 armour left on wins), kite 8/20. Sortie 01 after the nest change: fight 47/50, kite 7/50.
 
 
+## 18. The hangar: parts, power, the pilot, a second kit, difficulty (HNG) - M5
+*(Owner D18: the A2 skirmisher kit; PLAN M5: parts with rarity, a power cap, a pilot skill tree, Story / Pilot / Ace.)* Data: `src/data/parts.json`; engine: `src/engine/loadout.ts` (pure); client: the hub's HANGAR and PILOT panels.
+- **HNG-1** A **loadout** is a kit, one part per slot (`arms`, `back`, `shoulders`, `core`, `legs`, `armour`), a set of pilot skills and a difficulty. It becomes a `Setup.tuning` override: each mod is `"group.field": ["mul" | "add", x]` (arrays change element by element), applied in order kit, parts (slot order), skills; whole-number counts (`dash.charges`, `missiles.ammo`, `missiles.maxTargets`) are rounded and kept at 1 or more. The stock VANGUARD with no skills on Pilot changes nothing.
+- **HNG-2** **Power**: each part draws `power`; the kit's `power` is the cap. A fit over the cap is refused with the numbers (`Over the power cap: 130 of 120.`), as is a part in the wrong slot. **Rarity** sets the price in salvage (`rarities`: common 0, rare 450, prototype 1000); stock parts are always owned; a part is bought once, on its first fit, and only when the fit is legal.
+- **HNG-3** **Pilot skills**: three branches (GUNNERY, BLADE, REACTOR) of three tiers; a tier needs the one above it; tiers 1-2 cost a point, tier 3 costs two. Points come from pilot xp (`pilot.xpPerPoint`; a sortie gives `pilot.xpWin` for a win plus `pilot.xpPerKill` per kill). A skill another one needs cannot be forgotten; forgetting refunds.
+- **HNG-4** **The SKIRMISHER kit** (A2): power cap 100; armour x0.95 (x0.81 with its stock light plating), speed x1.12, +1 quick-boost charge recharging faster, a cooler boost, half the missiles and two fewer targets; its stock back part is the BV-1 vane boosters (a half-strength beam, a faster climb). It comes aboard with the first won sortie. Client: the same rig, slimmer and in a cold gunmetal finish (its own model is queued, D15). Each kit keeps its own fit.
+- **HNG-5** **Difficulty** scales the swarm, never the frame: enemy damage x`enemyDamage`, enemy hp (and Bulwark shields, boss parts) x`enemyHp`, the attacker cap (DIR-3) + `attackers`. Story 0.5 / 0.75 / -1; Pilot 1 / 1 / 0; Ace 1.6 / 1.25 / +1.
+- **HNG-6** The hangar shows the power bar and the loadout's numbers (armour, speed, boosts, rifle damage per second, beam, missiles, heat) against the stock VANGUARD, green above and red below.
+- **SIM-5** `npm run sim -- --kit skirmisher --parts rr6h,hx --skills g1,b1 --difficulty ace`, any mix: the sim prints the loadout's numbers, refuses an illegal one, and flies it. Kessler Yard, 40 games: Pilot 37 wins, Ace 25 (kite on Ace 4), SKIRMISHER on Pilot 32.
+
 ## 16. Rulings log
 
+- RULING: HNG-4 | The SKIRMISHER kit flies the VANGUARD rig, slimmed and refinished | Its Hunyuan model from the A2 concept is queued under D15; the kit's numbers and play come first.
+- RULING: HNG-2 | A part is bought on its first fit, never separately | One action in the hangar; a refused fit spends nothing.
 - RULING: HIV-1 | Hive parts are exempt from INV-2's pillar and wall checks | They ride the hive at fixed offsets, so a plate overhangs a pillar or the wall when the hive is beside one; the hive itself is still checked.
 - RULING: HIV-4 | Phase 2 has a minimum length and phases go one at a time | Without it, breaking every plate early skipped the enraged phase entirely (seen in the first sims), so the charges never came.
 - RULING: TEST-1 | The mechanics unit tests pin the M1/M2 numbers they were written against (`tests/unit/helpers.ts` `PIN`) | The M2b balance pass changed hp and damage across the board; balance is checked by the sim (SIM-2), mechanics by the tests, so one does not rewrite the other.

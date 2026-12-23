@@ -2,6 +2,8 @@
 import { readFileSync } from 'node:fs'
 import tuning from '../src/data/tuning.json' with { type: 'json' }
 import missionsJson from '../src/data/missions.json' with { type: 'json' }
+import partsJson from '../src/data/parts.json' with { type: 'json' }
+import { KITS, SLOTS, loadoutProblem, stockLoadout } from '../src/engine/loadout.ts'
 
 const errors: string[] = []
 const warnings: string[] = []
@@ -95,10 +97,30 @@ for (const m of spec.matchAll(re)) {
   }
 }
 
+// [HNG-1, HNG-2] every hangar mod names a tuning number; every part has a known slot and rarity; each kit's stock fits its cap
+let mods = 0
+const modSets: [string, Record<string, unknown>][] = [
+  ...partsJson.kits.map((k) => [`kit ${k.id}`, k.mods] as [string, Record<string, unknown>]),
+  ...partsJson.parts.map((p) => [`part ${p.id}`, p.mods] as [string, Record<string, unknown>]),
+  ...partsJson.skills.map((k) => [`skill ${k.id}`, k.mods] as [string, Record<string, unknown>]),
+]
+for (const [who, m] of modSets) for (const [k, v] of Object.entries(m)) {
+  mods++
+  const [g, f] = k.split('.')
+  const cur = (t[g] as Record<string, unknown> | undefined)?.[f]
+  if (typeof cur !== 'number' && !Array.isArray(cur)) fail(`${who}: mod ${k} is not a tuning number`)
+  if (!Array.isArray(v) || (v[0] !== 'mul' && v[0] !== 'add') || typeof v[1] !== 'number') fail(`${who}: mod ${k} must be ["mul"|"add", number]`)
+}
+for (const p of partsJson.parts) {
+  if (!SLOTS.includes(p.slot as never)) fail(`part ${p.id}: unknown slot ${p.slot}`)
+  if (!(p.rarity in partsJson.rarities)) fail(`part ${p.id}: unknown rarity ${p.rarity}`)
+}
+for (const k of KITS) { const why = loadoutProblem(stockLoadout(k.id)); if (why) fail(`kit ${k.id}: stock loadout: ${why}`) }
+
 for (const w of warnings) console.log(`warning: ${w}`)
 if (errors.length) {
   for (const e of errors) console.log(`FAIL: ${e}`)
   console.log(`${errors.length} problem(s)`)
   process.exit(1)
 }
-console.log(`ok: tuning values, ${missionsJson.missions.length} mission(s), ${seen.size} spec key references checked`)
+console.log(`ok: tuning values, ${missionsJson.missions.length} mission(s), ${seen.size} spec key references, ${partsJson.parts.length} parts and ${mods} hangar mods checked`)

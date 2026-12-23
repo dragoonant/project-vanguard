@@ -36,7 +36,8 @@
           <div class="hub-record" data-record></div>
           <div class="hub-tabs">
             <button data-action="tab-sorties" class="tab">SORTIES</button>
-            <button data-action="tab-refit" class="tab">REFIT</button>
+            <button data-action="tab-refit" class="tab">HANGAR</button>
+            <button data-action="tab-pilot" class="tab">PILOT</button>
             <button data-action="title">BACK TO TITLE</button>
           </div>
           <div class="hub-panel" data-panel="sorties">
@@ -47,16 +48,25 @@
               <p class="brief" data-brief-text></p>
               <p class="threats" data-brief-threats></p>
               <p class="best" data-brief-best></p>
+              <button data-action="difficulty" class="diff" data-diff>DIFFICULTY</button>
               <button data-action="launch" class="launch">LAUNCH</button>
             </div>
           </div>
           <div class="hub-panel" data-panel="refit" hidden>
-            <p class="brief">Drone bays: two. Each drone flies with the frame for the whole sortie (DRN).</p>
+            <div class="hub-kits" data-kits></div>
+            <div class="hub-power"><div class="hub-power-fill" data-power-fill></div><span data-power-text></span></div>
+            <div class="hub-stats" data-stat-grid></div>
+            <div class="hub-slots" data-slots></div>
+            <div class="hub-parts" data-parts></div>
+            <div class="kicker">DRONE BAYS</div>
             <nav class="hub-refit">
               <button data-action="drone-pike" class="toggle">PIKE DRONE<span class="sub">Tracks the lock and fires a homing round</span></button>
               <button data-action="drone-aegis" class="toggle">AEGIS DRONE<span class="sub">Blocks one hit, then recharges</span></button>
             </nav>
-            <p class="save-note">Parts and the pilot's skills come with the hangar refit (M5).</p>
+          </div>
+          <div class="hub-panel" data-panel="pilot" hidden>
+            <p class="brief" data-points></p>
+            <div class="hub-skills" data-skills></div>
           </div>
           <p class="save-note" data-hub-note></p>
         </div>

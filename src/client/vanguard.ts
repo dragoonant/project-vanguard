@@ -345,6 +345,15 @@ export class VanguardModel {
     })
   }
 
+  private kit: 'vanguard' | 'skirmisher' = 'vanguard'
+  /** [HNG-4] The SKIRMISHER kit on the same rig: a slimmer frame in a cold gunmetal finish (its own model is queued, D15). */
+  setKit(kit: 'vanguard' | 'skirmisher'): void {
+    this.kit = kit
+    const sk = kit === 'skirmisher'
+    this.rig.scale.set(sk ? 0.9 : 1, sk ? 0.97 : 1, sk ? 0.9 : 1)
+    for (const m of this.rigMats) m.color.setRGB(...((sk ? [0.5, 0.58, 0.68] : [0.72, 0.72, 0.72]) as [number, number, number]))
+  }
+
   /** Swap the stand-in for the rigged model and move the effect pieces onto its bones. */
   private attachRig(gltf: GLTF): void {
     const model = gltf.scene
@@ -366,6 +375,7 @@ export class VanguardModel {
       this.rigMats.push(own)
     })
     this.rig.add(model)
+    this.setKit(this.kit)
     this.mixer = new THREE.AnimationMixer(model)
     for (const a of gltf.animations) {
       if (!(a.name in CLIPS)) continue

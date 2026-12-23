@@ -255,3 +255,24 @@ body.touch .hud-hint { display: none; }
   .hub { background: linear-gradient(180deg, rgba(8, 7, 6, 0.55) 0%, rgba(8, 7, 6, 0.9) 45%); align-items: flex-end; }
   .hub-col { width: 100vw; max-height: 72vh; padding: 16px 18px; }
 }
+
+/* [HNG-6] the hangar and pilot panels */
+.hub-kits, .hub-slots { display: flex; flex-wrap: wrap; gap: 6px; }
+.hub-kits button.on, .hub-slots button.on, .hub-skills button.on { border-left: 3px solid var(--filament); color: #fff3df; background: rgba(255, 179, 71, 0.12); }
+.hub-kits button.locked { opacity: 0.45; }
+.hub-slots button { flex: 1 1 30%; font-size: 11px; letter-spacing: 0.12em; }
+.hub-power { position: relative; height: 16px; border: 1px solid rgba(255, 179, 71, 0.5); background: rgba(10, 8, 6, 0.6); }
+.hub-power-fill { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #a06a20, #ffb347); }
+.hub-power span { position: absolute; inset: 0; font-size: 10px; letter-spacing: 0.2em; line-height: 14px; text-align: center; color: #fff3df; }
+.hub-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px 10px; font-size: 11px; letter-spacing: 0.1em; color: rgba(255, 220, 170, 0.8); }
+.hub-stats b { display: block; font-size: 15px; color: #fff3df; letter-spacing: 0.04em; }
+.hub-stats b.up { color: #7ff7c8; } .hub-stats b.down { color: #ff8a6a; }
+.hub-parts { display: flex; flex-direction: column; gap: 4px; }
+.hub-parts button { font-size: 12px; letter-spacing: 0.1em; }
+.hub-parts button .r-rare { color: #6ff6ff; } .hub-parts button .r-prototype { color: #ff9cf0; }
+.hub-skills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.hub-skills .branch { font-size: 11px; letter-spacing: 0.24em; color: var(--filament); }
+.hub-skills button { font-size: 11px; letter-spacing: 0.08em; min-height: 64px; }
+.hub-skills button.locked { opacity: 0.45; }
+.hub-brief .diff { margin-top: 6px; width: 100%; font-size: 12px; }
+@media (max-width: 700px) { .hub-stats { grid-template-columns: repeat(3, 1fr); } .hub-skills button { min-height: 56px; } }

@@ -404,7 +404,7 @@ test('M4 (CMP-1, CMP-3, CMP-5): the campaign carries over: a won sortie opens th
   await page.getByRole('button', { name: /CARRIER/ }).click()
   await expect(page.locator('.hub-sorties button').nth(1)).toContainText('OPEN')
   // refit: fly the Foundry Line with the Aegis only
-  await page.getByRole('button', { name: 'REFIT' }).click()
+  await page.getByRole('button', { name: 'HANGAR' }).click()
   await page.getByRole('button', { name: /PIKE DRONE/ }).click()
   await expect(page.locator('[data-record]')).toContainText('DRONES AEGIS')
   await page.getByRole('button', { name: 'SORTIES' }).click()
@@ -414,5 +414,52 @@ test('M4 (CMP-1, CMP-3, CMP-5): the campaign carries over: a won sortie opens th
   const s = await page.evaluate(() => { const st = window.__pv.state(); return { m: st.setup.missionId, drones: st.drones.map((d) => d.kind) } })
   expect(s).toEqual({ m: 'm3-foundry', drones: ['aegis'] })
   await page.screenshot({ path: 'test-results/m4-foundry.png' })
+  expect(errors).toEqual([])
+})
+
+test('M5 (HNG-1..6): the hangar buys and fits a part within the power cap, the pilot learns a skill, the kit and difficulty change, and the next sortie flies all of it', async ({ page }) => {
+  const errors = errorsOf(page)
+  await page.goto('./?seed=1')
+  await page.waitForFunction(() => !!window.__pv)
+  await page.evaluate(() => {
+    localStorage.removeItem('pv-save')
+    localStorage.setItem('pv-campaign', JSON.stringify({ v: 2, done: ['m1-yard'], salvage: 1000, loadout: { drones: [] }, best: {}, savedAt: 0, kit: 'vanguard', kits: ['vanguard', 'skirmisher'], fits: {}, owned: [], skills: [], xp: 300, difficulty: 'pilot' }))
+  })
+  await page.reload()
+  await page.waitForFunction(() => !!window.__pv)
+  await page.getByRole('button', { name: /CARRIER/ }).click()
+  await page.getByRole('button', { name: 'HANGAR' }).click()
+  await page.getByRole('button', { name: /^ARMOUR/ }).click()
+  await page.getByRole('button', { name: /AP-3 heavy plating/ }).click()
+  await expect(page.locator('[data-record]')).toContainText('SALVAGE 550')
+  await expect(page.locator('[data-power-text]')).toHaveText('POWER 116 / 120')
+  await expect(page.locator('[data-stat-grid]')).toContainText('125')
+  // the prototype coil rifle costs more than the salvage left: refused with the numbers, nothing spent
+  await page.getByRole('button', { name: /^ARMS/ }).click()
+  await page.getByRole('button', { name: /PX coil rifle/ }).click()
+  await expect(page.locator('[data-hub-note]')).toContainText('costs 1000 salvage')
+  await page.getByRole('button', { name: 'PILOT' }).click()
+  await page.getByRole('button', { name: /Long reach/ }).click()
+  await expect(page.locator('[data-points]')).toContainText('skill points left 0')
+  await page.getByRole('button', { name: 'SORTIES' }).click()
+  await page.getByRole('button', { name: /DIFFICULTY/ }).click() // pilot -> ace
+  await expect(page.locator('[data-record]')).toContainText('ACE')
+  // it all survives a reload and flies
+  await page.reload()
+  await page.waitForFunction(() => !!window.__pv)
+  await page.getByRole('button', { name: /CARRIER/ }).click()
+  await page.getByRole('button', { name: 'LAUNCH' }).click()
+  await expect.poll(() => page.evaluate(() => window.__pv.screen())).toBe('play')
+  const f = await page.evaluate(() => { const st = window.__pv.state(); return { hp: st.frame.hp, tuning: st.setup.tuning as Record<string, Record<string, number>> } })
+  expect(f.hp).toBe(125)
+  expect(f.tuning.melee.range).toBeGreaterThan(7.5) // Long reach
+  expect(f.tuning.director.maxAttackers).toBe(5) // Ace
+  // the SKIRMISHER kit: back to the hangar and switch
+  await page.evaluate(() => window.__pv.action('quit'))
+  await page.getByRole('button', { name: /CARRIER/ }).click()
+  await page.getByRole('button', { name: 'HANGAR' }).click()
+  await page.getByRole('button', { name: /^SKIRMISHER/ }).click()
+  await expect(page.locator('[data-power-text]')).toHaveText('POWER 88 / 100')
+  await page.screenshot({ path: 'test-results/m5-hangar.png' })
   expect(errors).toEqual([])
 })

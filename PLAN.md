@@ -25,6 +25,7 @@ Codename; the title is open (Q4). Credited to **evilgouki**. Owner decisions car
 | D17 | M4 hub: a menu hub | A hangar screen with the frame on display; briefings and refit are panels (phone friendly). | owner, 2026-12-22 | |
 | D18 | M5 second frame: the A2 skirmisher | Lighter and faster: more boost and quick-boost charges, less armour, fewer heavies. | owner, 2026-12-22 | |
 | D19 | Challenge target | On Pilot difficulty a kite-only pilot loses most sorties; one that boosts, flanks, dodges tells and uses the blade wins about 80% (sim: kite and fight autopilots). | owner, 2026-12-22 | |
+| D20 | Overnight defaults (owner D19: pick and log): parts are bought with salvage on their first fit (no separate shop); the SKIRMISHER kit comes aboard with the first won sortie and flies the VANGUARD rig, slimmed and refinished, until its own model is built; skill points come from pilot xp (one per 250); Story / Pilot / Ace sit on the sortie card; the third sortie is the boss and the new second sortie is the Foundry Line (nests). Overturn any of these. | default, 2026-12-23 | |
 | D8 | Save key (rule 22) | `pv-save`; real-time autosave every 5 s, on surge start, pause and page hide (spec SAV-2). | default | spec SAV |
 
 ## 2. Open questions (each with a default; never blocks work)
@@ -58,7 +59,7 @@ KB rules 1, 2, 6, 8-13, 19-30 apply without re-asking. Adapted:
 | M2b | Movement feel (MOVE-5..9, FRM), then enemies that punish kiting: smarter Lancers and Spores, five new roles, stagger, an encounter director, objectives | Movement: e2e drives every gait; enemies: a kite-only autopilot loses most sorties, a fighting one wins about 80% | done: kite 14/50, fight 45/50 | 2026-12-22 | |
 | M3 | First hive boss with breakable parts and an enraged phase | Boss beaten by autopilot in sim | done: 19/20, mean 92 s (kite 4/20) | 2026-12-22 | |
 | M4 | Mission layer: carrier hub, briefings, 3 missions, refit between them | Campaign save across missions | done: e2e win, reload, refit carries | 2026-12-23 | |
-| M5 | Hangar: parts, rarity, power cap, pilot tree, 2nd frame kit | Loadout changes stats in sim | | | |
+| M5 | Hangar: parts, rarity, power cap, pilot tree, 2nd frame kit | Loadout changes stats in sim | done: sim flies any loadout; unit HNG-1 | 2026-12-23 | |
 | M6 | Story beats, voices, music, polish | `sounds.html` judged by ear | | | |
 
 ## 5. Out of scope for now

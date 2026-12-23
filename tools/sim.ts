@@ -1,10 +1,13 @@
-// Headless balance and invariant sim. node --experimental-strip-types tools/sim.ts [--games N] [--seconds S] [--idle] [--loadout pike,aegis|none]
+// Headless balance and invariant sim. node --experimental-strip-types tools/sim.ts [--games N] [--seconds S] [--idle] [--kite]
+//   [--mission id] [--loadout pike,aegis|none] [--kit vanguard|skirmisher] [--parts rr6h,hx,...] [--skills g1,b1,...] [--difficulty story|pilot|ace]
 import { createGame, stepInPlace } from '../src/engine/engine.ts'
 import { autopilot } from '../src/engine/autopilot.ts'
 import { checkInvariants } from '../src/engine/invariants.ts'
 import { idleInput } from '../src/engine/types.ts'
 import type { DroneKind, GameState } from '../src/engine/types.ts'
 import { resolveTuning } from '../src/engine/tuning.ts'
+import { loadoutProblem, loadoutStats, loadoutTuning, partById, stockLoadout } from '../src/engine/loadout.ts'
+import type { DifficultyId, KitId } from '../src/engine/loadout.ts'
 
 const args = process.argv.slice(2)
 const opt = (name: string, def: number) => {
@@ -18,6 +21,16 @@ const kite = args.includes('--kite') // [SIM-2] the kite-only pilot
 const missionArg = args.includes('--mission') ? args[args.indexOf('--mission') + 1] : 'm1-yard' // [HIV-8] e.g. --mission m2-hive
 const loadoutArg = args.includes('--loadout') ? args[args.indexOf('--loadout') + 1] ?? '' : null
 const loadout = loadoutArg === null ? undefined : { drones: (loadoutArg === 'none' ? [] : loadoutArg.split(',')) as DroneKind[] }
+// [HNG-1, SIM-5] the hangar loadout: kit, parts (each replaces the part in its slot), skills, difficulty
+const sarg = (name: string) => (args.includes(name) ? args[args.indexOf(name) + 1] ?? '' : null)
+const frame = stockLoadout((sarg('--kit') ?? 'vanguard') as KitId)
+for (const id of (sarg('--parts') ?? '').split(',').filter(Boolean)) { const p = partById(id); if (!p) throw new Error(`unknown part ${id}`); frame.fit[p.slot] = id }
+frame.skills = (sarg('--skills') ?? '').split(',').filter(Boolean)
+frame.difficulty = (sarg('--difficulty') ?? 'pilot') as DifficultyId
+const problem = loadoutProblem(frame)
+if (problem) { console.error(`loadout: ${problem}`); process.exit(2) }
+const frameTuning = loadoutTuning(frame)
+console.log(`loadout: ${frame.kit} ${Object.values(frame.fit).join(',')} skills[${frame.skills.join(',')}] ${frame.difficulty} :: ${JSON.stringify(loadoutStats(frame))}`)
 
 const t0 = Date.now()
 let wins = 0, losses = 0, timeouts = 0
@@ -30,7 +43,7 @@ const failures: string[] = []
 let failureCount = 0
 
 for (let seed = 1; seed <= games; seed++) {
-  let s: GameState = createGame({ missionId: missionArg, seed, ...(loadout ? { loadout } : {}) })
+  let s: GameState = createGame({ missionId: missionArg, seed, tuning: frameTuning, ...(loadout ? { loadout } : {}) })
   const T = resolveTuning(s.setup)
   const maxTicks = Math.round(seconds / T.dt)
   let prev: GameState | null = null

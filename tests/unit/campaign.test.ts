@@ -2,7 +2,8 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { advance, createGame } from '../../src/engine/index.ts'
 import { autopilot } from '../../src/engine/autopilot.ts'
-import { CAMPAIGN_KEY, CAMPAIGN_ORDER, applySortie, freshCampaign, isOpen, readCampaign, writeCampaign } from '../../src/client/campaign.ts'
+import { CAMPAIGN_KEY, CAMPAIGN_ORDER, applySortie, fitPart, frameLoadout, freshCampaign, isOpen, kitOpen, pointsLeft, readCampaign, toggleSkill, writeCampaign } from '../../src/client/campaign.ts'
+import { loadoutStats } from '../../src/engine/loadout.ts'
 import tuning from '../../src/data/tuning.json' with { type: 'json' }
 
 const store = new Map<string, string>()
@@ -60,5 +61,46 @@ describe('M4 campaign', () => {
     expect(!old.ok && old.reason).toMatch(/version 99/)
     store.delete(CAMPAIGN_KEY)
     expect(readCampaign()).toMatchObject({ ok: true, c: { done: [], salvage: 0 } })
+  })
+
+  it('HNG-2 / CMP-4 the hangar: a part costs salvage by rarity, is owned once bought, and a fit over the cap is refused', () => {
+    const c = freshCampaign()
+    expect(fitPart(c, 'ap3')).toMatch(/costs 450 salvage; you have 0/)
+    c.salvage = 1500
+    expect(fitPart(c, 'ap3')).toBeNull()
+    expect(c.salvage).toBe(1050)
+    expect(loadoutStats(frameLoadout(c)).armour).toBe(125)
+    expect(fitPart(c, 'ap1')).toBeNull() // stock: free, always owned
+    expect(fitPart(c, 'ap3')).toBeNull() // owned: no second charge
+    expect(c.salvage).toBe(1050)
+    expect(fitPart(c, 'ap1')).toBeNull()
+    c.salvage = 5000
+    expect(fitPart(c, 'pxc')).toBeNull() // 108 - 18 + 30 = 120: exactly the cap
+    expect(fitPart(c, 'pxl')).toMatch(/Over the power cap: 130 of 120/)
+    expect(c.owned).not.toContain('pxl') // a refused fit is not bought
+    expect(c.salvage).toBe(4000)
+  })
+
+  it('HNG-3 / HNG-4 pilot xp buys skills in order; the SKIRMISHER kit opens with the first win', () => {
+    const c = freshCampaign()
+    expect(toggleSkill(c, 'g1')).toMatch(/needs 1 point/)
+    expect(kitOpen(c, 'skirmisher')).toBe(false)
+    const r = applySortie(c, won('m1-yard'))
+    expect(r.kitOpened).toBe(true)
+    expect(kitOpen(c, 'skirmisher')).toBe(true)
+    expect(c.xp).toBeGreaterThanOrEqual(250)
+    const pts = pointsLeft(c)
+    expect(toggleSkill(c, 'g2')).toMatch(/needs the skill before it/)
+    expect(toggleSkill(c, 'g1')).toBeNull()
+    expect(pointsLeft(c)).toBe(pts - 1)
+  })
+
+  it('CMP-3 a version 1 campaign upgrades: its sorties, salvage and drones kept, the kit and xp earned', () => {
+    store.set(CAMPAIGN_KEY, JSON.stringify({ v: 1, done: ['m1-yard'], salvage: 700, loadout: { drones: ['aegis'] }, best: {}, savedAt: 1 }))
+    const r = readCampaign()
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    expect(r.c).toMatchObject({ v: 2, done: ['m1-yard'], salvage: 700, loadout: { drones: ['aegis'] }, kit: 'vanguard', kits: ['vanguard', 'skirmisher'], difficulty: 'pilot' })
+    expect(r.c.xp).toBeGreaterThan(0)
   })
 })

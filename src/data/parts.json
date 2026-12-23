@@ -1,0 +1,611 @@
+{
+  "$comment": "M5 hangar (spec section 18). A mod is \"group.field\": [\"mul\" | \"add\", value]; arrays are changed element by element. Applied in order: kit, parts, skills, difficulty.",
+  "kits": [
+    {
+      "id": "vanguard",
+      "name": "VANGUARD",
+      "desc": "The walking arsenal: heavy armour, back cannons, missile grids.",
+      "power": 120,
+      "stock": {
+        "arms": "rr4",
+        "back": "bc2",
+        "shoulders": "ms8",
+        "core": "rg1",
+        "legs": "lb1",
+        "armour": "ap1"
+      },
+      "mods": {}
+    },
+    {
+      "id": "skirmisher",
+      "name": "SKIRMISHER",
+      "desc": "The A2 kit: lighter and faster, more boost and quick-boost charges, less armour and a lighter arsenal.",
+      "power": 100,
+      "stock": {
+        "arms": "rr4",
+        "back": "bv1",
+        "shoulders": "ms8",
+        "core": "rg1",
+        "legs": "lb1",
+        "armour": "apl"
+      },
+      "mods": {
+        "frame.hpMax": [
+          "mul",
+          0.95
+        ],
+        "frame.moveSpeed": [
+          "mul",
+          1.12
+        ],
+        "frame.walkSpeed": [
+          "mul",
+          1.12
+        ],
+        "frame.skateTurn": [
+          "mul",
+          1.2
+        ],
+        "frame.boostHeatPerSec": [
+          "mul",
+          0.7
+        ],
+        "frame.boostClimb": [
+          "mul",
+          1.2
+        ],
+        "dash.charges": [
+          "add",
+          1
+        ],
+        "dash.rechargeSec": [
+          "mul",
+          0.8
+        ],
+        "dash.speed": [
+          "mul",
+          1.1
+        ],
+        "missiles.ammo": [
+          "mul",
+          0.5
+        ],
+        "missiles.maxTargets": [
+          "add",
+          -2
+        ]
+      }
+    }
+  ],
+  "slots": [
+    "arms",
+    "back",
+    "shoulders",
+    "core",
+    "legs",
+    "armour"
+  ],
+  "rarities": {
+    "common": 0,
+    "rare": 450,
+    "prototype": 1000
+  },
+  "parts": [
+    {
+      "id": "rr4",
+      "slot": "arms",
+      "name": "RR-4 rail rifle",
+      "rarity": "common",
+      "power": 18,
+      "desc": "The stock rifle.",
+      "mods": {}
+    },
+    {
+      "id": "rr6h",
+      "slot": "arms",
+      "name": "RR-6H heavy rail",
+      "rarity": "rare",
+      "power": 24,
+      "desc": "Harder rounds, slower and hotter.",
+      "mods": {
+        "gun.damage": [
+          "mul",
+          1.35
+        ],
+        "gun.interval": [
+          "mul",
+          1.2
+        ],
+        "gun.heat": [
+          "mul",
+          1.2
+        ]
+      }
+    },
+    {
+      "id": "rr2s",
+      "slot": "arms",
+      "name": "RR-2S burst rail",
+      "rarity": "rare",
+      "power": 16,
+      "desc": "Fast and light, keeps its bite further out.",
+      "mods": {
+        "gun.interval": [
+          "mul",
+          0.75
+        ],
+        "gun.damage": [
+          "mul",
+          0.85
+        ],
+        "gun.falloffEnd": [
+          "add",
+          15
+        ]
+      }
+    },
+    {
+      "id": "pxc",
+      "slot": "arms",
+      "name": "PX coil rifle",
+      "rarity": "prototype",
+      "power": 30,
+      "desc": "A prototype coil gun: heavy rounds that hold their power at range.",
+      "mods": {
+        "gun.damage": [
+          "mul",
+          1.4
+        ],
+        "gun.falloffStart": [
+          "add",
+          16
+        ],
+        "gun.falloffEnd": [
+          "add",
+          20
+        ],
+        "gun.heat": [
+          "mul",
+          1.1
+        ]
+      }
+    },
+    {
+      "id": "bc2",
+      "slot": "back",
+      "name": "BC-2 beam cannons",
+      "rarity": "common",
+      "power": 22,
+      "desc": "The stock back cannons.",
+      "mods": {}
+    },
+    {
+      "id": "bc3l",
+      "slot": "back",
+      "name": "BC-3L lance cannons",
+      "rarity": "rare",
+      "power": 26,
+      "desc": "A longer charge for a harder beam.",
+      "mods": {
+        "beam.damageMax": [
+          "mul",
+          1.35
+        ],
+        "beam.chargeMax": [
+          "mul",
+          1.2
+        ]
+      }
+    },
+    {
+      "id": "bv1",
+      "slot": "back",
+      "name": "BV-1 vane boosters",
+      "rarity": "common",
+      "power": 10,
+      "desc": "Booster vanes in place of the cannons: a light beam, a faster climb.",
+      "mods": {
+        "beam.damageMax": [
+          "mul",
+          0.5
+        ],
+        "beam.damageMin": [
+          "mul",
+          0.5
+        ],
+        "frame.boostClimb": [
+          "mul",
+          1.15
+        ],
+        "dash.speed": [
+          "mul",
+          1.05
+        ]
+      }
+    },
+    {
+      "id": "pxl",
+      "slot": "back",
+      "name": "PX lux cannons",
+      "rarity": "prototype",
+      "power": 32,
+      "desc": "Prototype cannons that cool between shots twice as fast.",
+      "mods": {
+        "beam.damageMax": [
+          "mul",
+          1.5
+        ],
+        "beam.cooldown": [
+          "mul",
+          0.6
+        ]
+      }
+    },
+    {
+      "id": "ms8",
+      "slot": "shoulders",
+      "name": "MS-8 missile grids",
+      "rarity": "common",
+      "power": 20,
+      "desc": "The stock missile grids.",
+      "mods": {}
+    },
+    {
+      "id": "ms12",
+      "slot": "shoulders",
+      "name": "MS-12 swarm grids",
+      "rarity": "rare",
+      "power": 24,
+      "desc": "More, lighter missiles.",
+      "mods": {
+        "missiles.ammo": [
+          "add",
+          6
+        ],
+        "missiles.maxTargets": [
+          "add",
+          2
+        ],
+        "missiles.damage": [
+          "mul",
+          0.85
+        ]
+      }
+    },
+    {
+      "id": "ms4h",
+      "slot": "shoulders",
+      "name": "MS-4H heavy grids",
+      "rarity": "rare",
+      "power": 22,
+      "desc": "Fewer, heavier warheads with a wider blast.",
+      "mods": {
+        "missiles.damage": [
+          "mul",
+          1.6
+        ],
+        "missiles.splash": [
+          "mul",
+          1.4
+        ],
+        "missiles.ammo": [
+          "add",
+          -6
+        ]
+      }
+    },
+    {
+      "id": "rg1",
+      "slot": "core",
+      "name": "RG-1 reactor",
+      "rarity": "common",
+      "power": 12,
+      "desc": "The stock reactor.",
+      "mods": {}
+    },
+    {
+      "id": "hx",
+      "slot": "core",
+      "name": "HX cooling core",
+      "rarity": "rare",
+      "power": 16,
+      "desc": "More heat headroom, faster cooling.",
+      "mods": {
+        "heat.max": [
+          "mul",
+          1.25
+        ],
+        "heat.coolPerSec": [
+          "mul",
+          1.25
+        ]
+      }
+    },
+    {
+      "id": "od2",
+      "slot": "core",
+      "name": "OD-2 redline core",
+      "rarity": "prototype",
+      "power": 20,
+      "desc": "Overdrive fills faster and runs longer.",
+      "mods": {
+        "overdrive.perDamage": [
+          "mul",
+          1.35
+        ],
+        "overdrive.duration": [
+          "add",
+          4
+        ]
+      }
+    },
+    {
+      "id": "lb1",
+      "slot": "legs",
+      "name": "LB-1 boosters",
+      "rarity": "common",
+      "power": 16,
+      "desc": "The stock leg boosters.",
+      "mods": {}
+    },
+    {
+      "id": "lb3",
+      "slot": "legs",
+      "name": "LB-3 sprint boosters",
+      "rarity": "rare",
+      "power": 20,
+      "desc": "A faster skate and quicker spool.",
+      "mods": {
+        "frame.moveSpeed": [
+          "mul",
+          1.1
+        ],
+        "frame.skateSpool": [
+          "mul",
+          0.7
+        ]
+      }
+    },
+    {
+      "id": "qbx",
+      "slot": "legs",
+      "name": "QB-X quick-boost legs",
+      "rarity": "prototype",
+      "power": 24,
+      "desc": "One more quick-boost charge, recharging faster.",
+      "mods": {
+        "dash.charges": [
+          "add",
+          1
+        ],
+        "dash.rechargeSec": [
+          "mul",
+          0.8
+        ]
+      }
+    },
+    {
+      "id": "ap1",
+      "slot": "armour",
+      "name": "AP-1 plating",
+      "rarity": "common",
+      "power": 20,
+      "desc": "The stock plating.",
+      "mods": {}
+    },
+    {
+      "id": "ap3",
+      "slot": "armour",
+      "name": "AP-3 heavy plating",
+      "rarity": "rare",
+      "power": 28,
+      "desc": "A quarter more armour, a little slower.",
+      "mods": {
+        "frame.hpMax": [
+          "mul",
+          1.25
+        ],
+        "frame.moveSpeed": [
+          "mul",
+          0.95
+        ]
+      }
+    },
+    {
+      "id": "apl",
+      "slot": "armour",
+      "name": "AP-L light plating",
+      "rarity": "common",
+      "power": 12,
+      "desc": "Less armour, a lighter frame.",
+      "mods": {
+        "frame.hpMax": [
+          "mul",
+          0.85
+        ],
+        "frame.moveSpeed": [
+          "mul",
+          1.05
+        ]
+      }
+    }
+  ],
+  "skills": [
+    {
+      "id": "g1",
+      "branch": "GUNNERY",
+      "tier": 1,
+      "name": "Steady hands",
+      "desc": "Rifle rounds keep their power further out.",
+      "mods": {
+        "gun.falloffStart": [
+          "add",
+          8
+        ],
+        "gun.falloffMin": [
+          "add",
+          0.1
+        ]
+      }
+    },
+    {
+      "id": "g2",
+      "branch": "GUNNERY",
+      "tier": 2,
+      "name": "Quick paint",
+      "desc": "Missiles paint faster, two more targets.",
+      "mods": {
+        "missiles.paintEvery": [
+          "mul",
+          0.75
+        ],
+        "missiles.maxTargets": [
+          "add",
+          2
+        ]
+      }
+    },
+    {
+      "id": "g3",
+      "branch": "GUNNERY",
+      "tier": 3,
+      "name": "Overcharge",
+      "desc": "A harder, quicker beam charge.",
+      "mods": {
+        "beam.damageMax": [
+          "mul",
+          1.25
+        ],
+        "beam.chargeMax": [
+          "mul",
+          0.85
+        ]
+      }
+    },
+    {
+      "id": "b1",
+      "branch": "BLADE",
+      "tier": 1,
+      "name": "Long reach",
+      "desc": "The blades reach and lunge further.",
+      "mods": {
+        "melee.range": [
+          "add",
+          1.5
+        ],
+        "melee.lungeRange": [
+          "add",
+          4
+        ]
+      }
+    },
+    {
+      "id": "b2",
+      "branch": "BLADE",
+      "tier": 2,
+      "name": "Arc feed",
+      "desc": "Blade hits fill the Arc meter half again as fast.",
+      "mods": {
+        "arc.perMeleeHit": [
+          "mul",
+          1.5
+        ]
+      }
+    },
+    {
+      "id": "b3",
+      "branch": "BLADE",
+      "tier": 3,
+      "name": "Executioner",
+      "desc": "Harder blows, and more against an opened enemy.",
+      "mods": {
+        "melee.damage": [
+          "mul",
+          1.15
+        ],
+        "stagger.meleeBonus": [
+          "mul",
+          1.3
+        ]
+      }
+    },
+    {
+      "id": "r1",
+      "branch": "REACTOR",
+      "tier": 1,
+      "name": "Cool running",
+      "desc": "The reactor cools a quarter faster.",
+      "mods": {
+        "heat.coolPerSec": [
+          "mul",
+          1.25
+        ]
+      }
+    },
+    {
+      "id": "r2",
+      "branch": "REACTOR",
+      "tier": 2,
+      "name": "Phase master",
+      "desc": "A wider Phase Step window, faster quick-boost recharge.",
+      "mods": {
+        "phase.window": [
+          "add",
+          0.05
+        ],
+        "dash.rechargeSec": [
+          "mul",
+          0.85
+        ]
+      }
+    },
+    {
+      "id": "r3",
+      "branch": "REACTOR",
+      "tier": 3,
+      "name": "Redline",
+      "desc": "Overdrive fills faster and lasts longer.",
+      "mods": {
+        "overdrive.perDamage": [
+          "mul",
+          1.3
+        ],
+        "overdrive.duration": [
+          "add",
+          4
+        ]
+      }
+    }
+  ],
+  "pilot": {
+    "xpPerPoint": 250,
+    "xpWin": 150,
+    "xpPerKill": 2
+  },
+  "difficulty": [
+    {
+      "id": "story",
+      "name": "STORY",
+      "desc": "The swarm hits softer and dies faster. For the story.",
+      "enemyDamage": 0.5,
+      "enemyHp": 0.75,
+      "attackers": -1
+    },
+    {
+      "id": "pilot",
+      "name": "PILOT",
+      "desc": "The intended fight.",
+      "enemyDamage": 1,
+      "enemyHp": 1,
+      "attackers": 0
+    },
+    {
+      "id": "ace",
+      "name": "ACE",
+      "desc": "Harder hits, tougher Bloom, one more attacker at a time.",
+      "enemyDamage": 1.6,
+      "enemyHp": 1.25,
+      "attackers": 1
+    }
+  ]
+}
