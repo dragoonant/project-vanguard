@@ -188,6 +188,7 @@ export function stepInPlace(s: GameState, rawInput: unknown): GameEvent[] {
   enemyStage(c)
   creepStage(c)
   separationStage(c)
+  placeParts(c)
   projectileStage(c)
   deathStage(c)
   surgeStage(c)
@@ -417,6 +418,16 @@ function dealDamage(c: Ctx, e: Enemy, amount: number, source: FrameSource) {
   const blade = source === 'melee' || source === 'rush' || source === 'storm'
   let base = amount
   if (blade && e.mode === 'stagger') base *= T.stagger.meleeBonus // [STG-3] the blade punishes an opening
+  if (e.kind === 'plate' && (source === 'gun' || source === 'missile' || source === 'pike')) base *= T.hive.plateLightTake // [HIV-2] plates shrug off light fire
+  else if (e.kind === 'plate' && blade) base *= T.hive.plateBlade // and crack under the blade
+  if (e.kind === 'hive' && source !== 'break') { // [HIV-2] a standing plate takes the blow for its quarter
+    const plate = coveringPlate(c, e, f.pos)
+    if (plate) {
+      const through = base * T.hive.armouredTake
+      dealDamage(c, plate, base - through, source)
+      base = through
+    } else if ((e.phase ?? 1) >= 3 && blade) base *= T.hive.coreBlade // [HIV-7] the core
+  }
   if (e.kind === 'bulwark' && e.shield > 0 && source !== 'break') { // [BUL-2]
     const ang = Math.abs(wrapPi(Math.atan2(f.pos.x - e.pos.x, f.pos.z - e.pos.z) - e.facing))
     if (ang <= (T.bulwark.shieldArcDeg * PI) / 360) {
@@ -1085,10 +1096,13 @@ function phaseStep(c: Ctx, attacker: Enemy | null, auto: boolean) {
 type KindTuning = { hp: number; radius: number; emergeSec: number; staggerMax: number }
 const kindTuning = (T: Tuning, k: EnemyKind): KindTuning => T[k] as unknown as KindTuning
 const ATTACKERS: readonly EnemyKind[] = ['lancer', 'stalker', 'mortar', 'bulwark', 'skimmer']
-const START_MODE: Record<EnemyKind, Enemy['mode']> = { spore: 'chase', lancer: 'hold', stalker: 'chase', mortar: 'hold', bulwark: 'chase', weaver: 'chase', skimmer: 'chase', nest: 'hold' }
+const START_MODE: Record<EnemyKind, Enemy['mode']> = { spore: 'chase', lancer: 'hold', stalker: 'chase', mortar: 'hold', bulwark: 'chase', weaver: 'chase', skimmer: 'chase', nest: 'hold', hive: 'chase', plate: 'hold', sac: 'hold' }
 const attackTimer = (c: Ctx, k: EnemyKind): number => {
   const t = c.T[k] as unknown as { attackInterval?: number; attackJitter?: number; spawnEvery?: number }
   if (k === 'nest') return c.T.nest.spawnEvery
+  if (k === 'sac') return c.T.hive.sacSpawnEvery
+  if (k === 'hive') return c.T.hive.sweepEvery
+  if (k === 'plate') return 1e9
   if (k === 'weaver') return c.T.weaver.layEvery
   return (t.attackInterval ?? 0) + rand(c.s) * (t.attackJitter ?? 0)
 }
@@ -1132,7 +1146,7 @@ function predict(c: Ctx, sec: number, lead: number): Vec3 {
   return { x: fc.x + f.vel.x * sec * lead, y: fc.y, z: fc.z + f.vel.z * sec * lead }
 }
 
-function telegraph(c: Ctx, e: Enemy, attack: 'pounce' | 'lunge' | 'shell' | 'slam' | 'dive' | 'burst', at: Vec3, sec: number) {
+function telegraph(c: Ctx, e: Enemy, attack: 'pounce' | 'lunge' | 'shell' | 'slam' | 'dive' | 'burst' | 'charge' | 'wave', at: Vec3, sec: number) {
   c.ev.push({ type: 'telegraph', id: e.id, kind: e.kind, attack, at: { ...at }, sec })
 }
 
@@ -1144,7 +1158,7 @@ function enemyStage(c: Ctx) {
     e.t += wdt
     const kt = kindTuning(T, e.kind)
     if (e.mode === 'emerge') { // [SWM-1]
-      if (e.t >= kt.emergeSec) { e.mode = START_MODE[e.kind]; e.t = 0; if (e.kind !== 'nest' && e.kind !== 'weaver') e.attackIn *= T.director.firstAttack } // [DIR-3] it attacks soon after it emerges
+      if (e.t >= kt.emergeSec) { e.mode = START_MODE[e.kind]; e.t = 0; if (e.kind !== 'nest' && e.kind !== 'weaver' && e.kind !== 'hive' && e.parent === undefined) e.attackIn *= T.director.firstAttack } // [DIR-3] it attacks soon after it emerges
       continue
     }
     if (e.kind !== 'nest') e.stagger = Math.max(0, e.stagger - T.stagger.decay * wdt)
@@ -1164,16 +1178,21 @@ function enemyStage(c: Ctx) {
       case 'weaver': weaverAi(c, e, d, ux, uz, move); break
       case 'skimmer': skimmerAi(c, e, d, ux, uz, move); break
       case 'nest': nestAi(c, e); break
+      case 'hive': hiveAi(c, e, d, ux, uz, move); break
+      case 'sac': sacAi(c, e); break
+      case 'plate': break
     }
-    if (e.kind === 'nest') { e.vel.x = 0; e.vel.z = 0; continue }
+    if (e.kind === 'nest' || e.parent !== undefined) { e.vel.x = 0; e.vel.z = 0; continue }
     if (e.kind === 'skimmer' && e.mode !== 'lunge' && e.mode !== 'recover') e.pos.y += clamp(T.skimmer.hover - e.pos.y, -6 * wdt, 6 * wdt) // back up to the hover height
-    if (e.kind !== 'bulwark' && e.mode !== 'lunge' && e.mode !== 'pounce' && d > EPS) e.facing = turnToward(e.facing, Math.atan2(dx, dz), 8 * wdt)
+    if (e.kind !== 'bulwark' && e.kind !== 'hive' && e.mode !== 'lunge' && e.mode !== 'pounce' && d > EPS) e.facing = turnToward(e.facing, Math.atan2(dx, dz), 8 * wdt)
     e.pos.x += (mx + e.vel.x) * wdt
     e.pos.z += (mz + e.vel.z) * wdt
     const decay = Math.exp(-T.frame.moveAccel * wdt) // knockback fades at the frame's accel rate
     e.vel.x *= decay
     e.vel.z *= decay
+    if (e.kind === 'hive') { e.vel.x = 0; e.vel.z = 0 } // nothing knocks the mound back
   }
+  placeParts(c)
 }
 
 const near3 = (a: Vec3, b: Vec3, r: number) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) <= r
@@ -1424,6 +1443,182 @@ function nestAi(c: Ctx, e: Enemy) {
   if (spores < T.nest.maxChildren * nests && s.enemies.length < T.caps.enemies) spawnEnemy(c, 'spore', e.pos)
 }
 
+// ---------------------------------------------------------------- the hive boss [HIV]
+/** Slot angles (from the hive's facing) and heights: plates on the four quarters, sacs on the flanks and the tail. */
+const PLATE_SLOTS = [PI / 4, -PI / 4, (3 * PI) / 4, (-3 * PI) / 4] // front-left, front-right, back-left, back-right
+const SAC_SLOTS = [PI / 2, -PI / 2, PI]
+
+function partOffset(T: Tuning, kind: 'plate' | 'sac', slot: number): { ang: number; r: number; y: number } {
+  const R = T.hive.radius
+  return kind === 'plate' ? { ang: PLATE_SLOTS[slot], r: R * 0.78, y: R * 0.35 } : { ang: SAC_SLOTS[slot], r: R * 1.05, y: R * 0.1 }
+}
+
+/** [HIV-1] Parts ride the hive; a part whose hive is gone dies with it. */
+function placeParts(c: Ctx) {
+  const { s, T } = c
+  for (const e of s.enemies) {
+    if (e.parent === undefined || e.hp <= 0) continue
+    const h = s.enemies.find((o) => o.id === e.parent && o.hp > 0)
+    if (!h) { e.hp = 0; c.burst.add(e.id); continue }
+    const o = partOffset(T, e.kind as 'plate' | 'sac', e.slot ?? 0)
+    const a = h.facing + o.ang
+    e.pos.x = h.pos.x + Math.sin(a) * o.r
+    e.pos.z = h.pos.z + Math.cos(a) * o.r
+    e.pos.y = h.pos.y + o.y
+    e.facing = a
+    if (h.mode === 'emerge') { e.mode = 'emerge'; e.t = h.t } else if (e.mode === 'emerge') { e.mode = 'hold'; e.t = 0 }
+  }
+}
+
+function spawnHive(c: Ctx, at: { x: number; z: number }) {
+  const { s, T } = c
+  spawnEnemy(c, 'hive', at)
+  const h = s.enemies[s.enemies.length - 1]
+  h.pos.x = at.x; h.pos.z = at.z
+  h.phase = 1
+  h.chargeIn = T.hive.chargeEvery
+  h.barrageIn = T.hive.barrageEvery * 0.6
+  for (let i = 0; i < PLATE_SLOTS.length; i++) { spawnEnemy(c, 'plate', at); Object.assign(s.enemies[s.enemies.length - 1], { parent: h.id, slot: i }) }
+  for (let i = 0; i < SAC_SLOTS.length; i++) { spawnEnemy(c, 'sac', at); Object.assign(s.enemies[s.enemies.length - 1], { parent: h.id, slot: i }) }
+  placeParts(c)
+}
+
+const partsOf = (s: GameState, h: Enemy, kind: 'plate' | 'sac') => s.enemies.filter((e) => e.parent === h.id && e.kind === kind && e.hp > 0)
+
+/** [HIV-2] The plate covering the quarter a blow comes from, if it stands (phase 3: none). */
+function coveringPlate(c: Ctx, h: Enemy, from: { x: number; z: number }): Enemy | null {
+  if ((h.phase ?? 1) >= 3) return null
+  const rel = wrapPi(Math.atan2(from.x - h.pos.x, from.z - h.pos.z) - h.facing)
+  let best: Enemy | null = null, bd = Infinity
+  for (const p of partsOf(c.s, h, 'plate')) {
+    const d = Math.abs(wrapPi(rel - PLATE_SLOTS[p.slot ?? 0]))
+    if (d <= PI / 4 + 1e-9 && d < bd) { bd = d; best = p }
+  }
+  return best
+}
+
+function hivePhase(c: Ctx, h: Enemy) {
+  const T = c.T.hive
+  const frac = h.hp / h.hpMax
+  const plates = partsOf(c.s, h, 'plate').length
+  const cur = h.phase ?? 1
+  h.phaseT = (h.phaseT ?? 0) + c.wdt
+  // one phase at a time; phase 2 lasts at least phase2MinSec
+  const want = frac <= T.phase3At || plates === 0 ? 3 : frac <= T.phase2At || plates <= 2 ? 2 : 1
+  const next = cur === 1 && want >= 2 ? 2 : cur === 2 && want === 3 && h.phaseT >= T.phase2MinSec ? 3 : cur
+  if (next > cur) {
+    h.phase = next as 2 | 3
+    h.phaseT = 0
+    const want = next
+    h.chargeIn = want === 3 ? T.waveWarn + 1 : T.chargeWarn + 1.5
+    c.ev.push({ type: 'phase', id: h.id, phase: h.phase })
+    // the brood answers: escorts from the vents farthest from the frame
+    const f = c.s.frame
+    const vents = [...c.M.arena.vents].sort((a, b) => Math.hypot(b.x - f.pos.x, b.z - f.pos.z) - Math.hypot(a.x - f.pos.x, a.z - f.pos.z))
+    const esc: EnemyKind[] = want === 2 ? ['stalker', 'stalker', 'skimmer', 'skimmer'] : ['stalker', 'stalker', 'stalker', 'mortar', 'skimmer']
+    esc.forEach((k, i) => { if (c.s.enemies.length < c.T.caps.enemies) spawnEnemy(c, k, vents[i % vents.length]) })
+  }
+}
+
+function hiveAi(c: Ctx, e: Enemy, d: number, ux: number, uz: number, move: (v: { x: number; z: number }) => void) {
+  const { s, T, M, wdt } = c
+  const H = T.hive
+  const f = s.frame
+  hivePhase(c, e)
+  const ph = e.phase ?? 1
+  const rage = ph >= 2 ? H.rageSpeed : 1
+  const reach = d - e.radius
+  if (e.mode === 'chase') {
+    e.facing = turnToward(e.facing, Math.atan2(f.pos.x - e.pos.x, f.pos.z - e.pos.z), H.turnRate * rage * wdt)
+    const F = fwd(e.facing)
+    if (reach > H.sweepRange * 0.6) move({ x: F.x * H.speed * rage, z: F.z * H.speed * rage })
+    e.attackIn -= wdt
+    e.chargeIn = (e.chargeIn ?? 0) - wdt
+    e.barrageIn = (e.barrageIn ?? 0) - wdt
+    if ((e.barrageIn ?? 0) <= 0) { // [HIV-6] the spore mortar barrage (slower in phase 1)
+      e.barrageIn = H.barrageEvery * (ph === 1 ? H.barragePhase1 : 1)
+      for (let i = 0; i < H.barrageShells; i++) {
+        const a = (i / H.barrageShells) * PI * 2 + rand(s) * 0.6
+        const p = predict(c, T.mortar.flightSec, 0.8)
+        const rr = i === 0 ? 0 : H.barrageSpread * (0.5 + rand(s) * 0.5)
+        lobShell(c, e, { x: p.x + Math.sin(a) * rr, y: 0, z: p.z + Math.cos(a) * rr }, e.radius * 1.6)
+      }
+    }
+    if (ph === 2 && (e.chargeIn ?? 0) <= 0 && reach > 6) { // [HIV-6] set for a charge down the lane through the frame
+      e.mode = 'pounce'; e.t = 0
+      e.facing = Math.atan2(f.pos.x - e.pos.x, f.pos.z - e.pos.z)
+      e.aim = { x: f.pos.x, y: 0, z: f.pos.z }
+      telegraph(c, e, 'charge', e.aim, H.chargeWarn)
+    } else if (ph === 3 && (e.chargeIn ?? 0) <= 0) { // [HIV-7] rear for a shockwave
+      e.mode = 'windup'; e.t = 0; e.aim = null
+      telegraph(c, e, 'wave', { x: e.pos.x, y: 0, z: e.pos.z }, H.waveWarn)
+    } else if (e.attackIn <= 0 && reach <= H.sweepRange) { // [HIV-5] the sweep
+      e.mode = 'windup'; e.t = 0
+      const F2 = fwd(e.facing)
+      e.aim = { x: e.pos.x + F2.x * e.radius * 0.5, y: 0, z: e.pos.z + F2.z * e.radius * 0.5 } // a stamp all round, reaching farther in front
+      telegraph(c, e, 'slam', e.aim, H.sweepWarn)
+    }
+  } else if (e.mode === 'windup') {
+    if (e.aim && e.t >= H.sweepWarn) {
+      const at = e.aim
+      c.ev.push({ type: 'slam', id: e.id, pos: { ...at }, radius: H.sweepRadius })
+      if (Math.hypot(f.pos.x - at.x, f.pos.z - at.z) <= H.sweepRadius && f.pos.y < 3.5) hitFrame(c, 'slam', H.sweepDamage, e, f.pos, H.sweepPoise)
+      e.mode = 'recover'; e.t = 0; e.aim = null
+    } else if (!e.aim && e.t >= H.waveWarn) {
+      const id = s.nextId++
+      s.projectiles.push({ id, kind: 'wave', targetId: null, owner: 'enemy', sourceId: e.id, pos: { x: e.pos.x, y: 0, z: e.pos.z }, vel: { x: 0, y: 0, z: 0 }, life: H.waveRange / H.waveSpeed, radius: e.radius, damage: H.waveDamage })
+      capProjectiles(c)
+      e.chargeIn = H.waveEvery
+      e.shots = (e.shots ?? 0) + 1
+      if (e.shots % 2 === 1) { e.t = H.waveWarn - H.waveGap; return } // a second ring follows the first
+      e.mode = 'recover'; e.t = 0
+    }
+  } else if (e.mode === 'pounce') { // the charge's set: still, the lane shown
+    if (e.t >= H.chargeWarn) { e.mode = 'lunge'; e.t = 0; e.shots = 0 }
+  } else if (e.mode === 'lunge') {
+    const F = fwd(e.facing)
+    move({ x: F.x * H.chargeSpeed, z: F.z * H.chargeSpeed })
+    if (e.shots === 0 && Math.hypot(f.pos.x - e.pos.x, f.pos.z - e.pos.z) <= e.radius + T.frame.radius && f.pos.y < e.radius * 1.4) {
+      e.shots = 1
+      hitFrame(c, 'charge', H.chargeDamage, e, f.pos, H.chargePoise)
+    }
+    const wall = Math.hypot(e.pos.x, e.pos.z) >= M.arena.radius - e.radius - 6
+    if (e.t >= H.chargeSec || wall) { e.mode = 'recover'; e.t = 0; e.chargeIn = H.chargeEvery }
+  } else if (e.mode === 'recover') {
+    if (e.t >= H.recoverSec) { e.mode = 'chase'; e.t = 0; e.attackIn = H.sweepEvery }
+  }
+}
+
+/** [HIV-3] A sac spawns a Spore beside it while there are few enough. */
+function sacAi(c: Ctx, e: Enemy) {
+  const { s, T, wdt } = c
+  e.attackIn -= wdt
+  if (e.attackIn > 0) return
+  e.attackIn = T.hive.sacSpawnEvery
+  const spores = s.enemies.filter((o) => o.kind === 'spore' && o.hp > 0).length
+  if (spores < T.hive.sacMaxSpores && s.enemies.length < T.caps.enemies) {
+    const out = fwd(e.facing)
+    spawnEnemy(c, 'spore', { x: e.pos.x + out.x * 3, z: e.pos.z + out.z * 3 })
+  }
+}
+
+/** A lobbed shell (MOR-3) from `e` to `aim`, launched `up` metres above it. */
+function lobShell(c: Ctx, e: Enemy, aim0: Vec3, up: number) {
+  const { s, T, M } = c
+  const from: Vec3 = { x: e.pos.x, y: e.pos.y + up, z: e.pos.z }
+  const pr = Math.hypot(aim0.x, aim0.z), lim = M.arena.radius - 2
+  const aim: Vec3 = pr > lim ? { x: (aim0.x / pr) * lim, y: 0, z: (aim0.z / pr) * lim } : { x: aim0.x, y: 0, z: aim0.z }
+  const g = T.frame.gravity, tf = T.mortar.flightSec
+  const id = s.nextId++
+  s.projectiles.push({
+    id, kind: 'shell', targetId: null, owner: 'enemy', sourceId: e.id, pos: from,
+    vel: { x: (aim.x - from.x) / tf, y: (aim.y - from.y + 0.5 * g * tf * tf) / tf, z: (aim.z - from.z) / tf },
+    life: tf + 1, radius: T.mortar.blastRadius, damage: T.mortar.damage, aim,
+  })
+  capProjectiles(c)
+  telegraph(c, e, 'shell', aim, tf)
+}
+
 /** [WEA-2] Creep withers over time, and fast once its Weaver is dead. */
 function creepStage(c: Ctx) {
   const { s, T, wdt } = c
@@ -1439,7 +1634,7 @@ export function onCreep(s: GameState, x: number, z: number): boolean {
   return false
 }
 
-/** [SWM-2] Enemies push apart, out of pillars and out of the frame; the frame is never pushed. */
+/** [SWM-2] Enemies push apart, out of pillars and out of the frame; the frame is never pushed (except out of the hive, HIV-1). */
 function separationStage(c: Ctx) {
   const { s, T, M } = c
   const f = s.frame
@@ -1448,6 +1643,7 @@ function separationStage(c: Ctx) {
     for (let j = i + 1; j < en.length; j++) {
       const a = en[i], b = en[j]
       if (Math.abs(a.pos.y - b.pos.y) > 3) continue // a Skimmer flies over the swarm
+      if (a.parent !== undefined || b.parent !== undefined) continue // parts ride the hive [HIV-1]
       let dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z
       const d0 = Math.hypot(dx, dz)
       const min = a.radius + b.radius
@@ -1460,6 +1656,17 @@ function separationStage(c: Ctx) {
     }
   }
   for (const e of en) {
+    if (e.parent !== undefined) continue // parts ride the hive [HIV-1]
+    if (e.kind === 'hive') { // [HIV-1] the mound is not shoved: it shoves the frame out of itself
+      const dx = f.pos.x - e.pos.x, dz = f.pos.z - e.pos.z
+      const d = Math.hypot(dx, dz), min = T.frame.radius + e.radius
+      if (d < min && f.pos.y < e.radius * 1.4) {
+        if (d < EPS) { f.pos.x = e.pos.x + min } else { f.pos.x = e.pos.x + (dx / d) * min; f.pos.z = e.pos.z + (dz / d) * min }
+        resolveCircle(f.pos, T.frame.radius, M)
+      }
+      resolveCircle(e.pos, e.radius, M)
+      continue
+    }
     if (f.pos.y <= e.pos.y + e.radius * 2) { // a hovering frame does not shove what is below it
       const dx = e.pos.x - f.pos.x, dz = e.pos.z - f.pos.z
       const d = Math.hypot(dx, dz), min = T.frame.radius + e.radius
@@ -1551,6 +1758,18 @@ function projectileStage(c: Ctx) {
   const keep: Projectile[] = []
   for (const p of [...s.projectiles]) {
     const pdt = p.owner === 'frame' ? c.dt : c.wdt // enemy bolts feel slow motion [PHASE-3]; the frame's shots do not
+    if (p.kind === 'wave') { // [HIV-7] a ring along the ground; a frame in the air clears it
+      p.radius += T.hive.waveSpeed * pdt
+      p.life -= pdt
+      const f = s.frame
+      const d = Math.hypot(f.pos.x - p.pos.x, f.pos.z - p.pos.z)
+      if (p.targetId === null && Math.abs(d - p.radius) <= T.hive.waveWidth + T.frame.radius * 0.5 && f.pos.y < T.hive.waveClear) {
+        p.targetId = 0 // it hits once
+        hitFrame(c, 'wave', p.damage, findEnemyAny(s, p.sourceId), { ...f.pos }, T.hive.wavePoise)
+      }
+      if (p.life > 0) keep.push(p)
+      continue
+    }
     if (p.kind === 'shell') { // [MOR-3] a lobbed shell: over the pillars, bursts where it lands
       p.vel.y -= T.frame.gravity * pdt
       p.pos.x += p.vel.x * pdt; p.pos.y += p.vel.y * pdt; p.pos.z += p.vel.z * pdt
@@ -1615,6 +1834,7 @@ const findEnemyAny = (s: GameState, id: number): Enemy | null => s.enemies.find(
 function deathStage(c: Ctx) {
   const { s } = c
   const alive: Enemy[] = []
+  let hiveDown: Enemy | null = null
   for (const e of s.enemies) {
     if (e.hp > 0) { alive.push(e); continue }
     if (!c.burst.has(e.id)) {
@@ -1626,17 +1846,26 @@ function deathStage(c: Ctx) {
       c.ev.push({ type: 'kill', id: e.id, kind: e.kind, source: c.killedBy.get(e.id) ?? 'gun', pos: enemyCentre(e) })
     }
     if (s.frame.lockId === e.id) { s.frame.lockId = null; c.ev.push({ type: 'lock', id: null }) } // [LOCK-2]
+    if (e.parent !== undefined && !c.burst.has(e.id)) c.ev.push({ type: 'partBreak', id: e.id, parentId: e.parent, kind: e.kind as 'plate' | 'sac', pos: enemyCentre(e) })
+    if (e.kind === 'hive') hiveDown = e
   }
   s.enemies = alive
+  if (hiveDown) { // [HIV-8] the swarm collapses with its mother hive
+    c.ev.push({ type: 'bossDown', id: hiveDown.id, pos: enemyCentre(hiveDown) })
+    for (const e of s.enemies) c.ev.push({ type: 'burst', id: e.id, pos: enemyCentre(e) })
+    s.enemies = []
+    s.surge.queue = []
+    s.projectiles = s.projectiles.filter((p) => p.owner === 'frame')
+  }
 }
 
 // ---------------------------------------------------------------- surges [MIS, DIR]
-const SURGE_KEYS: Record<Exclude<EnemyKind, 'nest'>, string> = { spore: 'spores', lancer: 'lancers', stalker: 'stalkers', mortar: 'mortars', bulwark: 'bulwarks', weaver: 'weavers', skimmer: 'skimmers' }
+const SURGE_KEYS: Record<Exclude<EnemyKind, 'nest' | 'hive' | 'plate' | 'sac'>, string> = { spore: 'spores', lancer: 'lancers', stalker: 'stalkers', mortar: 'mortars', bulwark: 'bulwarks', weaver: 'weavers', skimmer: 'skimmers' }
 
 /** [DIR-1] The surge's enemies in the order they come: kinds dealt round-robin so every pack is mixed. */
 function surgeQueue(def: Record<string, number>): EnemyKind[] {
   const left = new Map<EnemyKind, number>()
-  for (const k of ENEMY_KINDS) if (k !== 'nest') left.set(k, Math.max(0, Math.floor(def[SURGE_KEYS[k as Exclude<EnemyKind, 'nest'>]] ?? 0)))
+  for (const k of ENEMY_KINDS) if (k in SURGE_KEYS) left.set(k, Math.max(0, Math.floor(def[SURGE_KEYS[k as keyof typeof SURGE_KEYS]] ?? 0)))
   const out: EnemyKind[] = []
   for (;;) {
     let any = false
@@ -1691,6 +1920,7 @@ function surgeStage(c: Ctx) {
     const f = s.frame
     const order = M.arena.vents.map((v, i) => ({ i, d: Math.hypot(v.x - f.pos.x, v.z - f.pos.z) })).sort((a, b) => b.d - a.d)
     for (let n = 0; n < nests && n < order.length; n++) spawnEnemy(c, 'nest', M.arena.vents[order[n].i])
+    if ((def.boss ?? 0) > 0) spawnHive(c, M.arena.vents[order[0].i]) // [HIV-8] the hive rises at the vent farthest from the frame
   }
   if (sg.queue.length > 0) {
     sg.spawnTimer -= wdt

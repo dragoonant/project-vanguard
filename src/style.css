@@ -213,3 +213,14 @@ body.touch .hud-hint { display: none; }
 .hud-alert.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 .hud-alert.bad { color: #ff5a3a; text-shadow: 0 0 14px rgba(255, 70, 40, 0.9); }
 .hud-threat { position: absolute; left: 0; top: 0; width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent; border-bottom: 24px solid #ff4a2a; filter: drop-shadow(0 0 6px rgba(255, 74, 42, 0.9)); pointer-events: none; display: none; }
+
+/* [HIV-8] the boss bar: under the surge readout, centred */
+.hud-boss { position: absolute; left: 50%; top: 58px; transform: translateX(-50%); width: min(560px, 62vw); display: none; pointer-events: none; text-align: center; }
+.hud-boss.show { display: block; }
+.hud-boss-name { font-size: 12px; letter-spacing: 0.32em; color: var(--filament); text-shadow: 0 0 8px rgba(255, 179, 71, 0.6); margin-bottom: 4px; }
+.hud-boss-bar { position: relative; height: 8px; border: 1px solid rgba(255, 179, 71, 0.55); background: rgba(10, 8, 6, 0.55); }
+.hud-boss-fill { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #ffb347, #ffd9a0); box-shadow: 0 0 10px rgba(255, 179, 71, 0.7); transition: width 0.15s; }
+.hud-boss-fill.rage { background: linear-gradient(90deg, #ff5a3a, #ffb347); box-shadow: 0 0 12px rgba(255, 90, 58, 0.8); }
+.hud-boss-mark { position: absolute; top: -3px; bottom: -3px; width: 2px; background: rgba(111, 246, 255, 0.9); }
+.hud-boss-parts { font-size: 10px; letter-spacing: 0.24em; color: rgba(255, 220, 170, 0.75); margin-top: 3px; }
+@media (max-width: 700px) { .hud-boss { top: 46px; width: 70vw; } .hud-boss-name { font-size: 10px; letter-spacing: 0.2em; } }

@@ -354,3 +354,20 @@ test('SAV-1 (M2b): a version 2 save from before the movement change still contin
   await page.getByRole('button', { name: 'RESUME' }).click()
   expect((await page.evaluate(() => window.__pv.advance(1))).status).toBe('playing')
 })
+
+test('M3 (HIV-8): the boss sortie starts from the title, shows the boss bar, and the autopilot kills the Brood Mound', async ({ page }) => {
+  const errors = errorsOf(page)
+  await page.goto('./?seed=1')
+  await page.waitForFunction(() => !!window.__pv)
+  await page.evaluate(() => localStorage.removeItem('pv-save'))
+  await page.getByRole('button', { name: /HIVE ASSAULT/ }).click()
+  await expect.poll(() => page.evaluate(() => window.__pv.screen())).toBe('play')
+  await page.evaluate(() => { window.__pv.autopilot(true); window.__pv.advance(8) })
+  await expect(page.locator('.hud-boss')).toBeVisible()
+  await expect(page.locator('.hud-boss-name')).toContainText('BROOD MOUND')
+  await page.screenshot({ path: 'test-results/m3-boss.png' })
+  let status = 'playing'
+  for (let i = 0; i < 40 && status === 'playing'; i++) status = await page.evaluate(() => { window.__pv.advance(6); return window.__pv.state().status })
+  expect(status).toBe('won')
+  expect(errors).toEqual([])
+})

@@ -28,7 +28,7 @@ export function checkInvariants(prev: GameState | null, s: GameState): string[] 
   if (!(f.pos.y >= 0 && f.pos.y <= T.frame.hoverMax)) bad.push(`INV-2 frame y ${f.pos.y}`)
   for (const e of s.enemies) {
     if (!finite(e.pos.y, e.vel.x, e.vel.z)) bad.push(`INV-2 enemy ${e.id} not finite`)
-    inside(e.pos.x, e.pos.z, e.radius, `enemy ${e.id}`)
+    if (e.parent === undefined) inside(e.pos.x, e.pos.z, e.radius, `enemy ${e.id}`) // a hive part rides the hive and may overhang a pillar or the wall [HIV-1]
   }
   for (const p of s.projectiles) if (!finite(p.pos.x, p.pos.y, p.pos.z, p.vel.x, p.vel.y, p.vel.z)) bad.push(`INV-2 projectile ${p.id} not finite`)
   // INV-3

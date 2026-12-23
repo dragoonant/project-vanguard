@@ -91,8 +91,17 @@ export function autopilot(s: GameState, style: PilotStyle = 'fight'): PilotInput
   const open = fight ? nearest(emerged.filter((e) => (e.mode === 'stagger' || e.mode === 'recover') && hd(e) <= 18)) : null
   const closeThreat = nearest(emerged.filter((e) => e.kind !== 'nest' && hd(e) <= 10))
   const priority = fight ? nearest(emerged.filter((e) => e.kind === 'nest' || e.kind === 'mortar' || e.kind === 'weaver')) : null
-  if (open) target = open
+  // [HIV] the boss: the plate on the quarter we are on (then the next), else the sacs, else the core
+  const hive = fight ? emerged.find((e) => e.kind === 'hive') ?? null : null
+  let bossPart: Enemy | null = null
+  if (hive) {
+    const plates = emerged.filter((e) => e.kind === 'plate' && e.parent === hive.id)
+    const sacs = emerged.filter((e) => e.kind === 'sac' && e.parent === hive.id)
+    bossPart = nearest(plates) ?? nearest(sacs) ?? hive
+  }
+  if (open && open.kind !== 'hive') target = open
   else if (nearSpore && hd(nearSpore) <= 12) target = nearSpore
+  else if (bossPart) target = bossPart
   else if (fight && closeThreat) target = closeThreat
   else if (priority) target = priority
   else target = nearest(lancers.filter((e) => e.mode !== 'emerge')) ?? nearest(emerged.filter((e) => e.kind !== 'nest')) ?? nearest(emerged) ?? nearest(live)
@@ -118,7 +127,7 @@ export function autopilot(s: GameState, style: PilotStyle = 'fight'): PilotInput
       wz -= ((e.pos.z - f.pos.z) / d) * w
     }
   }
-  const band: [number, number] = !fight ? [18, 26] : target.kind === 'spore' ? SPORE_BAND : target.kind === 'lancer' || target.kind === 'mortar' || target.kind === 'skimmer' ? LANCER_BAND : [3, 9]
+  const band: [number, number] = !fight ? [18, 26] : hive && (target.kind === 'plate' || target.kind === 'sac' || target.kind === 'hive') ? [4, 10] : target.kind === 'spore' ? SPORE_BAND : target.kind === 'lancer' || target.kind === 'mortar' || target.kind === 'skimmer' ? LANCER_BAND : [3, 9]
   const ux = td > 1e-6 ? tx / td : 0, uz = td > 1e-6 ? tz / td : 0
   if (td > band[1]) { wx += ux; wz += uz }
   else if (td < band[0] && (target.kind === 'lancer' || !fight)) { wx -= ux; wz -= uz }
@@ -127,6 +136,13 @@ export function autopilot(s: GameState, style: PilotStyle = 'fight'): PilotInput
   if (fight && target.kind === 'bulwark' && target.shield > 0) { // flank: get round the shield
     const ang = Math.abs(Math.atan2(Math.sin(Math.atan2(f.pos.x - target.pos.x, f.pos.z - target.pos.z) - target.facing), Math.cos(Math.atan2(f.pos.x - target.pos.x, f.pos.z - target.pos.z) - target.facing)))
     if (ang < 1.4) orbit = 1.6
+  }
+  if (hive) { // keep off the hive's front (the sweep and the charge lane) by circling it
+    const rel = Math.atan2(f.pos.x - hive.pos.x, f.pos.z - hive.pos.z) - hive.facing
+    if (Math.abs(Math.atan2(Math.sin(rel), Math.cos(rel))) < 1.2) orbit = 1.8
+    const hx = f.pos.x - hive.pos.x, hz = f.pos.z - hive.pos.z, hdist = Math.hypot(hx, hz)
+    const lim = hive.radius + 3
+    if (hdist < lim && hdist > 1e-6) { wx += (hx / hdist) * 2; wz += (hz / hdist) * 2 }
   }
   wx += -uz * sign * orbit
   wz += ux * sign * orbit
@@ -180,6 +196,15 @@ export function autopilot(s: GameState, style: PilotStyle = 'fight'): PilotInput
     if (emerged.filter((e) => hd(e) <= 8).length >= 3) { out.skill1 = true; out.melee = false; out.fire = false }
     else if (lockedLancer && hd(lockedLancer) >= 12 && hd(lockedLancer) <= 30) { out.skill2 = true; out.melee = false; out.fire = false }
   }
+
+  // [HIV-7] jump the shockwave ring as it reaches the frame
+  if (fight) for (const p of s.projectiles) {
+    if (p.kind !== 'wave' || p.targetId !== null) continue
+    const d = Math.hypot(f.pos.x - p.pos.x, f.pos.z - p.pos.z)
+    const gap = d - p.radius
+    if (gap > -T.hive.waveWidth && gap < T.hive.waveSpeed * 0.45) { out.boost = true; out.dash = false }
+  }
+  if (fight && hive && hive.mode === 'windup' && !hive.aim && hive.t >= T.hive.waveWarn - 0.15) out.boost = true
 
   // --- dash toward an attack that is about to land (a Phase Step when it connects inside the window)
   if (f.dashCharges > 0 && f.vent <= 0 && !f.dash) {
@@ -235,6 +260,17 @@ function tellDodge(s: GameState, T: ReturnType<typeof resolveTuning>, fcY: numbe
       return { x: f.pos.x + (f.pos.x - e.pos.x), z: f.pos.z + (f.pos.z - e.pos.z) } // straight away
     }
     if (e.kind === 'skimmer' && e.mode === 'lunge' && Math.hypot(d, e.pos.y - fcY) < 12) return side(e)
+    if (e.kind === 'hive') { // [HIV-5, HIV-6] off the charge lane; out of the sweep
+      if (e.mode === 'pounce' && T.hive.chargeWarn - e.t <= 0.3) {
+        const F = { x: Math.sin(e.facing), z: Math.cos(e.facing) }
+        const rx = f.pos.x - e.pos.x, rz = f.pos.z - e.pos.z
+        const along = rx * F.x + rz * F.z, across = rx * F.z - rz * F.x
+        if (along > -2 && Math.abs(across) < e.radius + 4) { const sg = across >= 0 ? 1 : -1; return { x: f.pos.x + F.z * 12 * sg, z: f.pos.z - F.x * 12 * sg } }
+      }
+      if (e.mode === 'windup' && e.aim && T.hive.sweepWarn - e.t <= 0.2 && Math.hypot(f.pos.x - e.aim.x, f.pos.z - e.aim.z) < T.hive.sweepRadius + 2) {
+        return { x: f.pos.x + (f.pos.x - e.aim.x) * 2, z: f.pos.z + (f.pos.z - e.aim.z) * 2 }
+      }
+    }
   }
   for (const p of s.projectiles) {
     if (p.kind !== 'shell' || !p.aim) continue

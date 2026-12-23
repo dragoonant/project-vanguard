@@ -45,6 +45,14 @@ export function rushTarget(s: GameState): number | null {
   return best
 }
 
+/** [HIV-8] The boss bar: the hive's name, hp, phase marks and standing parts. */
+function bossHud(s: GameState, T: ReturnType<typeof resolveTuning>): Hud['boss'] {
+  const h = s.enemies.find((e) => e.kind === 'hive' && e.hp > 0)
+  if (!h) return null
+  const parts = (k: string) => s.enemies.filter((e) => e.parent === h.id && e.kind === k && e.hp > 0).length
+  return { name: 'BROOD MOUND', hp: h.hp, hpMax: h.hpMax, phase: h.phase ?? 1, marks: [T.hive.phase2At, T.hive.phase3At], plates: parts('plate'), sacs: parts('sac') }
+}
+
 export function hud(s: GameState): Hud {
   const T = resolveTuning(s.setup)
   const M = getMission(s.setup.missionId)
@@ -102,6 +110,7 @@ export function hud(s: GameState): Hud {
       frac: d.cd <= 0 ? 1 : 1 - d.cd / (d.kind === 'pike' ? T.pike.interval : T.aegis.rechargeSec),
     })),
     shieldUp: s.drones.some((d) => d.kind === 'aegis' && d.cd <= 0),
+    boss: bossHud(s, T),
   }
 }
 

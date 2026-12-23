@@ -122,8 +122,8 @@ export interface Drone {
   cd: number // pike: seconds to the next shot; aegis: seconds until the shield is back (0 = up)
 }
 
-export type EnemyKind = 'spore' | 'lancer' | 'stalker' | 'mortar' | 'bulwark' | 'weaver' | 'skimmer' | 'nest'
-export const ENEMY_KINDS: readonly EnemyKind[] = ['spore', 'lancer', 'stalker', 'mortar', 'bulwark', 'weaver', 'skimmer', 'nest']
+export type EnemyKind = 'spore' | 'lancer' | 'stalker' | 'mortar' | 'bulwark' | 'weaver' | 'skimmer' | 'nest' | 'hive' | 'plate' | 'sac'
+export const ENEMY_KINDS: readonly EnemyKind[] = ['spore', 'lancer', 'stalker', 'mortar', 'bulwark', 'weaver', 'skimmer', 'nest', 'hive', 'plate', 'sac']
 /** emerge -> the kind's own loop. pounce: a Spore's leap; lunge: a Stalker's dash or a Skimmer's dive; recover: open after it. */
 export type EnemyMode = 'emerge' | 'chase' | 'windup' | 'hold' | 'pounce' | 'lunge' | 'recover' | 'stagger'
 
@@ -146,12 +146,19 @@ export interface Enemy {
   aim: Vec3 | null // where a pounce, lunge or dive is headed
   shots: number // Lancer bolts left in this burst [LAN-5]
   pouncer: boolean // a Spore that leaps [SPR-6]
+  // M3 the hive boss [HIV]; absent on every other enemy
+  parent?: number // a part's hive
+  slot?: number // a part's place on the hive
+  phase?: 1 | 2 | 3 // the hive's phase
+  chargeIn?: number // the hive's seconds to its next charge (phase 2) or shockwave (phase 3)
+  barrageIn?: number // the hive's seconds to its next barrage
+  phaseT?: number // the hive's seconds in its current phase
 }
 
 /** [WEA-2] A patch of creep a Weaver laid: it slows the frame and stops it skating. */
 export interface Creep { x: number; z: number; r: number; life: number; owner: number }
 
-export type ProjectileKind = 'round' | 'bolt' | 'missile' | 'pike' | 'shell'
+export type ProjectileKind = 'round' | 'bolt' | 'missile' | 'pike' | 'shell' | 'wave'
 
 export interface Projectile {
   id: number
@@ -225,7 +232,7 @@ export interface GameState {
 }
 
 /** What hurt the frame: a Spore burst, a Lancer or Skimmer bolt, a Stalker claw, a Mortar shell, a Bulwark slam, a Skimmer dive. */
-export type EnemySource = 'burst' | 'bolt' | 'claw' | 'shell' | 'slam' | 'dive'
+export type EnemySource = 'burst' | 'bolt' | 'claw' | 'shell' | 'slam' | 'dive' | 'charge' | 'wave'
 
 /** [OVD-7] Damage the frame deals. */
 export type FrameSource = 'gun' | 'melee' | 'beam' | 'missile' | 'pike' | 'storm' | 'rush' | 'break'
@@ -261,7 +268,10 @@ export type GameEvent =
   | { type: 'skill'; kind: 'storm' | 'rush' }
   | { type: 'takeoff'; pos: Vec3 }
   | { type: 'land'; pos: Vec3; strength: number }
-  | { type: 'telegraph'; id: number; kind: EnemyKind; attack: 'pounce' | 'lunge' | 'shell' | 'slam' | 'dive' | 'burst'; at: Vec3; sec: number }
+  | { type: 'telegraph'; id: number; kind: EnemyKind; attack: 'pounce' | 'lunge' | 'shell' | 'slam' | 'dive' | 'burst' | 'charge' | 'wave'; at: Vec3; sec: number }
+  | { type: 'partBreak'; id: number; parentId: number; kind: 'plate' | 'sac'; pos: Vec3 }
+  | { type: 'phase'; id: number; phase: 1 | 2 | 3 }
+  | { type: 'bossDown'; id: number; pos: Vec3 }
   | { type: 'shellLand'; pos: Vec3; radius: number }
   | { type: 'slam'; id: number; pos: Vec3; radius: number }
   | { type: 'stagger'; id: number | 'frame'; pos: Vec3 }
@@ -318,6 +328,8 @@ export interface Hud {
   missilesReady: boolean
   drones: { kind: DroneKind; ready: boolean; frac: number }[] // frac 0..1 toward ready
   shieldUp: boolean // Aegis shield ready (false without Aegis)
+  // M3 [HIV-8]
+  boss: { name: string; hp: number; hpMax: number; phase: 1 | 2 | 3; marks: [number, number]; plates: number; sacs: number } | null
 }
 
 /** [SAV-2] What Continue names. */

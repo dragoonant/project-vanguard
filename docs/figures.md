@@ -32,6 +32,8 @@ The primitive stand-in (about 6.3 m, the reference colours) shows only if the GL
 
 ## 5. The Bloom (enemy look)
 Wet pearl-white chitin over dark iron ribs with bioluminescent cores; sector 1's accent is cold cyan (#5ff3e0). M1 stand-ins: **Spore** (a ribbed bulb about 2 m across on short legs, core swells and flares during its wind-up) and **Lancer** (a 4 m stalk with a glowing sac that pulses before it spits).
+M2b kinds, procedural in `src/client/bloom.ts`, each with its own tell pose and an amber ring while it is open: **Stalker** (long, low, four blade legs), **Mortar** (squat, a tube that tilts and recoils), **Bulwark** (a curved shield slab in front), **Weaver** (a soft body that trails creep), **Skimmer** (a flier with beating wings), **nest** (a ribbed mound ringed with sacs).
+M3 boss, the **Brood Mound** (concept `art/concepts/boss-brood-mound.jpg`): a domed hive about 14 m tall on six piled iron legs, a crushing two-jaw claw in front, a cyan slit over the core that widens when the core is exposed; four iron armour plates with cyan seams on its quarters and three translucent sacs on its flanks and tail, each its own enemy. In game it is procedural for now; a Hunyuan model from the concept is queued (D15).
 
 ## Sources
 Owner D2 (2026-12-22) and the A3 pick (batch 1, 2026-12-22); `docs/research/02-design-brief.md` 3, 5, 6, 8; `docs/research/concepts/PROMPTS.md`; KB rules 7, 13, 15, 23, 26.

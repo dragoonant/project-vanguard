@@ -15,6 +15,7 @@ const games = opt('--games', 50)
 const seconds = opt('--seconds', 300)
 const idle = args.includes('--idle')
 const kite = args.includes('--kite') // [SIM-2] the kite-only pilot
+const missionArg = args.includes('--mission') ? args[args.indexOf('--mission') + 1] : 'm1-yard' // [HIV-8] e.g. --mission m2-hive
 const loadoutArg = args.includes('--loadout') ? args[args.indexOf('--loadout') + 1] ?? '' : null
 const loadout = loadoutArg === null ? undefined : { drones: (loadoutArg === 'none' ? [] : loadoutArg.split(',')) as DroneKind[] }
 
@@ -29,7 +30,7 @@ const failures: string[] = []
 let failureCount = 0
 
 for (let seed = 1; seed <= games; seed++) {
-  let s: GameState = createGame({ missionId: 'm1-yard', seed, ...(loadout ? { loadout } : {}) })
+  let s: GameState = createGame({ missionId: missionArg, seed, ...(loadout ? { loadout } : {}) })
   const T = resolveTuning(s.setup)
   const maxTicks = Math.round(seconds / T.dt)
   let prev: GameState | null = null

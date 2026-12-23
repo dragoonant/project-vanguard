@@ -179,7 +179,19 @@ export class HudView {
     this.hint = el('div', 'hud-hint', this.root)
     this.flash = el('div', 'hud-flash', this.root)
     this.alertEl = el('div', 'hud-alert', this.root)
+    // [HIV-8] the boss bar
+    this.bossEl = el('div', 'hud-boss', this.root)
+    this.bossName = el('div', 'hud-boss-name', this.bossEl)
+    const bossBar = el('div', 'hud-boss-bar', this.bossEl)
+    this.bossFill = el('div', 'hud-boss-fill', bossBar)
+    this.bossMarks = [el('div', 'hud-boss-mark', bossBar), el('div', 'hud-boss-mark', bossBar)]
+    this.bossParts = el('div', 'hud-boss-parts', this.bossEl)
   }
+  private bossEl!: HTMLElement
+  private bossName!: HTMLElement
+  private bossFill!: HTMLElement
+  private bossMarks!: HTMLElement[]
+  private bossParts!: HTMLElement
 
   say(text: string, hot = false): void {
     this.callout.textContent = text
@@ -222,6 +234,15 @@ export class HudView {
 
   update(h: Hud, dt: number, lockScreen: { x: number; y: number } | null, flash: number, painted: { x: number; y: number }[] = []): void {
     if (this.alertT > 0 && (this.alertT -= dt) <= 0) this.alertEl.classList.remove('show')
+    const b = h.boss
+    this.bossEl.classList.toggle('show', !!b)
+    if (b) {
+      this.bossName.textContent = `${b.name} · ${b.phase === 1 ? 'ARMOURED' : b.phase === 2 ? 'ENRAGED' : 'CORE EXPOSED'}`
+      this.bossFill.style.width = `${(b.hp / b.hpMax) * 100}%`
+      this.bossFill.classList.toggle('rage', b.phase >= 2)
+      this.bossMarks.forEach((m, i) => { m.style.left = `${b.marks[i] * 100}%` })
+      this.bossParts.textContent = `PLATES ${b.plates} · SACS ${b.sacs}`
+    }
     const armourPct = Math.round((h.hp / h.hpMax) * 100)
     this.armourFill.style.height = `${(h.hp / h.hpMax) * 100}%`
     this.armourFill.classList.toggle('low', armourPct <= 30)

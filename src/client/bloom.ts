@@ -252,8 +252,104 @@ function makeNest(): EnemyView {
   return view('nest', group, body, core, coreMat, [], r * 1.2, sacs)
 }
 
+/** [HIV] The Brood Mound: a domed hive the size of a building on six piled iron legs, a crushing claw in front and a
+ *  slit down the dome over its core. Its plates and sacs are their own enemies, placed by the engine (HIV-1). */
+function makeHive(): EnemyView {
+  const group = new THREE.Group(), body = new THREE.Group()
+  group.add(body)
+  const r = tuning.hive.radius
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(r, 32, 20, 0, Math.PI * 2, 0, Math.PI * 0.6), chitin)
+  dome.scale.set(1.0, 0.9, 1.35)
+  dome.position.y = r * 0.35
+  dome.castShadow = true
+  body.add(dome)
+  for (let i = 0; i < 7; i++) { // iron ribs over the dome, front to back
+    const rib = new THREE.Mesh(new THREE.TorusGeometry(r * 1.02, 0.28, 6, 28, Math.PI), iron)
+    rib.position.set(0, r * 0.35, (i / 6 - 0.5) * r * 2.1)
+    rib.scale.set(1, 0.9, 1)
+    body.add(rib)
+  }
+  const coreMat = glowMat(COLORS.bloomCyan, 1.4)
+  const core = new THREE.Mesh(new THREE.SphereGeometry(r * 0.42, 16, 12), coreMat)
+  core.position.set(0, r * 0.95, 0)
+  body.add(core)
+  const slit = new THREE.Mesh(new THREE.BoxGeometry(r * 0.22, r * 0.55, r * 1.6), coreMat) // the seam over the core
+  slit.position.set(0, r * 1.18, 0)
+  body.add(slit)
+  // the crushing claw: two jaws in front
+  const claw = new THREE.Group()
+  for (const side of [-1, 1]) {
+    const jaw = new THREE.Mesh(new THREE.ConeGeometry(r * 0.28, r * 1.3, 6), iron)
+    jaw.rotation.set(Math.PI / 2 + 0.25, 0, side * 0.35)
+    jaw.position.set(side * r * 0.38, r * 0.25, r * 1.55)
+    claw.add(jaw)
+  }
+  body.add(claw)
+  const legs: THREE.Object3D[] = []
+  for (let i = 0; i < 6; i++) { // three a side, piled thick
+    const side = i < 3 ? -1 : 1, k = i % 3
+    const pivot = new THREE.Group()
+    pivot.position.set(side * r * 0.85, r * 0.45, (k - 1) * r * 0.85)
+    const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.75, r * 0.9, 7), iron)
+    upper.rotation.z = side * -1.0
+    upper.position.set(side * r * 0.35, r * 0.1, 0)
+    const lower = new THREE.Mesh(new THREE.ConeGeometry(0.7, r * 0.95, 7), chitin)
+    lower.rotation.z = Math.PI
+    lower.position.set(side * r * 0.72, -r * 0.3, 0)
+    pivot.add(upper, lower)
+    body.add(pivot)
+    legs.push(pivot)
+  }
+  return view('hive', group, body, core, coreMat, legs, r * 1.3, claw, slit)
+}
+
+/** [HIV-2] An armour plate: a cracked curved slab, cyan seams, facing out from its quarter (+z). */
+function makePlate(): EnemyView {
+  const group = new THREE.Group(), body = new THREE.Group()
+  group.add(body)
+  const r = tuning.hive.plateRadius
+  const slab = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.5, r * 1.5, r * 1.5, 16, 1, true, -0.55, 1.1), iron)
+  slab.material = new THREE.MeshStandardMaterial({ color: COLORS.iron, roughness: 0.6, metalness: 0.6, side: THREE.DoubleSide })
+  slab.position.z = -r * 1.1
+  slab.rotation.y = 0
+  slab.castShadow = true
+  body.add(slab)
+  const coreMat = glowMat(COLORS.bloomCyan, 1.2)
+  for (let i = -1; i <= 1; i++) { // the seams
+    const seam = new THREE.Mesh(new THREE.BoxGeometry(0.12, r * 1.3, 0.12), coreMat)
+    seam.position.set(i * r * 0.5, 0, r * 0.38 - Math.abs(i) * 0.12)
+    seam.rotation.z = i * 0.25
+    body.add(seam)
+  }
+  const core = new THREE.Mesh(new THREE.SphereGeometry(r * 0.16, 8, 6), coreMat)
+  core.position.z = r * 0.4
+  body.add(core)
+  return view('plate', group, body, core, coreMat, [], r)
+}
+
+/** [HIV-3] An egg sac: a swollen translucent sack lit from inside, with dark shapes curled in it. */
+function makeSac(): EnemyView {
+  const group = new THREE.Group(), body = new THREE.Group()
+  group.add(body)
+  const r = tuning.hive.sacRadius
+  const coreMat = glowMat(COLORS.bloomCyan, 1.6)
+  const skin = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 14), new THREE.MeshStandardMaterial({ color: 0x9fe8e0, transparent: true, opacity: 0.55, roughness: 0.15, emissive: new THREE.Color(COLORS.bloomCyan), emissiveIntensity: 0.35 }))
+  skin.scale.set(1, 1.2, 1)
+  body.add(skin)
+  const core = new THREE.Mesh(new THREE.SphereGeometry(r * 0.55, 12, 10), coreMat)
+  body.add(core)
+  for (let i = 0; i < 3; i++) {
+    const curl = new THREE.Mesh(new THREE.TorusGeometry(r * 0.32, r * 0.1, 5, 10, Math.PI * 1.4), iron)
+    curl.position.set(Math.cos(i * 2.1) * r * 0.4, (i - 1) * r * 0.35, Math.sin(i * 2.1) * r * 0.4)
+    curl.rotation.set(i, i * 1.7, 0)
+    body.add(curl)
+  }
+  return view('sac', group, body, core, coreMat, [], r)
+}
+
 const MAKERS: Record<Enemy['kind'], () => EnemyView> = {
   spore: () => makeSpore(), lancer: () => makeLancer(), stalker: makeStalker, mortar: makeMortar, bulwark: makeBulwark, weaver: makeWeaver, skimmer: makeSkimmer, nest: makeNest,
+  hive: makeHive, plate: makePlate, sac: makeSac,
 }
 
 /** Overlay every chitin mesh with an additive copy so one enemy can flash on a hit without touching the shared material. */
@@ -369,18 +465,19 @@ export class BloomViews {
       v.group.position.set(e.pos.x, e.pos.y, e.pos.z)
       const toFrame = Math.atan2(framePos.x - e.pos.x, framePos.z - e.pos.z)
       v.group.rotation.y = e.kind === 'spore' || e.kind === 'lancer' ? toFrame : e.kind === 'nest' ? 0 : e.facing
-      const def = tuning[e.kind] as unknown as { emergeSec: number; windupSec?: number; warnSec?: number; pounceWarnSec?: number }
+      const def = (e.kind === 'plate' || e.kind === 'sac' ? tuning.hive : tuning[e.kind]) as unknown as { emergeSec: number; windupSec?: number; warnSec?: number; pounceWarnSec?: number }
       const emerge = e.mode === 'emerge' ? Math.min(1, e.t / def.emergeSec) : 1
       if (e.kind !== 'skimmer') v.group.position.y = e.pos.y - (1 - emerge) * 3.5
       v.group.scale.setScalar(0.6 + 0.4 * emerge)
       // gait
       const speed = Math.hypot(e.vel.x, e.vel.z)
-      const rate = e.kind === 'spore' ? 14 : e.kind === 'stalker' ? 16 : e.kind === 'skimmer' ? 18 : e.kind === 'weaver' ? 9 : 5
+      const rate = e.kind === 'hive' ? 2.4 : e.kind === 'spore' ? 14 : e.kind === 'stalker' ? 16 : e.kind === 'skimmer' ? 18 : e.kind === 'weaver' ? 9 : 5
       v.phase += dt * rate * Math.min(1.5, 0.3 + speed / 6) * (e.kind === 'skimmer' ? 1.6 : 1)
       v.legs.forEach((l, i) => {
         if (e.kind === 'spore') l.rotation.z = (i < 3 ? -0.6 : 0.6) + Math.sin(v!.phase + i * 2.1) * 0.35
         else if (e.kind === 'skimmer') l.rotation.z = (i === 0 ? 1 : -1) * Math.sin(v!.phase) * (e.mode === 'lunge' ? 0.1 : 0.55)
         else if (e.kind === 'weaver') l.rotation.x = Math.sin(v!.phase + i * 1.3) * 0.18
+        else if (e.kind === 'hive') l.rotation.x = Math.sin(v!.phase + i * 2.1) * (e.mode === 'lunge' ? 0.5 : 0.22)
         else l.rotation.x = Math.sin(v!.phase + i * 1.6) * (e.kind === 'stalker' ? 0.45 : 0.25)
       })
       // wind-ups, tells and blows
@@ -388,7 +485,7 @@ export class BloomViews {
       let sx = 1, sy = 1, sz = 1
       v.body.position.x = 0
       v.body.rotation.x = 0
-      const tell = def.warnSec ?? def.pounceWarnSec ?? def.windupSec ?? 0.5
+      const tell = e.kind === 'hive' ? (e.phase === 3 ? tuning.hive.waveWarn : tuning.hive.sweepWarn) : def.warnSec ?? def.pounceWarnSec ?? def.windupSec ?? 0.5
       if (e.mode === 'windup' || (e.mode === 'pounce' && e.t < (def.pounceWarnSec ?? 0))) {
         const p = Math.min(1, e.t / (e.mode === 'pounce' ? (def.pounceWarnSec ?? 0.4) : e.kind === 'stalker' || e.kind === 'skimmer' ? tell : (def.windupSec ?? tell)))
         glow = 2 + p * 10 + Math.sin(time * 50) * p * 2
@@ -396,18 +493,26 @@ export class BloomViews {
         if (e.kind === 'spore' && e.mode === 'windup') { sx = sz = sy = 1 + p * 0.35 }
         else if (e.kind === 'spore' || e.kind === 'stalker') { sy = 1 - p * 0.35; sx = sz = 1 + p * 0.12 } // the crouch before a leap
         else if (e.kind === 'bulwark') { v.body.rotation.x = -p * 0.45; sy = 1 + p * 0.1 } // rears up to slam
+        else if (e.kind === 'hive') { v.body.rotation.x = -p * 0.22; sy = 1 + p * 0.08; v.body.position.x *= 3 } // rears
         else if (e.kind === 'mortar' && v.extra) v.extra.rotation.x = -0.35 - p * 0.25
         else if (e.kind === 'lancer') sx = sy = sz = 1 + p * 0.15
-      } else if (e.mode === 'pounce' || e.mode === 'lunge') { sz = 1.35; sy = 0.8; glow = 9 } // stretched out in the leap
+      } else if (e.kind === 'hive' && e.mode === 'pounce') { // [HIV-6] setting for the charge: low, shaking, the claw open
+        const p = Math.min(1, e.t / tuning.hive.chargeWarn)
+        v.body.rotation.x = p * 0.18; sy = 1 - p * 0.12; glow = 3 + p * 8
+        v.body.position.x = (Math.random() - 0.5) * p * 0.8
+      } else if (e.kind === 'hive' && e.mode === 'lunge') { v.body.rotation.x = 0.2; glow = 10 }
+      else if (e.mode === 'pounce' || e.mode === 'lunge') { sz = 1.35; sy = 0.8; glow = 9 } // stretched out in the leap
       else if (e.kind === 'bulwark' && e.mode === 'recover') v.body.rotation.x = 0.25 * Math.max(0, 1 - e.t * 3) // the slam's follow-through
       if (e.kind === 'mortar' && v.extra && e.mode === 'hold') v.extra.rotation.x += (-0.35 - v.extra.rotation.x) * Math.min(1, dt * 6)
       if (e.kind === 'bulwark' && v.extra) { v.extra.visible = e.shield > 0; if (v.extra2) (v.extra2 as THREE.Mesh).scale.setScalar(0.96 + Math.sin(time * 6) * 0.04) }
+      if (e.kind === 'hive' && e.phase === 3) { glow = Math.max(glow, 6 + Math.sin(time * 7) * 2.5); if (v.extra2) v.extra2.scale.set(2.2, 1.3, 1.1) } // [HIV-7] the core laid open
+      if (e.kind === 'sac') v.body.scale.setScalar(1 + Math.sin(time * 4 + e.id) * 0.06 + Math.max(0, 1 - e.attackIn) * 0.25)
       if (e.kind === 'nest' && v.extra) v.extra.children.forEach((c, i) => c.scale.setScalar(1 + Math.sin(time * 3 + i) * 0.12 + Math.max(0, 1 - e.attackIn) * 0.35))
       // [STG-2] staggered: it sags and a slow amber ring turns over it; recovering after a lunge or slam: the ring too
       const open = e.mode === 'stagger' || e.mode === 'recover'
       v.mark.visible = open
       if (open) {
-        v.mark.position.y = (e.kind === 'weaver' ? 5 : e.kind === 'nest' ? 5 : 4.2) + Math.sin(time * 5) * 0.15
+        v.mark.position.y = (e.kind === 'hive' ? 14 : e.kind === 'weaver' ? 5 : e.kind === 'nest' ? 5 : 4.2) + Math.sin(time * 5) * 0.15
         v.mark.rotation.z = time * 3
         markMat.opacity = e.mode === 'stagger' ? 0.95 : 0.45
         if (e.mode === 'stagger') { v.body.rotation.z = Math.sin(time * 9) * 0.12; sy *= 0.88; glow = 0.6 }

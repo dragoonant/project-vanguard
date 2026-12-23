@@ -44,3 +44,8 @@ These were follow-up edits in the VANGUARD v2 chat, each one editing the latest 
 
   Result: the shoulder missile blocks, forearm gatlings and wing blades came through. The silhouette is only somewhat wider than asked; the follow-up edit held the design well.
 - Sheet: `sheet-2-vanguard-armed.jpg`.
+
+## Boss: the Brood Mound (M3, 2026-12-22)
+Saved as `art/concepts/boss-brood-mound.jpg` (resized to 1600 px, metadata stripped). Gemini web app, a new chat, first try:
+> Create an image: concept art for an original science-fiction video game boss called the Brood Mound. A building-sized alien hive creature that crawls on six thick, armoured legs, about 30 metres long and 14 metres tall, shown in three-quarter view on a ruined colony cargo yard at dusk, with a 6-metre grey-blue war machine standing in the foreground for scale. Its body is a domed mound of wet pearl-white chitin over dark iron-black ribs. Four large separate armour plates bolt over its front-left, front-right, back-left and back-right quarters, each plate a cracked slab with glowing cyan seams. Three swollen translucent egg sacs hang along its flanks, glowing cyan from inside with silhouettes of small creatures. A deep vertical slit in the dome shows a hot cyan core behind ribs. A wide crushing claw at the front. Painterly, detailed, serious tone, muted palette of slate, ivory and amber with the cyan glow as the only cold colour. No text.
+

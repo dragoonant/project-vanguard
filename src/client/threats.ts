@@ -18,12 +18,30 @@ export class Threats {
   private v = new THREE.Vector3()
   private s = new THREE.Vector3()
   private slams: { x: number; z: number; r: number; t: number; sec: number; ring: Ring }[] = []
+  private lane: THREE.Mesh // [HIV-6] the hive's charge lane while it sets itself
+  private waves: THREE.Mesh[] = [] // [HIV-7] the shockwave rings
 
   constructor(private root: THREE.Object3D) {
     const n = tuning.weaver.creepMax * 4
     this.creep = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 28), new THREE.MeshStandardMaterial({ color: 0x2a1438, roughness: 0.35, metalness: 0.1, transparent: true, opacity: 0.82, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), n)
     this.creepGlow = new THREE.InstancedMesh(new THREE.RingGeometry(0.82, 1, 28), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xb46bff).multiplyScalar(1.4), transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }), n)
     for (const im of [this.creep, this.creepGlow]) { im.count = 0; im.frustumCulled = false; root.add(im) }
+    const laneGeo = new THREE.PlaneGeometry(1, 1)
+    laneGeo.translate(0, 0.5, 0) // the lane runs from the hive forward
+    this.lane = new THREE.Mesh(laneGeo, fillMat())
+    this.lane.rotation.order = 'YXZ'
+    this.lane.visible = false
+    root.add(this.lane)
+  }
+
+  private wave(i: number): THREE.Mesh {
+    while (this.waves.length <= i) {
+      const m = new THREE.Mesh(new THREE.TorusGeometry(1, 0.05, 6, 96), new THREE.MeshBasicMaterial({ color: new THREE.Color(0x6ff6ff).multiplyScalar(2), transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }))
+      m.rotation.x = Math.PI / 2
+      this.root.add(m)
+      this.waves.push(m)
+    }
+    return this.waves[i]
   }
 
   private ring(i: number): Ring {
@@ -78,6 +96,27 @@ export class Threats {
     }
     for (const sl of this.slams.filter((x) => x.t >= x.sec + 0.05)) { this.root.remove(sl.ring.group); sl.ring.edge.geometry.dispose(); sl.ring.fill.geometry.dispose() }
     this.slams = this.slams.filter((x) => x.t < x.sec + 0.05)
+    // [HIV-6] the charge lane: from the hive to the wall, as wide as the hive, brightening as it sets
+    const hive = s.enemies.find((e) => e.kind === 'hive' && e.mode === 'pounce')
+    this.lane.visible = !!hive
+    if (hive) {
+      const k = Math.min(1, hive.t / tuning.hive.chargeWarn)
+      this.lane.position.set(hive.pos.x, 0.1, hive.pos.z)
+      this.lane.rotation.set(-Math.PI / 2, hive.facing, 0)
+      this.lane.scale.set(hive.radius * 2, tuning.hive.chargeSpeed * tuning.hive.chargeSec, 1)
+      ;(this.lane.material as THREE.MeshBasicMaterial).opacity = 0.15 + k * 0.4 + Math.abs(Math.sin(time * (8 + k * 16))) * 0.15
+    }
+    // [HIV-7] shockwave rings: a bright band low on the ground, fading as they spread
+    let w = 0
+    for (const p of s.projectiles) {
+      if (p.kind !== 'wave') continue
+      const m = this.wave(w++)
+      m.visible = true
+      m.position.set(p.pos.x, 0.6, p.pos.z)
+      m.scale.set(p.radius, p.radius, tuning.hive.waveWidth * 22)
+      ;(m.material as THREE.MeshBasicMaterial).opacity = 0.35 + 0.6 * Math.min(1, p.life / 0.6)
+    }
+    for (let i = w; i < this.waves.length; i++) this.waves[i].visible = false
     // creep
     let c = 0
     for (const k of s.creep) {
@@ -102,5 +141,7 @@ export class Threats {
     this.slams = []
     this.creep.count = 0
     this.creepGlow.count = 0
+    this.lane.visible = false
+    for (const m of this.waves) m.visible = false
   }
 }

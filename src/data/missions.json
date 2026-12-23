@@ -78,7 +78,8 @@
           "bulwarks": 0,
           "weavers": 0,
           "skimmers": 0,
-          "nests": 0
+          "nests": 0,
+          "boss": 0
         },
         {
           "spores": 16,
@@ -88,7 +89,8 @@
           "bulwarks": 1,
           "weavers": 1,
           "skimmers": 3,
-          "nests": 0
+          "nests": 0,
+          "boss": 0
         },
         {
           "spores": 18,
@@ -98,7 +100,78 @@
           "bulwarks": 2,
           "weavers": 2,
           "skimmers": 4,
-          "nests": 2
+          "nests": 2,
+          "boss": 0
+        }
+      ]
+    },
+    {
+      "id": "m2-hive",
+      "name": "Sortie 02: The Brood Mound",
+      "brief": "The swarm's mother hive has crawled up out of the old foundry pits. Break its plates, burst its sacs and burn out its core.",
+      "arena": {
+        "radius": 80,
+        "playerStart": {
+          "x": 0,
+          "z": -55,
+          "yaw": 0
+        },
+        "pillars": [
+          {
+            "x": -58,
+            "z": 28,
+            "r": 4.5,
+            "h": 24
+          },
+          {
+            "x": 60,
+            "z": 24,
+            "r": 5,
+            "h": 18
+          },
+          {
+            "x": -50,
+            "z": -40,
+            "r": 3.5,
+            "h": 16
+          },
+          {
+            "x": 52,
+            "z": -42,
+            "r": 4,
+            "h": 22
+          }
+        ],
+        "vents": [
+          {
+            "x": 0,
+            "z": 40
+          },
+          {
+            "x": -62,
+            "z": 0
+          },
+          {
+            "x": 62,
+            "z": 0
+          },
+          {
+            "x": 0,
+            "z": -10
+          }
+        ]
+      },
+      "surges": [
+        {
+          "spores": 6,
+          "lancers": 2,
+          "stalkers": 0,
+          "mortars": 0,
+          "bulwarks": 0,
+          "weavers": 0,
+          "skimmers": 0,
+          "nests": 0,
+          "boss": 1
         }
       ]
     }

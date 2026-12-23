@@ -19,8 +19,10 @@ import { TouchControls } from './client/touch.ts'
 import { readSave, writeSave, clearSave, ago, storageError } from './client/save.ts'
 
 const DT = tuning.dt
-const MISSION = missions.missions[0]
 const params = new URLSearchParams(location.search)
+type Mission = (typeof missions.missions)[number]
+const missionById = (id: string | null): Mission => missions.missions.find((m) => m.id === id) ?? missions.missions[0]
+let MISSION: Mission = missionById(params.get('mission')) // ?mission=m2-hive opens on the boss
 
 // ---- rule 24: no long-press selection or callouts (CSS in base.css, listeners here) ----
 const editable = (t: EventTarget | null) => t instanceof HTMLElement && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)
@@ -31,7 +33,7 @@ document.addEventListener('contextmenu', (e) => { if (!editable(e.target)) e.pre
 const canvas = document.getElementById('view') as HTMLCanvasElement
 const ui = document.getElementById('ui') as HTMLElement
 const world = createWorld(canvas)
-buildArena(world.scene, MISSION)
+let arena = buildArena(world.scene, MISSION)
 preloadFrame().catch(() => {}) // rule 26: the frame model loads while the title shows; a failure shows the stand-in
 const frameModel = new VanguardModel()
 world.scene.add(frameModel.root)
@@ -186,7 +188,18 @@ function resetViews(): void {
   controls.latch()
 }
 
-function newGame(seed = Number(params.get('seed') ?? Math.floor(Math.random() * 1e9))): void {
+/** Rebuild the arena when the sortie changes (M3: the boss has its own yard). */
+function setMission(id: string): void {
+  if (id === MISSION.id) return
+  MISSION = missionById(id)
+  world.scene.remove(arena)
+  arena.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.geometry.dispose() })
+  arena = buildArena(world.scene, MISSION)
+  cam.obstacles = MISSION.arena.pillars
+}
+
+function newGame(seed = Number(params.get('seed') ?? Math.floor(Math.random() * 1e9)), missionId = MISSION.id): void {
+  setMission(missionId)
   // ?calm (tests of the HUD and controls only): the swarm never comes, so an idle frame is not attacked mid-check
   // ?sturdy (tests that need the swarm present): the frame cannot be staggered or destroyed
   const testTuning = { ...(params.has('calm') ? { mission: { firstSurgeDelay: 1e9 } } : {}), ...(params.has('sturdy') ? { frame: { hpMax: 1e6 }, stagger: { framePoiseMax: 1e9 } } : {}) }
@@ -206,6 +219,7 @@ function continueGame(): void {
   const read = readSave()
   if (!read || !read.ok) { refreshTitle(); return }
   state = read.save.snapshot
+  setMission(state.setup.missionId)
   resetViews()
   show('pause') // reopens on the same tick, paused
   hud.say('SYNC RESTORED')
@@ -227,7 +241,7 @@ function finish(): void {
   const h = query.hud(state)
   const won = state.status === 'won'
   ;(screens.end.querySelector('[data-result]') as HTMLElement).textContent = won ? 'SYNC HELD' : 'SYNC LOST'
-  ;(screens.end.querySelector('[data-sub]') as HTMLElement).textContent = won ? `${MISSION.name}: the yard is clear.` : `${MISSION.name}: the frame went down.`
+  ;(screens.end.querySelector('[data-sub]') as HTMLElement).textContent = won ? (MISSION.id === 'm2-hive' ? `${MISSION.name}: the mound is dead.` : `${MISSION.name}: the yard is clear.`) : `${MISSION.name}: the frame went down.`
   const st = h.stats
   const rows: [string, string][] = [
     ['Time', `${Math.floor(h.timeSec / 60)}:${String(Math.floor(h.timeSec % 60)).padStart(2, '0')}`],
@@ -269,8 +283,10 @@ function report(): string {
 
 function handleAction(action: string): void {
   switch (action) {
-    case 'new': {
-      const go = () => { closeModal(); clearSave(); newGame() }
+    case 'new':
+    case 'new-hive': {
+      const id = action === 'new-hive' ? 'm2-hive' : 'm1-yard'
+      const go = () => { closeModal(); clearSave(); newGame(undefined, id) }
       if (readSave()?.ok) openModal('confirm', 'Start a new sortie? The saved sortie will be discarded.', go)
       else go()
       break
@@ -368,10 +384,15 @@ function present(events: GameEvent[]): void {
       case 'shieldBreak': fx.shatter(e.pos); hud.alert('SHIELD BROKEN', 0.9); break
       case 'blocked': if (Math.random() < 0.35) fx.spark(e.pos, true); break
       case 'telegraph':
-        if (e.attack === 'slam') threats.slam(e.at, tuning.bulwark.slamRadius, e.sec)
+        if (e.attack === 'slam') threats.slam(e.at, e.kind === 'hive' ? tuning.hive.sweepRadius : tuning.bulwark.slamRadius, e.sec)
+        if (e.kind === 'hive' && e.attack === 'charge') { hud.alert('CHARGE', 1.2); rumble(0.4, 0.2, 300) }
+        if (e.kind === 'hive' && e.attack === 'wave') hud.alert('SHOCKWAVE · JUMP', 1.2)
         if (Math.hypot(e.at.x - state.frame.pos.x, e.at.z - state.frame.pos.z) < 16) incoming.push({ at: { ...e.at }, until: time + e.sec + 0.3, sec: e.sec })
         break
       case 'spawn': fx.emerge(e.pos); break
+      case 'partBreak': fx.shatter(e.pos); fx.burst(e.pos, e.kind === 'plate' ? 5 : 3.5); cam.kick(e.kind === 'plate' ? 10 : 6); rumble(0.8, 0.6, 260); hud.say(e.kind === 'plate' ? 'PLATE BROKEN' : 'SAC BURST', true); break
+      case 'phase': hud.alert(e.phase === 2 ? 'THE MOUND ENRAGES' : 'CORE EXPOSED', 2.2); cam.kick(14); rumble(1, 1, 500); break
+      case 'bossDown': fx.breakBlast(e.pos, 16); fx.burst(e.pos, 12); fx.shatter(e.pos); cam.kick(22); rumble(1, 1, 900); hud.alert('BROOD MOUND DOWN', 3); break
       case 'dash': fx.dash(state.frame.pos, e.dir); frameModel.onDash(e.dir, state.frame.legYaw); cam.kick(7); rumble(0.35, 0.5, 90); break
       case 'takeoff': fx.takeoff(e.pos); rumble(0.15, 0.2, 60); break
       case 'land': fx.land(e.pos, e.strength); frameModel.onLand(e.strength); rumble(0.3 + e.strength * 0.5, 0.2 + e.strength * 0.4, 90 + e.strength * 120); break
