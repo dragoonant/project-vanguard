@@ -2,7 +2,7 @@
 
 Codename; the title is open (Q4). Credited to **evilgouki**. Owner decisions carry the owner's words and a date (rule 14); the recommended default for every open question is written here and work continues on it (rule 20). Rewrite, do not append.
 
-**Status:** M1 and M1b (touch controls) done and live on Pages, 2026-12-22. Next: M2.
+**Status:** M1 and M1b (touch controls) done and live on Pages, 2026-12-22. M2 (Overdrive, drones, heavy weapons, the rigged frame) done 2026-12-22.
 
 ## 1. Decisions
 | # | Topic | Decision | Who / when | Source |
@@ -15,6 +15,10 @@ Codename; the title is open (Q4). Credited to **evilgouki**. Owner decisions car
 | D6 | Keyboard and mouse | **Mouse-look**: click to capture the mouse; mouse turns the camera, left button fires, right button or F melee, WASD, Shift dash, Space boost. | owner, 2026-12-22 (batch 1) | spec IN-1 |
 | D7 | Title | **Keep the codename** "Project Vanguard" until M2; decide with the rigged frame on screen. | owner, 2026-12-22 (batch 1) | |
 | D9 | Phone touch controls | **Touch controls on phones, before M2**: "There's no touch controls for mobile.  Add them". This widens D3: phones must work too (the pad stays first on desktop). A floating stick on the left half, a camera drag on the right half, and right-thumb buttons for rifle, blade, dash, boost and lock, plus a slot for Overdrive (M2). Shown on the first touch, or on a coarse pointer; hidden when a pad or keyboard is used. | owner, 2026-12-22 (relayed by the starting session) | spec TCH |
+| D10 | Frame model route (rule 15) | **Full pipeline in M2**: re-pose A3 in Gemini (Claude in Chrome), Hunyuan3D shape and paint on the local studio, rig on the assembly-forge 17-bone skeleton with extra dash, guard and overdrive clips, checked in `?gallery`. | owner, 2026-12-22 (batch 2) | `docs/figures.md` 4 |
+| D11 | GPU runs (rule 10) | **Approved for M2's frame model**: announce each job and run it without waiting, one job at a time, stop the studio after. Other GPU work still asks. | owner, 2026-12-22 (batch 2) | |
+| D12 | Drone name | The tracking drone is **Pike**; the Bloom enemy keeps "Lancer". | owner, 2026-12-22 (batch 2) | spec DRN-1 |
+| D13 | Difficulty | **One tuned difficulty until M5**; Story / Pilot / Ace arrive with the hangar. | owner, 2026-12-22 (batch 2) | |
 | D8 | Save key (rule 22) | `pv-save`; real-time autosave every 5 s, on surge start, pause and page hide (spec SAV-2). | default | spec SAV |
 
 ## 2. Open questions (each with a default; never blocks work)
@@ -24,10 +28,10 @@ Codename; the title is open (Q4). Credited to **evilgouki**. Owner decisions car
 | Q2 | Presentation concept | Reactor-sync cockpit | 2026-12-22, batch 1 | yes (D5) |
 | Q3 | KB+mouse camera | Mouse-look | 2026-12-22, batch 1 | yes (D6) |
 | Q4 | Title | Keep the codename | 2026-12-22, batch 1 | codename until M2 (D7) |
-| Q5 | Rig route for the frame (rule 15) | Re-pose A3, Hunyuan shape and paint, rig on the assembly-forge 17-bone skeleton, add dash/guard/overdrive clips | batch 2 (before the first GPU run, M2) | |
-| Q6 | GPU approval (rule 10) | Ask before each run | batch 2 | |
-| Q7 | Drone name clash (spec DRN-1) | The enemy keeps "Lancer"; the drone becomes "Pike" | batch 2 | |
-| Q8 | Difficulty | One tuned difficulty in M1; Story / Pilot / Ace in M5 | batch 2 | |
+| Q5 | Rig route for the frame (rule 15) | Re-pose A3, Hunyuan shape and paint, rig on the assembly-forge 17-bone skeleton, add dash/guard/overdrive clips | 2026-12-22, batch 2 | Full pipeline now (D10) |
+| Q6 | GPU approval (rule 10) | Ask before each run | 2026-12-22, batch 2 | Approve M2 runs now (D11) |
+| Q7 | Drone name clash (spec DRN-1) | The enemy keeps "Lancer"; the drone becomes "Pike" | 2026-12-22, batch 2 | Drone becomes Pike (D12) |
+| Q8 | Difficulty | One tuned difficulty in M1; Story / Pilot / Ace in M5 | 2026-12-22, batch 2 | One difficulty until M5 (D13) |
 
 Questions go through the multiple-choice UI, two batches of at most 4, recommended option first (rule 12).
 
@@ -36,7 +40,7 @@ KB rules 1, 2, 6, 8-13, 19-30 apply without re-asking. Adapted:
 - **22:** a real-time game snapshots on a timer and on pause/hide instead of per action (spec SAV-2).
 - **25 (tile picking):** not applicable; there are no tiles in a third-person action game.
 - **27 (mouse map for 3D boards):** replaced by the owner's mouse-look choice (D6); there is no board.
-- **26 (preload models):** applies from M2, when the first GLB lands; M1 uses a procedural stand-in only.
+- **26 (preload models):** applied in M2: the frame GLB preloads at boot, nothing shows while it loads, the stand-in only on a failed load.
 
 ## 4. Milestones
 | # | Milestone | Done when | Status | Date | Tokens (actual) |
@@ -44,7 +48,7 @@ KB rules 1, 2, 6, 8-13, 19-30 apply without re-asking. Adapted:
 | M0 | Scaffold, PLAN, spec with rule ids, presentation concept | Docs in place, `npm run build` green | done | 2026-12-22 | |
 | M1 | One arena, VANGUARD stand-in: move, heat, dash, Phase Step, melee, main gun, one wave of Spores and Lancers, save and Continue | Playable on Pages with a screenshot; gates green; autopilot e2e | done | 2026-12-22 | engine agent about 0.21M |
 | M1b | Touch controls for phones (D9) | Phone-size e2e: stick, each button, two fingers at once, a mission on touch input | done | 2026-12-22 | |
-| M2 | Overdrive plus 2 drones and the heavy weapon groups; the rigged frame GLB in place | Overdrive in sim and e2e; GLB through `?gallery` | | | |
+| M2 | Overdrive plus 2 drones and the heavy weapon groups; the rigged frame GLB in place | Overdrive in sim and e2e; GLB through `?gallery` | done | 2026-12-22 | sim 50/50, e2e 20/20, `?gallery` |
 | M3 | First hive boss with breakable parts and an enraged phase | Boss beaten by autopilot in sim | | | |
 | M4 | Mission layer: carrier hub, briefings, 3 missions, refit between them | Campaign save across missions | | | |
 | M5 | Hangar: parts, rarity, power cap, pilot tree, 2nd frame kit | Loadout changes stats in sim | | | |

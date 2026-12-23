@@ -284,7 +284,7 @@ describe('PHASE', () => {
 
   it('PHASE-2 a bolt whose Lancer is dead gives every effect except the blink', () => {
     const s = game({ dash: { speed: 0 } })
-    s.projectiles.push({ id: s.nextId++, owner: 'enemy', sourceId: 9999, pos: { x: 0, y: 2.8, z: -34 }, vel: { x: 0, y: 0, z: -32 }, life: 4, radius: 0.8, damage: 7 })
+    s.projectiles.push({ id: s.nextId++, kind: 'bolt', targetId: null, owner: 'enemy', sourceId: 9999, pos: { x: 0, y: 2.8, z: -34 }, vel: { x: 0, y: 0, z: -32 }, life: 4, radius: 0.8, damage: 7 })
     // the bolt flies toward -z, away; aim it at the frame instead
     s.projectiles[0].pos = { x: 0, y: 2.8, z: -34 }
     s.projectiles[0].vel = { x: 0, y: 0, z: -32 }

@@ -33,6 +33,11 @@ export class ChaseCamera {
     return tMin < 1 ? from.clone().lerp(to, Math.max(0.15, tMin - 0.02)) : to
   }
 
+  /** Where the rendered camera sits (no shake): the start of the crosshair ray [GUN-3]. null before the first frame. */
+  origin(): { x: number; y: number; z: number } | null {
+    return this.initialised ? { x: this.pos.x, y: this.pos.y, z: this.pos.z } : null
+  }
+
   reset(yaw: number): void {
     this.yaw = yaw
     this.pitch = -0.08

@@ -18,14 +18,17 @@ Measured from the reference (left figure):
 - Describe figures in head-heights, shares of height, widths and materials only. The banned word list is KB rule 23 and is not copied here.
 - No franchise names, marks or colour schemes in any prompt (rules 18, 29); a white and blue scheme with head antennae was refused once and reads as a known property.
 
-## 3. In-game stand-in (M1)
-Until the GLB lands, `src/client/vanguard.ts` builds the frame from primitives in the reference colours, about 9 m tall in world units: helmet with the amber visor band and side pods, shoulder missile blocks with 3x4 cell grids, two back cannons, a back wing blade, the rail rifle in the right hand, a left forearm gatling binder, ivory sub-plates. It animates procedurally (stride phase from distance travelled, lean, blade swing on melee, recoil). Rule 26 applies from the first GLB: preload, and the stand-in only for a failed load.
+## 3. In-game frame (M2) and the stand-in
+`public/models/vanguard.glb` (2.2 MB after `models:optimize`) is the frame in play: 17 bones, 11 clips (idle, walk, jump, fly, melee, shoot, hit, destroyed, dash, guard, overdrive), about 6.2 m to the helmet top. `src/client/vanguard.ts` picks the clip from the engine's Frame each drawn frame: walk scales with speed, melee is driven so the strike key lands when the engine's `strike` event fires, shoot holds the aim and kicks on each round, Storm spins the whole model, and the chest turns toward the aim while firing. The effect pieces (rifle muzzle, thrusters, drawn blade, cannon-tip, missile-cell and vent glows) sit on bones at measured body-frame points.
 
-## 4. Pipeline (M2, pending batch 2 Q5 and Q6)
-1. Re-pose A3 into the rig pose (arms out, weapons upright; assembly-forge `docs/figures.md`, "Rig pose"), in Gemini through Claude in Chrome, one foreground chat.
-2. Hunyuan3D shape and paint (local studio; announce GPU work, one job at a time, stop the studio after).
-3. Rig on the assembly-forge 17-bone shared skeleton; clips idle, walk, jump, fly (dash), melee, shoot, hit, destroyed, plus new dash, guard and overdrive.
-4. `models:optimize` (meshopt; `GLTFLoader.setMeshoptDecoder`), then the `?gallery` close-up check against the reference.
+The primitive stand-in (about 6.3 m, the reference colours) shows only if the GLB fails to load; nothing shows while it loads (rule 26). The loader sets the meshopt decoder.
+
+## 4. Pipeline (M2, owner D10 and D11), as run on 2026-12-22
+1. **Re-pose** in the original Gemini chat ("Mech Concept Art", whose last image is A3), so the design carries over. Prompt, in measurements and materials only: the same machine in normal mode, about 6.5 head-heights, legs about 45% of the height, shoulder blocks about 3.4 head-widths across, the same weapons; a neutral front-facing rigging pose with feet at shoulder width, arms about 30 degrees out with space at the torso, the rifle upright beside the right leg, cannons up, wing blade folded flat; square, plain white background. Result: `art/concepts/a3-rigpose-v1.jpg` (2048 px), passed the gate first time.
+2. **Hunyuan3D** image job on the local studio (seed 1234, 50 steps, octree 384, 60k faces, 1024 texture): about 3 minutes. Hunyuan turned the upright cannons into forward-pointing cannons over the shoulders (the beam's firing pose), which suits the game.
+3. **Rig** with `tools/rig/rig_machine.py vanguard` (Hunyuan 2.1 venv, bpy). The joints and the claims are in `tools/rig/rigs.json`: the rifle is its own `weapon_R` bone on the right hand, the gatling binder follows the left forearm, and the shoulder pods, cannons and back pack ride the chest. Melee swings the left arm (the blade side); the rifle arm aims. `--inspect` renders the joints, the weights and every key pose for checking by eye. The script adds dash, guard and overdrive to the donor clips.
+4. **`npm run models:optimize`** (dedup, prune, weld, WebP 1024, meshopt): 6.0 MB to 2.2 MB, skin and clips kept.
+5. **`?gallery`** check: the model loads rigged, a button per clip, a slow turntable (`docs/screenshots/m2-gallery.jpg`); e2e `M2 gallery`.
 
 ## 5. The Bloom (enemy look)
 Wet pearl-white chitin over dark iron ribs with bioluminescent cores; sector 1's accent is cold cyan (#5ff3e0). M1 stand-ins: **Spore** (a ribbed bulb about 2 m across on short legs, core swells and flares during its wind-up) and **Lancer** (a 4 m stalk with a glowing sac that pulses before it spits).

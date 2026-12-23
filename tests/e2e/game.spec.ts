@@ -4,6 +4,7 @@ import { test, expect, chromium, type Page } from '@playwright/test'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import missions from '../../src/data/missions.json' with { type: 'json' }
 
 const errorsOf = (page: Page) => {
   const errors: string[] = []
@@ -44,6 +45,80 @@ test('autopilot clears the mission and the end screen clears the save', async ({
   expect(await page.evaluate(() => localStorage.getItem('pv-save'))).toBeNull()
   await page.screenshot({ path: 'test-results/end-won.png' })
   expect(errors).toEqual([])
+})
+
+test('M2: a mission on autopilot uses Overdrive, the heavies and both drones', async ({ page }) => {
+  const errors = errorsOf(page)
+  await startSortie(page)
+  await page.evaluate(() => window.__pv.autopilot(true))
+  let status = 'playing'
+  for (let i = 0; i < 40 && status === 'playing'; i++) status = await page.evaluate(() => window.__pv.advance(5).status)
+  const st = await page.evaluate(() => window.__pv.state().stats)
+  expect(status).toBe('won')
+  expect(st.overdrives).toBeGreaterThanOrEqual(1)
+  expect(st.beams).toBeGreaterThan(0)
+  expect(st.missiles).toBeGreaterThan(0)
+  expect(st.pikeShots).toBeGreaterThan(0)
+  const text = await page.locator('#ui').innerText()
+  expect(text).not.toMatch(/undefined|NaN/)
+  expect(errors).toEqual([])
+})
+
+test('GUN-3 (owner bug): with the crosshair on an enemy and no lock, the rifle hits it', async ({ page }) => {
+  await startSortie(page)
+  const pillars = missions.missions[0].arena.pillars
+  let setup: { id: number; shots0: number; shotHits0: number } | null = null
+  for (let tries = 0; tries < 40 && !setup; tries++) {
+    await page.evaluate(() => window.__pv.advance(0.25))
+    // aim at a Spore 10-18 m out that the frame can see (no tower between): the old parallel aim always missed
+    // there (spec GUN-3 note). It runs straight at the frame,
+    // so it stays under the crosshair for a short burst
+    setup = await page.evaluate((pillars) => {
+      const pv = window.__pv
+      const s = pv.state()
+      const f = s.frame
+      const clear = (e: { pos: { x: number; z: number } }) => pillars.every((p) => {
+        const dx = e.pos.x - f.pos.x, dz = e.pos.z - f.pos.z
+        const t = Math.max(0, Math.min(1, ((p.x - f.pos.x) * dx + (p.z - f.pos.z) * dz) / (dx * dx + dz * dz)))
+        return Math.hypot(f.pos.x + dx * t - p.x, f.pos.z + dz * t - p.z) > p.r + 2
+      })
+      const dist = (e: { pos: { x: number; z: number } }) => Math.hypot(e.pos.x - f.pos.x, e.pos.z - f.pos.z)
+      const e = s.enemies.filter((x) => x.mode !== 'emerge' && clear(x) && dist(x) > 10 && dist(x) < 18).sort((a, b) => dist(a) - dist(b))[0]
+      if (!e) return null
+      const t = { x: e.pos.x, y: e.pos.y + e.radius, z: e.pos.z }
+      let yaw = Math.atan2(t.x - f.pos.x, t.z - f.pos.z), pitch = -0.1
+      for (let i = 0; i < 8; i++) {
+        const c = pv.look(yaw, pitch)!
+        yaw = Math.atan2(t.x - c.x, t.z - c.z)
+        pitch = Math.atan2(t.y - c.y, Math.hypot(t.x - c.x, t.z - c.z))
+      }
+      pv.look(yaw, pitch)
+      return { id: e.id, shots0: s.stats.shots, shotHits0: s.stats.shotHits }
+    }, pillars)
+  }
+  expect(setup).not.toBeNull()
+  await page.keyboard.down('KeyJ')
+  await page.evaluate(() => window.__pv.advance(0.35))
+  await page.keyboard.up('KeyJ')
+  const st = await page.evaluate(() => window.__pv.state().stats)
+  const target = await page.evaluate((id) => window.__pv.state().enemies.find((e) => e.id === id) ?? null, setup!.id)
+  const shots = st.shots - setup!.shots0
+  const landed = st.shotHits - setup!.shotHits0
+  expect(shots).toBeGreaterThan(2)
+  // three rounds kill a Spore, so the burst outlives its target: it must have died, or be taking hits
+  expect(landed).toBeGreaterThanOrEqual(2)
+  expect(target === null || target.hp < target.hpMax).toBe(true)
+})
+
+test('M2: Overdrive by keyboard: V starts it, V again breaks it', async ({ page }) => {
+  await startSortie(page)
+  await page.evaluate(() => { window.__pv.advance(6); window.__pv.fill({ od: 100 }) })
+  await page.keyboard.down('KeyV'); await page.evaluate(() => window.__pv.advance(0.05)); await page.keyboard.up('KeyV')
+  expect(await page.evaluate(() => window.__pv.state().frame.odLeft)).toBeGreaterThan(0)
+  await expect(page.locator('.hud-od-label')).toContainText('OVERDRIVE')
+  await page.evaluate(() => window.__pv.advance(1))
+  await page.keyboard.down('KeyV'); await page.evaluate(() => window.__pv.advance(0.05)); await page.keyboard.up('KeyV')
+  expect(await page.evaluate(() => window.__pv.state().stats.breaks)).toBe(1)
 })
 
 test('rule 22: play, close, reopen, Continue reopens the same tick, paused', async () => {
@@ -100,7 +175,7 @@ test('rule 22: an old-version save and a missing mission each say why', async ({
   await page.evaluate(() => localStorage.setItem('pv-save', JSON.stringify({ game: 'project-vanguard', version: 99 })))
   await page.reload()
   await expect(page.locator('[data-save-note]')).toContainText('another version')
-  await page.evaluate(() => localStorage.setItem('pv-save', JSON.stringify({ game: 'project-vanguard', version: 1, snapshot: { v: 1, frame: {}, enemies: [], status: 'playing', setup: { missionId: 'gone' } } })))
+  await page.evaluate(() => localStorage.setItem('pv-save', JSON.stringify({ game: 'project-vanguard', version: 2, snapshot: { v: 2, frame: {}, enemies: [], status: 'playing', setup: { missionId: 'gone' } } })))
   await page.reload()
   await expect(page.locator('[data-save-note]')).toContainText('no longer in the game')
 })
@@ -143,4 +218,28 @@ test('pause menu by keyboard: Escape pauses, Escape resumes', async ({ page }) =
   await page.screenshot({ path: 'test-results/pause.png' })
   await page.keyboard.press('Escape')
   await expect.poll(() => page.evaluate(() => window.__pv.screen())).toBe('play')
+})
+
+test('M2 gallery: the rigged frame model loads with its clips, and a sortie plays them (rule 26)', async ({ page }) => {
+  await page.goto('/?gallery')
+  await expect.poll(() => page.evaluate(() => window.__pv.model().status), { timeout: 20000 }).toBe('rigged')
+  const m = await page.evaluate(() => window.__pv.model())
+  for (const c of ['idle', 'walk', 'fly', 'melee', 'shoot', 'dash', 'guard', 'overdrive', 'destroyed']) expect(m.clips).toContain(c)
+  expect(m.bones).toContain('weapon_R')
+  await expect(page.locator('.gallery-clip')).toHaveCount(m.clips.length)
+  await page.locator('[data-clip="dash"]').click()
+  await expect.poll(() => page.evaluate(() => window.__pv.model().clip)).toBe('dash')
+
+  await page.goto('/')
+  await expect.poll(() => page.evaluate(() => window.__pv.model().status), { timeout: 20000 }).toBe('rigged')
+  const seen = await page.evaluate(() => {
+    const pv = window.__pv
+    pv.action('new')
+    if (pv.modal()) pv.action('yes')
+    pv.autopilot(true)
+    const s = new Set<string>()
+    for (let i = 0; i < 300 && pv.state().status === 'playing'; i++) { pv.advance(0.1); s.add(pv.model().clip) }
+    return [...s]
+  })
+  for (const c of ['walk', 'shoot', 'melee']) expect(seen).toContain(c)
 })

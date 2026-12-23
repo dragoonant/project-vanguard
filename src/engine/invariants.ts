@@ -45,5 +45,13 @@ export function checkInvariants(prev: GameState | null, s: GameState): string[] 
   // INV-6
   if (s.projectiles.length > T.caps.projectiles) bad.push(`INV-6 projectiles ${s.projectiles.length}`)
   if (s.enemies.length > T.caps.enemies) bad.push(`INV-6 enemies ${s.enemies.length}`)
+  // INV-7
+  if (!(f.od >= 0 && f.od <= T.overdrive.max)) bad.push(`INV-7 od ${f.od}`)
+  if (!(f.arc >= 0 && f.arc <= T.arc.max)) bad.push(`INV-7 arc ${f.arc}`)
+  if (!(f.missileAmmo >= 0 && f.missileAmmo <= T.missiles.ammo)) bad.push(`INV-7 missileAmmo ${f.missileAmmo}`)
+  if (f.painted.length > T.missiles.maxTargets || new Set(f.painted).size !== f.painted.length) bad.push(`INV-7 painted ${JSON.stringify(f.painted)}`)
+  if (!(f.beamCharge >= 0 && f.beamCharge <= T.beam.chargeMax + 1e-9)) bad.push(`INV-7 beamCharge ${f.beamCharge}`)
+  if (f.odLeft > 0 && f.od !== 0) bad.push(`INV-7 gauge ${f.od} while Overdrive runs`)
+  if (s.drones.length > T.drones.slots || new Set(s.drones.map((d) => d.kind)).size !== s.drones.length) bad.push('INV-7 drones')
   return bad
 }

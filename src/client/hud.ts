@@ -1,6 +1,7 @@
 // The reactor-sync cockpit HUD (docs/presentation-concept.md). Every number comes from query.hud [ARCH-4, rule 8].
 // No native tooltips anywhere.
 import type { Hud } from '../engine/types.ts'
+import tuning from '../data/tuning.json' with { type: 'json' }
 
 const SVGNS = 'http://www.w3.org/2000/svg'
 const RING_R = 54
@@ -36,6 +37,17 @@ export class HudView {
   private hint: HTMLElement
   private clock: HTMLElement
   private flash: HTMLElement
+  // M2
+  private odArc: SVGPathElement
+  private odLabel: HTMLElement
+  private arcFill: SVGRectElement
+  private beamFill: HTMLElement
+  private beamRow: HTMLElement
+  private mslNum: HTMLElement
+  private mslRow: HTMLElement
+  private droneRows: HTMLElement[] = []
+  private droneBox: HTMLElement
+  private paintMarks: HTMLElement[] = []
 
   constructor(parent: HTMLElement) {
     this.root = el('div', 'hud', parent)
@@ -100,8 +112,43 @@ export class HudView {
       svg.appendChild(rc)
       this.dashRecharge.push(rc)
     }
+    // Overdrive gauge: a second, outer 270-degree filament around the reactor [OVD-1]
+    const odTrack = document.createElementNS(SVGNS, 'path')
+    odTrack.setAttribute('d', arcPath(RING_R + 9))
+    odTrack.setAttribute('class', 'od-track')
+    svg.appendChild(odTrack)
+    this.odArc = document.createElementNS(SVGNS, 'path')
+    this.odArc.setAttribute('d', arcPath(RING_R + 9))
+    this.odArc.setAttribute('class', 'od-fill')
+    this.odArc.setAttribute('stroke-dasharray', '0 999')
+    svg.appendChild(this.odArc)
+    // Arc meter under the dash cells, with a notch at one skill's cost [ARC-1]
+    const arcTrack = document.createElementNS(SVGNS, 'rect')
+    arcTrack.setAttribute('x', '-27'); arcTrack.setAttribute('y', '40'); arcTrack.setAttribute('width', '54'); arcTrack.setAttribute('height', '3')
+    arcTrack.setAttribute('class', 'arc-track')
+    svg.appendChild(arcTrack)
+    this.arcFill = document.createElementNS(SVGNS, 'rect')
+    this.arcFill.setAttribute('x', '-27'); this.arcFill.setAttribute('y', '40'); this.arcFill.setAttribute('width', '0'); this.arcFill.setAttribute('height', '3')
+    this.arcFill.setAttribute('class', 'arc-fill')
+    svg.appendChild(this.arcFill)
+    const notch = document.createElementNS(SVGNS, 'rect')
+    notch.setAttribute('x', '-0.5'); notch.setAttribute('y', '38.5'); notch.setAttribute('width', '1'); notch.setAttribute('height', '6')
+    notch.setAttribute('class', 'arc-notch')
+    svg.appendChild(notch)
     this.heatNum = el('div', 'hud-heat-num', reactor)
     this.heatLabel = el('div', 'hud-heat-label', reactor, 'REACTOR')
+    this.odLabel = el('div', 'hud-od-label', reactor)
+
+    // right: the heavy groups and drones [BEAM, MSL, DRN]
+    const arms = el('div', 'hud-arms', this.root)
+    this.beamRow = el('div', 'arm-row', arms)
+    el('span', 'arm-name', this.beamRow, 'BEAM')
+    const bb = el('div', 'arm-bar', this.beamRow)
+    this.beamFill = el('div', 'arm-bar-fill', bb)
+    this.mslRow = el('div', 'arm-row', arms)
+    el('span', 'arm-name', this.mslRow, 'MSL')
+    this.mslNum = el('span', 'arm-num', this.mslRow)
+    this.droneBox = el('div', 'arm-drones', arms)
 
     this.callout = el('div', 'hud-callout', this.root)
     this.crosshair = el('div', 'hud-crosshair', this.root)
@@ -120,6 +167,11 @@ export class HudView {
     this.lockArc.setAttribute('r', '20')
     this.lockArc.setAttribute('class', 'lock-arc')
     lsvg.appendChild(this.lockArc)
+    for (let i = 0; i < 8; i++) {
+      const m = el('div', 'hud-paint', this.root)
+      m.style.display = 'none'
+      this.paintMarks.push(m)
+    }
     this.hint = el('div', 'hud-hint', this.root)
     this.flash = el('div', 'hud-flash', this.root)
   }
@@ -141,7 +193,7 @@ export class HudView {
     this.hint.textContent = text
   }
 
-  update(h: Hud, dt: number, lockScreen: { x: number; y: number } | null, flash: number): void {
+  update(h: Hud, dt: number, lockScreen: { x: number; y: number } | null, flash: number, painted: { x: number; y: number }[] = []): void {
     const armourPct = Math.round((h.hp / h.hpMax) * 100)
     this.armourFill.style.height = `${(h.hp / h.hpMax) * 100}%`
     this.armourFill.classList.toggle('low', armourPct <= 30)
@@ -175,6 +227,35 @@ export class HudView {
       const circ = 2 * Math.PI * 20
       this.lockArc.setAttribute('stroke-dasharray', `${(circ * frac).toFixed(1)} 999`)
     } else this.lock.style.display = 'none'
+
+    // Overdrive
+    const odFrac = h.odActive ? h.odLeft / tuning.overdrive.duration : h.od / h.odMax
+    this.odArc.setAttribute('stroke-dasharray', `${((RING_LEN + (RING_LEN * 9) / RING_R) * Math.min(1, odFrac)).toFixed(1)} 999`)
+    this.odArc.classList.toggle('ready', h.odReady)
+    this.odArc.classList.toggle('active', h.odActive)
+    this.odLabel.textContent = h.odActive ? `OVERDRIVE ${h.odLeft.toFixed(1)}${h.breakReady ? ' · BREAK' : ''}` : h.odReady ? 'OVERDRIVE READY' : ''
+    this.root.classList.toggle('od', h.odActive)
+    this.arcFill.setAttribute('width', (54 * Math.min(1, h.arc / h.arcMax)).toFixed(1))
+    this.arcFill.classList.toggle('ready', h.stormReady)
+    // heavies
+    this.beamFill.style.width = `${(h.beamCharge01 > 0 ? h.beamCharge01 : h.beamCooldownFrac) * 100}%`
+    this.beamRow.classList.toggle('charging', h.beamCharge01 > 0)
+    this.beamRow.classList.toggle('armed', h.beamArmed)
+    this.beamRow.classList.toggle('cold', !h.beamReady && h.beamCharge01 === 0)
+    this.mslNum.textContent = h.odActive ? 'FREE' : `${h.missileAmmo}${h.painted.length ? ` · ${h.painted.length} PAINTED` : ''}`
+    this.mslRow.classList.toggle('cold', !h.missilesReady)
+    while (this.droneRows.length < h.drones.length) this.droneRows.push(el('div', 'arm-drone', this.droneBox))
+    h.drones.forEach((d, i) => {
+      const r = this.droneRows[i]
+      r.textContent = `${d.kind === 'pike' ? 'PIKE' : 'AEGIS'} ${d.ready ? (d.kind === 'aegis' ? 'UP' : 'READY') : `${Math.round(d.frac * 100)}%`}`
+      r.classList.toggle('ready', d.ready)
+    })
+    this.paintMarks.forEach((m, i) => {
+      const p = painted[i]
+      if (!p) { m.style.display = 'none'; return }
+      m.style.display = 'block'
+      m.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -50%) rotate(45deg)`
+    })
 
     this.calloutT -= dt
     if (this.calloutT <= 0) this.callout.classList.remove('show')

@@ -234,7 +234,7 @@ describe('LAN Lancer', () => {
 
   it('LAN-4 a bolt lives boltLife seconds', () => {
     const s = game()
-    s.projectiles.push({ id: s.nextId++, owner: 'enemy', sourceId: 99, pos: { x: 0, y: 20, z: 0 }, vel: { x: 0, y: 0, z: 0.1 }, life: 4, radius: 0.8, damage: 7 })
+    s.projectiles.push({ id: s.nextId++, kind: 'bolt', targetId: null, owner: 'enemy', sourceId: 99, pos: { x: 0, y: 20, z: 0 }, vel: { x: 0, y: 0, z: 0.1 }, life: 4, radius: 0.8, damage: 7 })
     expect(play(s, idleInput(0), 3.9).state.projectiles).toHaveLength(1)
     expect(play(s, idleInput(0), 4.1).state.projectiles).toHaveLength(0)
   })
@@ -335,7 +335,7 @@ describe('MIS mission', () => {
 describe('EVT events', () => {
   it('EVT-1 the event union is emitted with its fields', () => {
     const seen = new Map<string, GameEvent>()
-    const runs = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => ({ seed, pilot: autopilot })).concat([{ seed: 1, pilot: () => idleInput(0) }]) // idle gets burst by Spores
+    const runs = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => ({ seed, pilot: autopilot })).concat([{ seed: 1, pilot: () => idleInput(0) }, { seed: 2, pilot: (s: GameState) => ({ ...idleInput(0), dash: s.tick % 90 === 0, melee: s.tick % 70 === 10 }) }]) // idle gets burst by Spores; the M2 autopilot kills too fast to need a dash
     for (const { seed, pilot } of runs) {
       let s = createGame({ missionId: 'm1-yard', seed })
       for (let i = 0; i < 60 * 200 && s.status === 'playing'; i++) {

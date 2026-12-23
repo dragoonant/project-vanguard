@@ -1,5 +1,5 @@
 export * from './types.ts'
-export { createGame, step, advance, view, stepInPlace, sanitiseInput } from './engine.ts'
+export { createGame, step, advance, view, stepInPlace, sanitiseInput, sanitiseLoadout } from './engine.ts'
 export { query } from './query.ts'
 export { autopilot } from './autopilot.ts'
 export { resolveTuning, getMission } from './tuning.ts'

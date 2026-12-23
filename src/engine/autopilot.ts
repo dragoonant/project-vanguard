@@ -1,6 +1,8 @@
 // A pure, deterministic CPU pilot: reads the same state the HUD does and returns one tick of input. No RNG of its own.
 // Used by the sim, the golden tests and the e2e. Behaviour: kite Spores at 14-20 m while firing, melee what gets close,
-// dash toward an attack that is about to land (which produces Phase Steps), let the rifle cool above ~78 heat.
+// dash toward an attack that is about to land (which produces Phase Steps), let the rifle cool above ~78 heat. M2: starts
+// Overdrive with a full gauge and 3+ enemies, Breaks it at 3 s left with 3+ enemies close, paints and fires missiles at 3+
+// candidates, charges the beam on far Lancers, Wing Storms a crowd and Blade Rushes a far Lancer.
 import type { Enemy, GameState, PilotInput } from './types.ts'
 import { idleInput } from './types.ts'
 import { getMission, resolveTuning } from './tuning.ts'
@@ -11,6 +13,7 @@ const LANCER_BAND: [number, number] = [16, 24]
 const FIRE_STOP_HEAT = 78
 const FIRE_START_HEAT = 45
 const MELEE_REACH = 6
+const ARC_BUILD_REACH = 14
 const SPORE_NEAR_DANGER = 8
 const DASH_BOLT_LEAD = 0.1
 const DASH_SPORE_LEAD = 0.12
@@ -112,9 +115,35 @@ export function autopilot(s: GameState): PilotInput {
   out.fire = heatOk && td <= T.gun.range
 
   const winding = spores.filter((e) => e.mode === 'windup' && hd(e) <= SPORE_NEAR_DANGER)
-  const closeEnemy = emerged.some((e) => hd(e) - e.radius <= MELEE_REACH)
+  // build Arc with the blades while the meter is short: the lunge reaches 16 m
+  const reach = f.arc < T.arc.stormCost ? ARC_BUILD_REACH : MELEE_REACH
+  const closeEnemy = emerged.some((e) => hd(e) - e.radius <= reach)
   if (closeEnemy && winding.length === 0) { out.melee = true; out.fire = false }
-  if (f.melee) out.fire = false
+  if (f.melee || f.skill) out.fire = false
+
+  // --- M2 weapons (all stateless: held buttons are read back from the frame's own flags)
+  const d3 = (e: Enemy) => Math.hypot(e.pos.x - f.pos.x, e.pos.y + e.radius - fcY, e.pos.z - f.pos.z)
+  const od = f.odLeft > 0
+  if (!od && f.od >= T.overdrive.max && live.length >= 3) out.overdrive = true
+  else if (od && f.odLeft <= 3 && f.odT >= T.overdrive.breakMinSec && emerged.filter((e) => d3(e) <= T.overdrive.breakRadius).length >= 3) out.overdrive = true
+
+  const free = !f.melee && !f.skill && f.vent <= 0
+  const cands = lockCandidates(s, out.camYaw, out.camPitch).filter((id) => { const e = live.find((x) => x.id === id); return !!e && d3(e) <= T.missiles.range })
+  if (f.missilesHeld) {
+    const want = Math.min(6, cands.length, od ? T.missiles.maxTargets : f.missileAmmo)
+    out.missiles = free && f.painted.length < want
+  } else out.missiles = free && !f.dash && cands.length >= 3 && (od || f.missileAmmo >= 3)
+
+  const farLancer = target.kind === 'lancer' && target.mode !== 'emerge' && td >= 15
+  if (f.beamCharge > 0) out.beam = free && farLancer && f.beamCharge < T.beam.chargeMax - 1e-9
+  else out.beam = free && !f.dash && farLancer && f.heat < 50 && f.beamCooldown <= 0
+  if (out.melee) { out.beam = false }
+
+  if (!f.skill && !f.dash && !f.melee && f.arc >= T.arc.stormCost) {
+    const lockedLancer = emerged.find((e) => e.id === f.lockId && e.kind === 'lancer')
+    if (emerged.filter((e) => hd(e) <= 8).length >= 3) { out.skill1 = true; out.melee = false; out.fire = false }
+    else if (lockedLancer && hd(lockedLancer) >= 12 && hd(lockedLancer) <= 30) { out.skill2 = true; out.melee = false; out.fire = false }
+  }
 
   // --- dash toward an attack that is about to land (a Phase Step when it connects inside the window)
   if (f.dashCharges > 0 && f.vent <= 0 && !f.dash) {

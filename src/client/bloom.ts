@@ -17,6 +17,20 @@ interface EnemyView {
   flash: number
   lastHp: number
   phase: number
+  flashMat?: THREE.MeshBasicMaterial // per-enemy white-hot overlay on the chitin, lit on every hit
+}
+
+/** Overlay every chitin mesh with an additive copy so one enemy can flash on a hit without touching the shared material. */
+function addHitFlash(v: EnemyView): void {
+  const mat = new THREE.MeshBasicMaterial({ color: 0xfff4e0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })
+  const shells: THREE.Mesh[] = []
+  v.body.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.material === chitin) shells.push(m) })
+  for (const m of shells) {
+    const o = new THREE.Mesh(m.geometry, mat)
+    o.scale.setScalar(1.04)
+    m.add(o)
+  }
+  v.flashMat = mat
 }
 
 function makeSpore(): EnemyView {
@@ -101,7 +115,7 @@ export class BloomViews {
   constructor(private parent: THREE.Object3D) {}
 
   clear(): void {
-    for (const v of this.views.values()) this.parent.remove(v.group)
+    for (const v of this.views.values()) { this.parent.remove(v.group); v.flashMat?.dispose() }
     this.views.clear()
   }
 
@@ -112,6 +126,7 @@ export class BloomViews {
       let v = this.views.get(e.id)
       if (!v) {
         v = e.kind === 'spore' ? makeSpore() : makeLancer()
+        addHitFlash(v)
         this.views.set(e.id, v)
         this.parent.add(v.group)
       }
@@ -141,16 +156,20 @@ export class BloomViews {
         swell = 1 + p * (e.kind === 'spore' ? 0.35 : 0.15)
         v.body.position.x = (Math.random() - 0.5) * p * 0.25
       } else v.body.position.x = 0
-      v.body.scale.setScalar(swell)
       if (v.lastHp >= 0 && e.hp < v.lastHp) v.flash = 1
       v.lastHp = e.hp
-      v.flash = Math.max(0, v.flash - dt * 8)
+      v.flash = Math.max(0, v.flash - dt * 7)
+      // a hit reads three ways: the chitin flashes white-hot, the body jolts back, and it squashes for a moment
+      v.body.scale.set(swell * (1 + v.flash * 0.12), swell * (1 - v.flash * 0.1), swell * (1 + v.flash * 0.12))
+      v.body.position.z = -v.flash * 0.45
+      if (v.flashMat) v.flashMat.opacity = v.flash * v.flash * 0.85
       v.coreMat.emissiveIntensity = glow + v.flash * 4
       chitin.emissive.setRGB(0, 0, 0)
     }
     for (const [id, v] of this.views) {
       if (!seen.has(id)) {
         this.parent.remove(v.group)
+        v.flashMat?.dispose()
         this.views.delete(id)
       }
     }

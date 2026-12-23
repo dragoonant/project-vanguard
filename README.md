@@ -6,19 +6,22 @@ An original third-person war-frame action game for the browser: controller first
 
 ![Mid-fight: blade drawn, lock on a Spore](docs/screenshots/m1-fight.png)
 
-## Status: M1, the first playable arena
+## Status: M2, Overdrive, drones and the heavy weapons
 - One arena (Sortie 01: Kessler Yard) and one wave of three surges of Spores (exploding chaff) and Lancers (ranged spitters).
-- VANGUARD as a procedural stand-in modelled on the A3 concept (`docs/research/concepts/a3-vanguard-armed-2.png`).
+- VANGUARD is a rigged 3D model of the A3 concept (`docs/research/concepts/a3-vanguard-armed-2.png`), with 11 clips. The procedural stand-in shows only if the model fails to load.
 - What the frame does:
   - move and boost-hover
   - reactor heat that vents at the redline
-  - 3 dash charges
-  - a **Phase Step**: dash just before a hit lands to blink behind the attacker in slow motion
-  - a three-hit wing-blade combo with a lunge
-  - the rail rifle with aim assist
-  - lock-on
+  - 3 dash charges, and a **Phase Step**: dash just before a hit lands to blink behind the attacker in slow motion
+  - a three-hit wing-blade combo with a lunge, hit-stop and hit sparks
+  - the rail rifle, which fires along the crosshair, with aim assist and lock-on
+  - **back beam cannons**: hold to charge, release to fire a piercing beam
+  - **shoulder missiles**: hold to paint up to 8 targets, release to fire homing missiles
+  - **Arc skills**: Wing Storm (a spinning area cut) and Blade Rush (a dash strike)
+  - **Overdrive**: fill the gauge by fighting, then 12 s of a faster frame, a free arsenal and a Phase Step on every hit; trigger it again to end early with a **Break** blast
+  - two drones: **Pike** (homing shots at the lock) and **Aegis** (a frontal shield)
 - Autosave and Continue: it reopens on the same tick, paused.
-- Overdrive, drones and the heavy weapon groups are specified for M2 (`docs/spec/10-rules.md` sections 11-13) but not built.
+- `?gallery` shows the frame model close up with a button per clip.
 
 ## Controls
 | | Controller (Xbox layout) | Keyboard and mouse |
@@ -26,12 +29,16 @@ An original third-person war-frame action game for the browser: controller first
 | Move / camera | Left stick / right stick | WASD / mouse (click to capture) or arrows |
 | Rail rifle | RT (hold) | Left button or J |
 | Wing blade | X (press again to chain) | Right button or F |
-| Dash / Phase Step | B or RB | Shift |
+| Dash / Phase Step | B | Shift |
 | Boost | A (hold) | Space |
-| Lock on | LB or R3 | Tab, R or middle button |
+| Lock on | R3 | Tab, R or middle button |
+| Beam cannons | RB (hold to charge, release) | E (hold, release) |
+| Missiles | LT (hold to paint, release) | Q (hold, release) |
+| Overdrive / Break | Y, or L3+R3 | V |
+| Wing Storm / Blade Rush | LB+X / LB+RT | 1 / 2 |
 | Pause | Menu | Esc or P |
 
-**Touch (phones):** a floating move stick appears under your left thumb, and a drag on the right half turns the camera. The right thumb has RIFLE (hold), BLADE, DASH, BOOST (hold) and LOCK; OVR is reserved for Overdrive in M2. II pauses. Several thumbs work at once. The overlay shows on touch and hides when a pad or keyboard is used.
+**Touch (phones):** a floating move stick appears under your left thumb, and a drag on the right half turns the camera. The right thumb has RIFLE (hold), BLADE, DASH, BOOST (hold), LOCK, BEAM (hold), MSL (hold), STORM, RUSH and OVR (BREAK while Overdrive runs). II pauses. Several thumbs work at once. The overlay shows on touch and hides when a pad or keyboard is used.
 
 ## Develop
 ```
@@ -41,7 +48,8 @@ npm run typecheck
 npm test               # engine tests, named by spec rule id
 npm run validate:data
 npm run sim            # 50 headless autopilot games, invariants after every tick
-npm run e2e            # Playwright: smoke, autopilot mission, save/Continue, rules 21, 22, 24, touch at phone size
+npm run e2e            # Playwright: smoke, autopilot mission, save/Continue, rules 21, 22, 24, touch at phone size, ?gallery
+npm run models:optimize # meshopt + WebP for public/models/*.glb (raw exports kept in tools/out/models/raw)
 ```
 The engine (`src/engine/`) is pure: fixed 60 Hz `step(state, input)`, plain-JSON state, seeded RNG, every number in `src/data/tuning.json`. The client (`src/client/`, `src/main.ts`) is plain three.js. `window.__pv.advance(sec)` and `window.__pv.autopilot(true)` drive the game deterministically for tests.
 

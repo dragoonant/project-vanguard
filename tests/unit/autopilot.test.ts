@@ -14,10 +14,10 @@ describe('autopilot and replay', () => {
     expect({ tick: r.tick, kills: r.stats.kills, hp: r.frame.hp, shots: r.stats.shots, status: r.status, surge: r.surge.index }).toMatchInlineSnapshot(`
       {
         "hp": 100,
-        "kills": 27,
-        "shots": 145,
+        "kills": 30,
+        "shots": 117,
         "status": "playing",
-        "surge": 1,
+        "surge": 2,
         "tick": 1800,
       }
     `)
@@ -36,7 +36,7 @@ describe('autopilot and replay', () => {
 
   it('the autopilot Phase Steps now and then', () => {
     let phase = 0
-    for (let seed = 1; seed <= 12; seed++) phase += advance(createGame({ missionId: 'm1-yard', seed }), autopilot, 200).state.stats.phaseSteps
+    for (let seed = 1; seed <= 30; seed++) phase += advance(createGame({ missionId: 'm1-yard', seed, loadout: { drones: [] } }), autopilot, 200).state.stats.phaseSteps
     expect(phase).toBeGreaterThan(0)
   })
 })

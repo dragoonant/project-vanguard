@@ -1,11 +1,41 @@
-// The VANGUARD stand-in (docs/figures.md section 3): the A3 walking arsenal built from primitives in the reference
-// colours, about 6.5 m tall, posed procedurally from the engine's Frame each drawn frame.
+// The VANGUARD frame view (docs/figures.md section 3). The rigged model `public/models/vanguard.glb` (A3 re-posed in
+// Gemini, Hunyuan3D shape and paint, rigged by tools/rig/rig_machine.py) plays its clips from the engine's Frame each
+// drawn frame. The primitive stand-in below, in the reference colours, shows only if the model fails to load (rule 26);
+// nothing shows while it loads. The stand-in's effect pieces (rifle muzzle, thrusters, drawn blade) are moved onto the
+// model's bones, so one set of effects serves both.
 import * as THREE from 'three'
+import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import type { Frame } from '../engine/types.ts'
 import tuning from '../data/tuning.json' with { type: 'json' }
 import { COLORS } from './world.ts'
 
 const mat = (color: number, rough = 0.62, metal = 0.45) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal })
+
+export const FRAME_GLB = `${import.meta.env.BASE_URL}models/vanguard.glb`
+const RIG_HEIGHT = 6.2 // metres from the soles to the helmet top; the GLB has the helmet top at 1.0 (rig_machine HEAD_TOP)
+const RIG_K = 1 / 0.945 // body-frame units (whole mesh 1.0 tall) to GLB units (helmet top 1.0): rigs.json head_top z
+const FPS = 30 // the clips are keyed at 30 frames a second
+
+let loading: Promise<GLTF> | null = null
+/** Start loading the frame model once; every caller shares the same promise (rule 26: preload before the sortie). */
+export function preloadFrame(): Promise<GLTF> {
+  if (!loading) {
+    const loader = new GLTFLoader()
+    loader.setMeshoptDecoder(MeshoptDecoder) // without it a meshopt GLB fails and the stand-in shows (KB gotcha)
+    loading = loader.loadAsync(FRAME_GLB)
+  }
+  return loading
+}
+
+/** A point in the rig's body frame (Blender axes: machine left +x, back +y, up +z) in the model's local metres. */
+const bodyPoint = (x: number, y: number, z: number) => new THREE.Vector3(x, z, -y).multiplyScalar(RIG_K * RIG_HEIGHT)
+const glowMat = (color: number) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })
+
+/** Clips the frame plays, and whether the view drives their time by hand (true) or lets the mixer run them (false). */
+const CLIPS = { idle: false, walk: false, fly: false, dash: false, guard: false, jump: false, hit: false, melee: true, shoot: true, overdrive: true, destroyed: true } as const
+export type ClipName = keyof typeof CLIPS
+export type ModelStatus = 'loading' | 'rigged' | 'standin'
 
 export class VanguardModel {
   root = new THREE.Group()
@@ -30,6 +60,26 @@ export class VanguardModel {
   private recoil = 0
   private lean = new THREE.Vector2()
   private prevHp = -1
+  private cannons: THREE.Group[] = []
+  private cannonGlow = new THREE.MeshStandardMaterial({ color: 0x1a0d00, emissive: new THREE.Color(0xffb060), emissiveIntensity: 0, roughness: 0.4 })
+  private cellMat = new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.4, metalness: 0.6, emissive: new THREE.Color(0xff9a3a), emissiveIntensity: 0 })
+  private cannonLift = 0
+  // the rigged model
+  status: ModelStatus = 'loading'
+  clip: ClipName = 'idle'
+  private rig = new THREE.Group()
+  private mixer: THREE.AnimationMixer | null = null
+  private actions = new Map<ClipName, THREE.AnimationAction>()
+  private weights = new Map<ClipName, number>()
+  private rigMats: THREE.MeshStandardMaterial[] = []
+  private chestBone: THREE.Object3D | null = null
+  private cellGlow = glowMat(0xff9a3a)
+  private tipGlow = glowMat(0xffc080)
+  private ventGlow = glowMat(0xff8a2a)
+  private surge = 0 // seconds left of the Overdrive surge clip
+  private wasOd = false
+  private deadT = 0
+  private forced: ClipName | null = null // the gallery's pick
 
   constructor() {
     const slate = mat(COLORS.slate)
@@ -123,9 +173,10 @@ export class VanguardModel {
       barrel.position.z = 1.1
       const housing = box(0.55, 0.55, 1.4, slateDark, 0, 0, -0.2, mount)
       housing.castShadow = true
-      const tip = cyl(0.26, 0.35, joint, mount)
+      const tip = cyl(0.26, 0.35, this.cannonGlow, mount)
       tip.rotation.x = Math.PI / 2
       tip.position.z = 2.9
+      this.cannons.push(mount)
     }
 
     // head at 5.55 m
@@ -143,7 +194,7 @@ export class VanguardModel {
 
     // shoulders with 3x4 missile grids
     const cellGeo = new THREE.CylinderGeometry(0.1, 0.1, 0.06, 8)
-    const cellMat = mat(0x15171a, 0.4, 0.6)
+    const cellMat = this.cellMat
     for (const [arm, s] of [[this.armL, 1], [this.armR, -1]] as const) {
       arm.shoulder.position.set(s * 1.32, 1.75, 0)
       this.torso.add(arm.shoulder)
@@ -208,6 +259,103 @@ export class VanguardModel {
     this.sword.rotation.x = Math.PI / 2
     this.sword.visible = false
     this.armR.elbow.add(this.sword)
+
+    this.body.visible = false // nothing while the model loads (rule 26)
+    this.root.add(this.rig)
+    preloadFrame().then((g) => this.attachRig(g), () => {
+      this.status = 'standin'
+      this.body.visible = true
+    })
+  }
+
+  /** Swap the stand-in for the rigged model and move the effect pieces onto its bones. */
+  private attachRig(gltf: GLTF): void {
+    const model = gltf.scene
+    model.scale.setScalar(RIG_HEIGHT)
+    model.traverse((o) => {
+      const m = o as THREE.Mesh
+      if (!m.isMesh) return
+      m.castShadow = true
+      m.receiveShadow = true
+      m.frustumCulled = false // skinned: the bind-pose bounds do not follow the clips
+      const src = m.material as THREE.MeshStandardMaterial
+      const own = src.clone()
+      own.emissive = new THREE.Color(0, 0, 0)
+      // the paint stage bakes its own light into the texture: dim it and keep it matte, or the ivory blooms white
+      own.color.setScalar(0.72)
+      own.roughness = 0.72
+      own.metalness = 0.28
+      m.material = own
+      this.rigMats.push(own)
+    })
+    this.rig.add(model)
+    this.mixer = new THREE.AnimationMixer(model)
+    for (const a of gltf.animations) {
+      if (!(a.name in CLIPS)) continue
+      const act = this.mixer.clipAction(a)
+      const name = a.name as ClipName
+      if (CLIPS[name]) act.paused = true
+      act.setEffectiveWeight(name === 'idle' ? 1 : 0)
+      act.play()
+      this.actions.set(name, act)
+      this.weights.set(name, name === 'idle' ? 1 : 0)
+    }
+    this.chestBone = model.getObjectByName('chest') ?? null
+
+    // effect pieces, placed at their body-frame points in the bind pose and carried by a bone from then on
+    this.root.updateMatrixWorld(true)
+    const holder = (bone: string, x: number, y: number, z: number): THREE.Group => {
+      const b = model.getObjectByName(bone) ?? model
+      const h = new THREE.Group()
+      const wp = this.root.localToWorld(bodyPoint(x, y, z))
+      b.add(h)
+      h.position.copy(b.worldToLocal(wp))
+      const want = this.root.getWorldQuaternion(new THREE.Quaternion())
+      h.quaternion.copy(b.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(want))
+      const bs = b.getWorldScale(new THREE.Vector3())
+      h.scale.set(1 / bs.x, 1 / bs.y, 1 / bs.z)
+      return h
+    }
+    // the rail rifle's muzzle, at the top of the upright rifle
+    const muzzle = holder('weapon_R', -0.23, -0.02, 0.99)
+    this.muzzle.position.set(0, 0, 0)
+    muzzle.add(this.muzzle)
+    // the drawn blade comes out of the left forearm binder and points down the arm
+    const blade = holder('hand_L', 0.3, -0.04, 0.44)
+    this.sword.position.set(0, 0, 0)
+    this.sword.rotation.set(Math.PI, 0, 0)
+    blade.add(this.sword)
+    // thrusters under the back pack
+    const back = [holder('chest', -0.05, 0.16, 0.6), holder('chest', 0.165, 0.16, 0.6)]
+    this.flames.forEach((fl, i) => { fl.position.set(0, -1.1, 0); back[i].add(fl) })
+    // beam cannon muzzles (the cannons point forward over the shoulders), the missile grids and the chest vents
+    for (const x of [-0.045, 0.175]) {
+      const tip = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), this.tipGlow)
+      holder('chest', x, -0.38, 0.97).add(tip)
+    }
+    for (const x of [-0.13, 0.245]) {
+      const cells = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.75), this.cellGlow)
+      holder('chest', x, -0.17, 0.81).add(cells)
+    }
+    for (const x of [-0.016, 0.133]) {
+      const v = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.22), this.ventGlow)
+      holder('chest', x, -0.15, 0.735).add(v)
+    }
+    this.status = 'rigged'
+  }
+
+  /** The gallery's clip pick (null gives the frame back to the engine). */
+  force(clip: ClipName | null): void {
+    this.forced = clip
+    this.deadT = 0
+    this.surge = 0
+  }
+
+  /** Bone names and clip names, for the gallery check. */
+  describe(): { status: ModelStatus; clips: string[]; bones: string[] } {
+    const bones: string[] = []
+    this.rig.traverse((o) => { if ((o as THREE.Bone).isBone) bones.push(o.name) })
+    return { status: this.status, clips: [...this.actions.keys()], bones }
   }
 
   /** Muzzle position in world space, for tracers and flashes. */
@@ -239,6 +387,14 @@ export class VanguardModel {
     this.lean.y += (THREE.MathUtils.clamp(-side / 50, -0.3, 0.3) - this.lean.y) * k
     this.body.rotation.x = this.lean.x * 0.5
     this.body.rotation.z = this.lean.y
+    this.rig.rotation.x = this.lean.x * 0.5
+    this.rig.rotation.z = this.lean.y
+    if (this.status === 'rigged') this.poseRig(f, dt)
+    else this.poseStandIn(f, time, k, grounded, amp)
+    this.effects(f, dt, time)
+  }
+
+  private poseStandIn(f: Frame, time: number, k: number, grounded: boolean, amp: number): void {
 
     const ph = this.stride
     const sw = Math.sin(ph) * 0.75 * amp
@@ -260,11 +416,28 @@ export class VanguardModel {
     this.armL.shoulder.rotation.set(-sw * 0.4 + breathe, 0, -0.12)
     this.armL.elbow.rotation.x = -0.35
     const melee = f.melee
-    this.rifle.visible = !melee
-    this.sword.visible = !!melee
-    this.wing.visible = !melee
+    const skill = f.skill
+    if (skill) {
+      this.rifle.visible = false
+      this.sword.visible = true
+      this.wing.visible = false
+      if (skill.kind === 'storm') {
+        const p = Math.min(1, skill.t / tuning.arc.stormTime)
+        this.torso.rotation.y = p * Math.PI * 2
+        this.armR.shoulder.rotation.set(-1.5, 0, -0.6)
+      } else {
+        this.torso.rotation.y = 0
+        this.armR.shoulder.rotation.set(skill.struck ? -0.4 : -2.6, 0, 0.1)
+      }
+      this.armR.elbow.rotation.x = -0.2
+      this.sword.rotation.set(Math.PI / 2, 0, 0)
+    }
+    if (!skill) this.rifle.visible = !melee
+    if (!skill) { this.sword.visible = !!melee; this.wing.visible = !melee }
     const aimLocal = THREE.MathUtils.euclideanModulo(f.aimYaw - f.yaw + Math.PI, Math.PI * 2) - Math.PI
-    if (melee) {
+    if (skill) {
+      // posed above
+    } else if (melee) {
       const st = tuning.melee.stepTime[melee.step]
       const p = Math.min(1, melee.t / st)
       const e = 1 - Math.pow(1 - p, 3)
@@ -286,6 +459,72 @@ export class VanguardModel {
     // keep the rifle level in the world when aiming, muzzle a little down when carried
     const armSum = this.armR.shoulder.rotation.x + this.armR.elbow.rotation.x
     this.rifle.rotation.x = -armSum + (f.firing ? 0 : 0.45)
+  }
+
+  /** Which clip the frame plays now, and its time when the view drives it by hand. */
+  private choose(f: Frame, dt: number): { clip: ClipName; t?: number; scale?: number } {
+    if (this.forced) {
+      const a = this.actions.get(this.forced)
+      if (!a || !CLIPS[this.forced]) return { clip: this.forced }
+      this.deadT = (this.deadT + dt) % a.getClip().duration
+      return { clip: this.forced, t: this.deadT }
+    }
+    const od = f.odLeft > 0
+    if (od && !this.wasOd) this.surge = 0.8
+    this.wasOd = od
+    if (f.hp <= 0) { this.deadT += dt; return { clip: 'destroyed', t: Math.min(this.deadT, 35 / FPS) } }
+    this.deadT = 0
+    if (this.surge > 0) { this.surge = Math.max(0, this.surge - dt); return { clip: 'overdrive', t: (0.8 - this.surge) } }
+    if (f.dash) return { clip: 'dash' }
+    if (f.skill) {
+      // Storm spins the whole frame with the blade out; Rush leads with the strike pose
+      const p = f.skill.kind === 'storm' ? Math.min(1, f.skill.t / tuning.arc.stormTime) : f.skill.struck ? 1 : 0.4
+      return { clip: 'melee', t: (1 + p * 19) / FPS }
+    }
+    if (f.melee) {
+      // wind-up to the strike (key 14) across the step, so the swing lands when the engine's strike event fires
+      const p = Math.min(1, f.melee.t / tuning.melee.stepTime[f.melee.step])
+      return { clip: 'melee', t: (1 + p * 19) / FPS }
+    }
+    if (f.pos.y > 0.3) return { clip: 'fly' }
+    if (f.firing) return { clip: 'shoot', t: (this.recoil > 0.35 ? 10 : 7) / FPS } // held on the aim, kicked on each shot
+    if (f.vent > 0) return { clip: 'guard' } // venting heat: hunkered down, arms across
+    const speed = Math.hypot(f.vel.x, f.vel.z)
+    if (speed > 1.5) return { clip: 'walk', scale: 0.6 + (1.3 * speed) / tuning.frame.moveSpeed }
+    return { clip: 'idle' }
+  }
+
+  private poseRig(f: Frame, dt: number): void {
+    const pick = this.choose(f, dt)
+    this.clip = pick.clip
+    const fade = 1 - Math.exp(-18 * dt)
+    for (const [name, act] of this.actions) {
+      const w0 = this.weights.get(name) ?? 0
+      const w = name === pick.clip ? w0 + (1 - w0) * fade : w0 * (1 - fade)
+      this.weights.set(name, w < 0.002 ? 0 : w)
+      act.setEffectiveWeight(w < 0.002 ? 0 : w)
+      if (name === pick.clip) {
+        if (pick.t !== undefined) act.time = pick.t
+        act.timeScale = pick.scale ?? 1
+      }
+    }
+    this.mixer!.update(dt)
+    // Storm: the whole frame turns with the blade
+    this.rig.rotation.y = f.skill?.kind === 'storm' ? Math.min(1, f.skill.t / tuning.arc.stormTime) * Math.PI * 2 : 0
+    // while firing, the chest turns toward the aim (about the model's up axis)
+    const aimLocal = THREE.MathUtils.euclideanModulo(f.aimYaw - f.yaw + Math.PI, Math.PI * 2) - Math.PI
+    if (this.chestBone && f.firing && !f.melee && !f.skill && this.forced === null) {
+      const c = this.chestBone
+      c.parent!.updateWorldMatrix(true, false)
+      const pq = c.parent!.getWorldQuaternion(new THREE.Quaternion())
+      const up = new THREE.Vector3(0, 1, 0).applyQuaternion(this.root.getWorldQuaternion(new THREE.Quaternion()))
+      const twist = new THREE.Quaternion().setFromAxisAngle(up, THREE.MathUtils.clamp(aimLocal, -0.9, 0.9))
+      c.quaternion.premultiply(pq.clone().invert().multiply(twist).multiply(pq))
+    }
+    this.sword.visible = !!f.melee || !!f.skill || this.forced === 'melee'
+  }
+
+  private effects(f: Frame, dt: number, time: number): void {
     this.recoil = Math.max(0, this.recoil - dt * 14)
     ;(this.muzzle.material as THREE.MeshBasicMaterial).opacity = this.recoil * 0.95
     this.muzzle.scale.setScalar(0.6 + this.recoil)
@@ -297,15 +536,29 @@ export class VanguardModel {
       fl.scale.set(1, thrust * (0.8 + Math.random() * 0.4), 1)
     }
 
-    // heat glow, vent and hit flash
+    // heavies: the back cannons drop from carry to level while charging or in Overdrive; tips glow with the charge
+    const od = f.odLeft > 0
+    const charge = f.beamCharge / tuning.beam.chargeMax
+    const lift = charge > 0 || od ? 1 : 0
+    this.cannonLift += (lift - this.cannonLift) * (1 - Math.exp(-12 * dt))
+    for (const m of this.cannons) m.rotation.x = -0.55 + this.cannonLift * 0.5
+    this.cannonGlow.emissiveIntensity = charge > 0 ? 1 + charge * 5 + Math.sin(time * 40) * charge : od ? 2.2 : 0
+    // missile cells light while painting and through Overdrive
+    this.cellMat.emissiveIntensity = f.painted.length > 0 ? 1.2 + Math.sin(time * 20) * 0.6 : od ? 1.6 : 0
+    this.cellGlow.opacity = this.cellMat.emissiveIntensity * 0.4
+    this.tipGlow.opacity = Math.min(1, this.cannonGlow.emissiveIntensity * 0.22)
+
+    // heat glow, vent and hit flash; Overdrive runs every vent white-hot
     const heatFrac = f.heat / tuning.heat.max
-    this.glowMats[0].emissiveIntensity = f.vent > 0 ? 3 + Math.sin(time * 30) * 1 : 0.2 + heatFrac * heatFrac * 3
+    this.glowMats[0].emissiveIntensity = od ? 4 + Math.sin(time * 12) * 1.2 : f.vent > 0 ? 3 + Math.sin(time * 30) * 1 : 0.2 + heatFrac * heatFrac * 3
+    this.ventGlow.opacity = Math.min(1, Math.max(0, this.glowMats[0].emissiveIntensity - 0.3) * 0.25)
     if (this.prevHp >= 0 && f.hp < this.prevHp) this.hitFlash = 1
     this.prevHp = f.hp
     this.hitFlash = Math.max(0, this.hitFlash - dt * 6)
     const invuln = f.invuln > 0 && !f.dash
-    for (const m of this.paintMats) {
-      m.emissive.setRGB(this.hitFlash * 0.9, this.hitFlash * 0.2 + (invuln ? 0.12 : 0), invuln ? 0.1 : 0)
+    for (const m of this.status === 'rigged' ? this.rigMats : this.paintMats) {
+      const o = od ? 0.035 + Math.sin(time * 6) * 0.012 : 0 // a faint amber heat in the paint; the vents carry the glow
+      m.emissive.setRGB(this.hitFlash * 0.9 + o, this.hitFlash * 0.2 + (invuln ? 0.12 : 0) + o * 0.6, (invuln ? 0.1 : 0) + o * 0.25)
     }
   }
 }

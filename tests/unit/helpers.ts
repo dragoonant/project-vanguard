@@ -1,12 +1,12 @@
 import { advance, createGame, idleInput } from '../../src/engine/index.ts'
-import type { Enemy, EnemyKind, EnemyMode, GameEvent, GameState, PilotInput, Setup } from '../../src/engine/index.ts'
+import type { DroneKind, Enemy, EnemyKind, EnemyMode, GameEvent, GameState, PilotInput, Setup } from '../../src/engine/index.ts'
 import { resolveTuning } from '../../src/engine/index.ts'
 
 export const DT = 1 / 60
 
 /** A game with the first surge pushed out of reach, so a test places its own enemies. */
-export function game(tuning: Setup['tuning'] = {}, seed = 1): GameState {
-  return createGame({ missionId: 'm1-yard', seed, tuning: { ...tuning, mission: { firstSurgeDelay: 1e9, ...(tuning?.mission ?? {}) } } })
+export function game(tuning: Setup['tuning'] = {}, seed = 1, drones: DroneKind[] = []): GameState {
+  return createGame({ missionId: 'm1-yard', seed, loadout: { drones }, tuning: { ...tuning, mission: { firstSurgeDelay: 1e9, ...(tuning?.mission ?? {}) } } })
 }
 
 export const inp = (o: Partial<PilotInput> = {}): PilotInput => ({ ...idleInput(0), ...o })
@@ -34,3 +34,18 @@ export const dist2 = (a: { x: number; z: number }, b: { x: number; z: number }) 
 
 /** A pilot that presses `press` on the first tick only and is idle afterwards (dash, melee and lockCycle are presses). */
 export const once = (s: GameState, press: PilotInput) => (st: GameState): PilotInput => (st.tick === s.tick ? press : idleInput(0))
+
+/** A frame on the west edge facing +x (yaw pi/2) along a pillar-free line (z = -10), or through the pillar at (0,-4) with z = -4. */
+export function west(s: GameState, z = -10): PilotInput {
+  s.frame.pos = { x: -60, y: 0, z }
+  s.frame.yaw = Math.PI / 2
+  return inp({ camYaw: Math.PI / 2 })
+}
+
+/** A stationary, nearly unkillable target: it stays where it is put and never attacks (emerging, so it is not a lock candidate). */
+export const dummy = (s: GameState, x: number, z: number, hp = 1e5) =>
+  put(s, 'lancer', x, z, 'emerge', { t: -1e6, hp, hpMax: hp })
+
+/** A lock candidate that never attacks: a Lancer already holding position, with a huge attack timer and hp. */
+export const target = (s: GameState, x: number, z: number, hp = 1e5) =>
+  put(s, 'lancer', x, z, 'hold', { attackIn: 1e9, hp, hpMax: hp })

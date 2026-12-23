@@ -174,6 +174,7 @@ describe('INV invariants', () => {
     const mash = (s: GameState) => ({
       moveX: Math.sin(s.tick / 7), moveY: Math.cos(s.tick / 11), camYaw: s.tick / 30, camPitch: Math.sin(s.tick / 50),
       boost: s.tick % 200 < 120, dash: s.tick % 37 === 0, melee: s.tick % 23 === 0, fire: s.tick % 300 < 200, lockCycle: s.tick % 41 === 0,
+      aimFrom: null, beam: s.tick % 90 < 50, missiles: s.tick % 130 < 60, overdrive: s.tick % 97 === 0, skill1: s.tick % 71 === 0, skill2: s.tick % 83 === 0,
     })
     expect(runChecked(4, 120, mash)).toEqual([])
   })

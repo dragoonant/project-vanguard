@@ -106,8 +106,42 @@ test('TCH-3: every button fires its action', async ({ page }) => {
   expect(afterBoost.frame.pos.y).toBeGreaterThan(1)
   await adv(page, 1)
 
-  await tap('overdrive') // inert until M2: no error, still playing
-  expect(await page.evaluate(() => window.__pv.screen())).toBe('play')
+  // M2: beam (hold, release), missiles (hold, release), Arc skills, Overdrive and its Break
+  await adv(page, 2.6) // beam cooldown and heat settle
+  const b0 = (await st(page)).stats.beams
+  await hold('beam', 1.0)
+  await adv(page, 0.1)
+  expect((await st(page)).stats.beams).toBe(b0 + 1)
+  await adv(page, 1)
+
+  const m0 = (await st(page)).stats.missiles
+  await hold('missiles', 0.8)
+  await adv(page, 0.1)
+  expect((await st(page)).stats.missiles).toBeGreaterThan(m0)
+  await adv(page, 1)
+
+  await page.evaluate(() => window.__pv.fill({ arc: 100 }))
+  const sk0 = (await st(page)).stats.storms
+  await tap('skill1')
+  expect((await st(page)).stats.storms).toBe(sk0 + 1)
+  await adv(page, 0.8)
+  if ((await page.evaluate(() => window.__pv.hud().rushReady))) {
+    const r0 = (await st(page)).stats.rushes
+    await tap('skill2')
+    expect((await st(page)).stats.rushes).toBe(r0 + 1)
+    await adv(page, 0.8)
+  }
+
+  await page.evaluate(() => window.__pv.fill({ od: 100 }))
+  await adv(page, 0.05)
+  await expect(page.locator('.t-overdrive')).toHaveClass(/ready/)
+  await tap('overdrive')
+  expect((await st(page)).frame.odLeft).toBeGreaterThan(0)
+  await adv(page, 1)
+  const br0 = (await st(page)).stats.breaks
+  await tap('overdrive') // again: the Break
+  expect((await st(page)).stats.breaks).toBe(br0 + 1)
+  expect((await st(page)).frame.odLeft).toBe(0)
 
   expect((await st(page)).status).toBe('playing') // every press above landed on a live frame
   await tap('pause')

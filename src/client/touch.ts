@@ -1,10 +1,17 @@
 // On-screen controls for phones (owner D9, spec TCH-1..6). A floating move stick under the left thumb, a camera drag
-// on the right half, and a right-thumb cluster: RIFLE (held), BLADE, DASH, BOOST (held), LOCK, and an inert
-// OVERDRIVE slot for M2. Every control tracks its own pointerId, so the stick, the camera and buttons work at once.
+// on the right half, and a right-thumb cluster: RIFLE (held), BLADE, DASH, BOOST (held), LOCK, OVERDRIVE, and (M2)
+// BEAM (held), MSL (held) and the two Arc skills STORM and RUSH. Every control tracks its own pointerId, so the stick, the camera and buttons work at once.
 // Pattern from Virtually Off `src/touch.ts`; multi-touch rules from arcade-kb gotchas ("Multi-touch pads").
 import { touch, releaseTouch } from './input.ts'
 
-type Btn = 'fire' | 'melee' | 'dash' | 'boost' | 'lock' | 'overdrive' | 'pause'
+type Btn = 'fire' | 'melee' | 'dash' | 'boost' | 'lock' | 'overdrive' | 'beam' | 'missiles' | 'skill1' | 'skill2' | 'pause'
+
+/** What the buttons show; every flag comes from query.hud [ARCH-4]. */
+export interface TouchLights {
+  dashCharges: number; gunReady: boolean; locked: boolean
+  odReady: boolean; odActive: boolean; beamReady: boolean; beamArmed: boolean; missilesReady: boolean; painted: number
+  stormReady: boolean; rushReady: boolean
+}
 const STICK_R = 58 // px from the stick centre to full tilt [TCH-1]
 const DEAD = 0.14
 
@@ -30,7 +37,11 @@ export class TouchControls {
     this.root.innerHTML = `
       <div class="t-base"><div class="t-knob"></div></div>
       <div class="t-btn t-pause" data-b="pause">II</div>
-      <div class="t-btn t-overdrive" data-b="overdrive">OVR<small>M2</small></div>
+      <div class="t-btn t-overdrive" data-b="overdrive">OVR</div>
+      <div class="t-btn t-skill1" data-b="skill1">STORM</div>
+      <div class="t-btn t-skill2" data-b="skill2">RUSH</div>
+      <div class="t-btn t-beam" data-b="beam">BEAM</div>
+      <div class="t-btn t-missiles" data-b="missiles">MSL<small></small></div>
       <div class="t-btn t-lock" data-b="lock">LOCK</div>
       <div class="t-btn t-boost" data-b="boost">BOOST</div>
       <div class="t-btn t-dash" data-b="dash">DASH</div>
@@ -146,6 +157,11 @@ export class TouchControls {
     touch.boost = on.has('boost')
     touch.lock = on.has('lock')
     touch.pause = on.has('pause')
+    touch.beam = on.has('beam')
+    touch.missiles = on.has('missiles')
+    touch.overdrive = on.has('overdrive')
+    touch.skill1 = on.has('skill1')
+    touch.skill2 = on.has('skill2')
     for (const [k, e] of this.btns) e.classList.toggle('on', on.has(k))
   }
 
@@ -160,7 +176,7 @@ export class TouchControls {
     for (const e of this.btns.values()) e.classList.remove('on')
   }
 
-  update(show: boolean, dashCharges: number, gunReady: boolean, locked: boolean): void {
+  update(show: boolean, l: TouchLights): void {
     if (show !== this.shown) {
       this.shown = show
       this.root.hidden = !show
@@ -169,8 +185,19 @@ export class TouchControls {
       else this.restStick()
     }
     if (!show) return
-    this.btns.get('dash')!.classList.toggle('empty', dashCharges <= 0)
-    this.btns.get('fire')!.classList.toggle('empty', !gunReady)
-    this.btns.get('lock')!.classList.toggle('active', locked)
+    const b = (k: Btn) => this.btns.get(k)!
+    b('dash').classList.toggle('empty', l.dashCharges <= 0)
+    b('fire').classList.toggle('empty', !l.gunReady)
+    b('lock').classList.toggle('active', l.locked)
+    b('overdrive').classList.toggle('empty', !l.odReady && !l.odActive)
+    b('overdrive').classList.toggle('ready', l.odReady)
+    b('overdrive').classList.toggle('active', l.odActive)
+    b('overdrive').firstChild!.textContent = l.odActive ? 'BREAK' : 'OVR'
+    b('beam').classList.toggle('empty', !l.beamReady && !l.beamArmed)
+    b('beam').classList.toggle('active', l.beamArmed)
+    b('missiles').classList.toggle('empty', !l.missilesReady)
+    b('missiles').querySelector('small')!.textContent = l.painted > 0 ? String(l.painted) : ''
+    b('skill1').classList.toggle('empty', !l.stormReady)
+    b('skill2').classList.toggle('empty', !l.rushReady)
   }
 }

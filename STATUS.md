@@ -2,38 +2,37 @@
 
 Rewrite this file at the end of every milestone; do not append. `ls` every path before claiming it exists.
 
-**As of:** 2026-12-22 | **Milestone:** M1 + M1b (touch controls) | **Last commit:** see `git log -1`
+**As of:** 2026-12-22 | **Milestone:** M2 (Overdrive, drones, heavy weapons, rigged frame) | **Last commit:** see `git log -1`
 
 ## What works now
 | Area | State | Evidence |
 |---|---|---|
-| Engine | Spec sections 0-10, 14 (saveSummary) and 15 implemented: input, movement, boost, heat and vent, dash, Phase Step with slow motion, 3-step blade combo with lunge, rail rifle with aim assist, lock-on, Spores, Lancers, surges, win/lose | `npm test`: 81 tests by rule id; `npm run sim`: 50/50 autopilot wins, 0 invariant failures; idle input loses 10/10 |
-| Client | Title (codename, sync ring, Continue/New/Controls/Discard), play, pause, controls, confirm, end screen with Copy report; reactor-sync HUD (armour stack, heat ring with dash cells, surge strip, cyan lock bracket, callouts, hit marker) | `docs/screenshots/m1-title.png`, `m1-fight.png`, `m1-fight-2.png` |
-| Frame | Procedural A3 stand-in, posed from the engine (stride from distance, lean, aim, blade swing, thrusters, heat glow) | `src/client/vanguard.ts` |
-| Save/Continue (rule 22) | Yes: autosave at start, every 5 s, surge start, pause, page hide; Continue reopens the same tick, paused; damaged/old/missing-mission saves refused with reasons; refused storage announced; finished mission clears the save | e2e `rule 22: ...` (4 tests) |
-| Touch (D9, spec TCH-1..6) | Yes: floating stick, right-half camera drag, RIFLE, BLADE, DASH, BOOST, LOCK, pause, inert OVR slot; multi-touch by pointerId; shows on touch, hides on pad or keyboard; HUD moves clear of thumbs; wider view in portrait | e2e `tests/e2e/touch.spec.ts` (7 tests: stick, camera, every button, two thumbs, a whole mission on touch input, HUD overlap, landscape); `docs/screenshots/m1b-touch-*.png` |
-| Rule 24 | Yes | e2e `rule 24` at 390x844 |
-| Rule 21 | Concept approved (D5); stylesheet check against Virtually Off | e2e `rule 21` |
-| Rules 25, 27 | Not applicable (no tiles, no board); mouse-look per D6 | PLAN section 3 |
-| AI | CPU autopilot `src/engine/autopilot.ts`, used by the sim and the e2e | sim |
-| Art | 0 GLBs; procedural frame, Bloom, arena | |
+| Engine | Spec sections 0-15. M1, plus: Overdrive (gauge, 12 s, auto Phase Step on every hit, free arsenal, the Break), back beam cannons (charge, pierce), shoulder missiles (paint up to 8, homing, splash), the Arc meter with Wing Storm and Blade Rush, the Pike and Aegis drones; state v2 | `npm test`: 132 tests by rule id; `npm run sim`: 50/50 wins, 0 invariant failures |
+| Owner bugs fixed in M2 | **Rifle never hit** (GUN-3): rounds started at the frame and flew parallel to the crosshair, 3.6 m under it, so they missed at 8-15 m and 60 m. Now the crosshair ray starts at the camera (`PilotInput.aimFrom`) and rounds converge on what it is on. **Blade felt off** (MEL-3): the arc was drawn before the lunge moved the frame, and two of the three arcs faced the wrong way. Now a `strike` event fires at the hit moment, the arc is drawn there in front of the frame, and hits get hit-stop, a white flash and jolt on the enemy, ichor and chitin shards, sparks, light and rumble | unit `heavies.test.ts` (aim at 8/15/40/60 m, fails without the fix); e2e `GUN-3 (owner bug)` (fails without the fix); `docs/screenshots/m2-blade.jpg` |
+| Frame | Rigged GLB from the A3 concept: 17 bones, 11 clips (dash, guard, overdrive added), chosen from the engine Frame; effect pieces on bones; stand-in only on a failed load (rule 26) | `?gallery`; e2e `M2 gallery`; `docs/screenshots/m2-gallery.jpg`, `m2-fight.jpg`; `docs/figures.md` 3-4 |
+| Client | Reactor-sync HUD with the Overdrive ring, the Arc meter, the arms panel (beam charge, missile count, painted, drones), paint markers; beam, missile, explosion, Overdrive, Break, shield and Storm effects; drone views | browser checks in this milestone |
+| Save/Continue (rule 22) | Yes; save envelope v2, an M1 save is refused with its reason | e2e `rule 22: ...` (4 tests) |
+| Touch (D9, TCH-1..6) | Yes, with BEAM, MSL, STORM, RUSH and OVR/BREAK buttons | e2e `tests/e2e/touch.spec.ts` (7 tests) |
+| Rules 21, 24, 26 | Yes | e2e `rule 21`, `rule 24`, `M2 gallery` |
+| AI | CPU autopilot uses Overdrive, the heavies and both drones | sim; e2e `M2: a mission on autopilot ...` |
+| Art | 1 GLB (the frame); Bloom and arena procedural | `public/models/vanguard.glb` |
 | Audio | None yet (M6); pad rumble only | |
 
 ## Gates (run before every commit)
-`npm run typecheck` | `npm test` (81) | `npm run validate:data` (8 expected warnings for M2 `overdrive.*` keys) | `npm run sim` (50 games) | `npm run e2e` (16 tests)
+`npm run typecheck` | `npm test` (132) | `npm run validate:data` | `npm run sim` (50 games) | `npm run e2e` (20 tests) | after a new GLB: `npm run models:optimize`
 
 ## Open
 | Item | Owner of the decision | Default in use |
 |---|---|---|
-| Rig route and GPU approval (Q5, Q6) | owner, batch 2 | Ask before M2's first GPU run |
-| Drone name clash (Q7) | owner, batch 2 | The drone becomes "Pike" |
-| Difficulty for humans | owner after playtest | The autopilot wins 50/50 with about 93 armour left. A person aims worse, but the sortie is probably easy. Tune with sim after the owner plays (rule 30). |
+| Difficulty | owner after playtest | The autopilot wins 50/50 with 99.3 armour left in 44.6 s. Too easy for the autopilot, but tuning waits for the owner's play (rule 30). |
+| Storm and Break go unused by the autopilot | engine, M3 | 0 storms and 0 breaks per sim game, so the sim does not test their balance; teach the autopilot or add a sim mode that forces them. |
+| Title | owner (D7) | Keep the codename; the rigged frame is now on screen to decide with. |
 
 ## Known gaps (left alone on purpose)
-- The autopilot almost never needs to dash (0.58 Phase Steps per game), so the sim does not exercise dodge timing much.
-- The camera pulls in for pillars, but not for the boundary containers.
-- No sound.
-- Phones get a lower pixel-ratio cap (1.5) and a 1024 shadow map, but there are no quality tiers yet (M5). Frame rate on a real phone has not been measured.
+- Hunyuan turned the upright beam cannons into fixed forward-pointing cannons, so they no longer swing between carry and level; the charge glow sits at their muzzles.
+- The rifle is held upright when walking (the rig pose); it levels only in the shoot clip.
+- The camera pulls in for pillars, not for the boundary containers.
+- No sound. Frame rate on a real phone not measured.
 
 ## Next
-1. M2: Overdrive, the heavy weapon groups, two drones, and the rigged frame GLB (ask batch 2 first).
+1. M3 per `PLAN.md`.

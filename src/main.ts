@@ -7,8 +7,9 @@ import type { GameEvent, GameState, PilotInput } from './engine/types.ts'
 import tuning from './data/tuning.json' with { type: 'json' }
 import missions from './data/missions.json' with { type: 'json' }
 import { createWorld, buildArena } from './client/world.ts'
-import { VanguardModel } from './client/vanguard.ts'
+import { VanguardModel, preloadFrame, type ClipName } from './client/vanguard.ts'
 import { BloomViews } from './client/bloom.ts'
+import { DroneViews } from './client/drones.ts'
 import { Fx } from './client/fx.ts'
 import { ChaseCamera } from './client/camera.ts'
 import { HudView } from './client/hud.ts'
@@ -30,11 +31,13 @@ const canvas = document.getElementById('view') as HTMLCanvasElement
 const ui = document.getElementById('ui') as HTMLElement
 const world = createWorld(canvas)
 buildArena(world.scene, MISSION)
+preloadFrame().catch(() => {}) // rule 26: the frame model loads while the title shows; a failure shows the stand-in
 const frameModel = new VanguardModel()
 world.scene.add(frameModel.root)
 const enemyRoot = new THREE.Group()
 world.scene.add(enemyRoot)
 const bloomViews = new BloomViews(enemyRoot)
+const droneViews = new DroneViews(world.scene)
 const fx = new Fx(world.scene)
 const cam = new ChaseCamera()
 cam.obstacles = MISSION.arena.pillars
@@ -42,6 +45,39 @@ const hud = new HudView(ui)
 const controls = new PilotControls()
 const menuControls = new MenuControls()
 const touchControls = new TouchControls(ui)
+
+// ---- ?gallery: the frame model close up, one button per clip (KB recipe 7: the close-up check before wiring) ----
+const gallery = params.has('gallery')
+let galleryClip: ClipName | null = null
+let galleryTurn = 0
+if (gallery) {
+  document.body.classList.add('gallery')
+  const panel = document.createElement('div')
+  panel.className = 'gallery-panel'
+  panel.innerHTML = '<div class="gallery-title">VANGUARD · model check</div><div class="gallery-status" data-gallery-status>loading…</div><div class="gallery-clips" data-gallery-clips></div>'
+  ui.appendChild(panel)
+  const fill = () => {
+    const d = frameModel.describe()
+    ;(panel.querySelector('[data-gallery-status]') as HTMLElement).textContent =
+      d.status === 'rigged' ? `rigged · ${d.bones.length} bones · ${d.clips.length} clips` : d.status === 'standin' ? 'model failed to load: stand-in shown' : 'loading…'
+    if (d.status !== 'rigged') return d.status === 'loading' ? void setTimeout(fill, 200) : undefined
+    const box = panel.querySelector('[data-gallery-clips]') as HTMLElement
+    box.innerHTML = ''
+    for (const c of d.clips) {
+      const b = document.createElement('button')
+      b.className = 'gallery-clip'
+      b.textContent = c
+      b.dataset.clip = c
+      b.addEventListener('click', () => {
+        galleryClip = c as ClipName
+        frameModel.force(galleryClip)
+        box.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b))
+      })
+      box.appendChild(b)
+    }
+  }
+  fill()
+}
 
 type Screen = 'title' | 'play' | 'pause' | 'end'
 let screen: Screen = 'title'
@@ -53,6 +89,7 @@ let lastSaveTick = 0
 let endTimer = -1
 let lowArmourSaid = false
 let time = 0
+let hitStop = 0 // real seconds the sim holds still after a heavy blow lands (presentation only; the engine never sees it)
 
 // ---- screens ----
 const screens: Record<string, HTMLElement> = {}
@@ -136,6 +173,7 @@ function refreshTitle(): void {
 // ---- game flow ----
 function resetViews(): void {
   bloomViews.clear()
+  droneViews.clear()
   fx.clear()
   cam.reset(state.frame.yaw)
   acc = 0
@@ -152,7 +190,9 @@ function newGame(seed = Number(params.get('seed') ?? Math.floor(Math.random() * 
   show('play')
   if (saved) hud.say(MISSION.name.toUpperCase())
   else hud.say('SAVING IS OFF · STORAGE REFUSED', true) // never silent (SAV-3)
-  hud.setHint(lastDevice === 'touch' ? '' : lastDevice === 'pad' ? 'LS move · RS camera · RT rifle · X blade · B dash · A boost · LB lock' : 'Click to capture the mouse · WASD · mouse aim · LMB rifle · RMB/F blade · Shift dash · Space boost · Tab lock')
+  hud.setHint(lastDevice === 'touch' ? '' : lastDevice === 'pad'
+    ? 'RT rifle · X blade · RB beam · LT missiles · Y overdrive · B dash · A boost · RS lock · LB+X storm · LB+RT rush'
+    : 'Click to capture the mouse · LMB rifle · RMB/F blade · E beam · Q missiles · V overdrive · 1 storm · 2 rush · Shift dash · Space boost · Tab lock')
 }
 
 function continueGame(): void {
@@ -280,19 +320,45 @@ function present(events: GameEvent[]): void {
           fx.shake = Math.max(fx.shake, 0.6)
           rumble(0.7, 0.4, 160)
           if (!lowArmourSaid && e.hpAfter / tuning.frame.hpMax <= 0.3) { hud.say('ARMOUR CRITICAL', true); lowArmourSaid = true }
-        } else {
-          fx.spark(e.pos, e.source === 'gun')
-          if (e.source === 'gun') hud.hitmarker()
-          else { fx.shake = Math.max(fx.shake, 0.25); rumble(0.4, 0.6, 90) }
-        }
+        } else if (e.source === 'gun' || e.source === 'pike') {
+          const f = state.frame
+          const d = { x: e.pos.x - f.pos.x, y: e.pos.y - (f.pos.y + 3), z: e.pos.z - f.pos.z }
+          const l = Math.hypot(d.x, d.y, d.z) || 1
+          fx.bulletHit(e.pos, { x: d.x / l, y: d.y / l, z: d.z / l })
+          hud.hitmarker()
+        } else if (e.source === 'beam' || e.source === 'break' || e.source === 'storm') {
+          fx.impact(e.pos, state.frame.pos, e.source !== 'storm')
+          hud.hitmarker()
+        } else if (e.source === 'missile') hud.hitmarker()
+        // blade and rush hits are drawn from the strike event, where the blow actually lands
         break
+      case 'strike': {
+        const range = tuning.melee.range
+        fx.strike(e.pos, e.yaw, e.step, range, tuning.melee.arcDeg)
+        const heavy = e.step === 2 || e.step === 'rush'
+        for (const h of e.hits) fx.impact(h.pos, e.pos, heavy)
+        if (e.hits.length) {
+          hitStop = Math.max(hitStop, heavy ? 0.09 : 0.055)
+          hud.hitmarker()
+          rumble(heavy ? 0.8 : 0.45, heavy ? 0.9 : 0.65, heavy ? 140 : 80)
+        } else rumble(0.15, 0.25, 50)
+        break
+      }
+      case 'overdriveStart': fx.overdriveStart(state.frame.pos); hud.say('OVERDRIVE · ALL WEAPONS FREE', true); rumble(1, 1, 400); break
+      case 'overdriveEnd': if (!e.broken) hud.say('OVERDRIVE SPENT'); break
+      case 'overdriveBreak': fx.breakBlast(e.pos, e.radius); hud.say('OVERDRIVE BREAK', true); hitStop = Math.max(hitStop, 0.12); rumble(1, 1, 500); break
+      case 'beam': fx.beam(e.from, e.to, e.charge01); rumble(0.6, 0.5, 160); break
+      case 'volley': if (e.count > 0) rumble(0.3, 0.4, 120); break
+      case 'explode': fx.explode(e.pos); break
+      case 'shielded': fx.shield(state.frame.pos, state.frame.yaw); hud.say('AEGIS HELD'); rumble(0.5, 0.3, 120); break
+      case 'skill': if (e.kind === 'storm') { fx.storm(state.frame.pos, tuning.arc.stormRadius); hud.say('WING STORM', true) } else hud.say('BLADE RUSH', true); break
       case 'kill': fx.kill(e.pos, e.kind === 'lancer'); break
       case 'burst': fx.burst(e.pos, tuning.spore.blastRadius); break
       case 'spawn': fx.emerge(e.pos); break
       case 'dash': fx.dash(state.frame.pos); rumble(0.2, 0.3, 60); break
       case 'dodged': hud.say('EVADED'); break
       case 'phaseStep': fx.phase(e.from, e.to); hud.say('PHASE STEP', true); rumble(0.9, 0.9, 220); break
-      case 'slash': fx.slash(state.frame.pos, state.frame.yaw, e.step, tuning.melee.range); rumble(0.3, 0.5, 70); break
+      case 'slash': break // the step starts (the model animates it); the arc is drawn at the strike
       case 'overheat': hud.say('OVERHEAT · VENTING', true); fx.vent(state.frame.pos); rumble(0.5, 0.2, 300); break
       case 'vented': hud.say('REACTOR STABLE'); break
       case 'surge': hud.say(`SURGE ${e.index + 1} OF ${e.of} INBOUND`, true); save(); break
@@ -317,6 +383,11 @@ function driveTouch(): void {
   touch.dash = ai.dash
   touch.melee = ai.melee
   touch.lock = ai.lockCycle
+  touch.beam = ai.beam
+  touch.missiles = ai.missiles
+  touch.overdrive = ai.overdrive
+  touch.skill1 = ai.skill1
+  touch.skill2 = ai.skill2
 }
 
 // ---- one sim tick ----
@@ -334,6 +405,7 @@ function tickOnce(): void {
     const lock = state.frame.lockId !== null ? state.enemies.find((x) => x.id === state.frame.lockId) : undefined
     if (lock && !d.mouse) cam.track(state.frame.pos, lock.pos, DT)
     input = screen === 'play' ? controls.read(cam.yaw, cam.pitch) : idleInput(cam.yaw)
+    input.aimFrom = cam.origin() // the crosshair ray starts at the camera [GUN-3]
   }
   const r = step(state, input)
   state = r.state
@@ -345,6 +417,17 @@ function tickOnce(): void {
 const lockV = new THREE.Vector3()
 function draw(dt: number): void {
   time += dt
+  if (gallery) {
+    // the frame turns slowly on the spot; the camera holds a three-quarter close-up
+    const f = state.frame
+    galleryTurn += dt * 0.35
+    frameModel.update({ ...f, yaw: galleryTurn, vel: { x: 0, y: 0, z: 0 }, firing: false, melee: null, dash: null, boosting: false }, dt, time)
+    world.camera.position.set(f.pos.x + 9, 4.4, f.pos.z + 9)
+    world.camera.lookAt(f.pos.x, 3.2, f.pos.z)
+    fx.update(dt)
+    world.render()
+    return
+  }
   if (screen === 'title') {
     // the frame stands in the yard while the camera circles it
     const f = state.frame
@@ -357,9 +440,12 @@ function draw(dt: number): void {
     const dx = f.pos.x - cx, dz = f.pos.z - cz, dl = Math.hypot(dx, dz)
     world.camera.lookAt(f.pos.x + (dz / dl) * 5.5, 4.6, f.pos.z - (dx / dl) * 5.5)
     bloomViews.sync([], f.pos, dt, time)
+    droneViews.sync(state, dt, time)
   } else {
     frameModel.update(state.frame, dt, time)
     bloomViews.sync(state.enemies, state.frame.pos, dt, time)
+    droneViews.sync(state, dt, time)
+    if (state.frame.skill?.kind === 'rush' && !state.frame.skill.struck) fx.trail(state.frame.pos)
     fx.projectiles(state.projectiles)
     cam.apply(world.camera, state.frame.pos, dt, fx.shake)
   }
@@ -372,8 +458,18 @@ function draw(dt: number): void {
     lockV.project(world.camera)
     if (lockV.z < 1) lockScreen = { x: (lockV.x * 0.5 + 0.5) * window.innerWidth, y: (-lockV.y * 0.5 + 0.5) * window.innerHeight }
   }
-  hud.update(h, dt, lockScreen, fx.flash)
-  touchControls.update(screen === 'play' && !modal && lastDevice === 'touch', h.dashCharges, h.gunReady, h.lockId !== null)
+  const painted: { x: number; y: number }[] = []
+  for (const id of h.painted) {
+    if (!bloomViews.centre(id, lockV)) continue
+    lockV.project(world.camera)
+    if (lockV.z < 1) painted.push({ x: (lockV.x * 0.5 + 0.5) * window.innerWidth, y: (-lockV.y * 0.5 + 0.5) * window.innerHeight })
+  }
+  hud.update(h, dt, lockScreen, fx.flash, painted)
+  touchControls.update(screen === 'play' && !modal && lastDevice === 'touch', {
+    dashCharges: h.dashCharges, gunReady: h.gunReady, locked: h.lockId !== null,
+    odReady: h.odReady, odActive: h.odActive, beamReady: h.beamReady, beamArmed: h.beamArmed, missilesReady: h.missilesReady,
+    painted: h.painted.length, stormReady: h.stormReady, rushReady: h.rushReady,
+  })
   canvas.classList.toggle('slowmo', h.slowmo)
   world.render()
 }
@@ -401,7 +497,8 @@ function loop(now: number): void {
   menuTick(dt)
   let ticks = 0
   if (screen === 'play') {
-    acc += dt
+    // hit-stop: a heavy blow freezes the action for a few frames so it lands with weight
+    if (hitStop > 0) { hitStop = Math.max(0, hitStop - dt) } else acc += dt
     while (acc >= DT && ticks < 8) { tickOnce(); acc -= DT; ticks++ }
     if (ticks === 8) acc = 0
     if (endTimer > 0 && (endTimer -= dt) <= 0) finish()
@@ -427,6 +524,9 @@ declare global {
       modal(): string | null
       action(name: string): void
       save(): void
+      fill(o: { od?: number; arc?: number }): void
+      look(yaw: number, pitch: number): { x: number; y: number; z: number } | null
+      model(): { status: string; clip: string; clips: string[]; bones: string[] }
     }
   }
 }
@@ -453,8 +553,23 @@ window.__pv = {
   modal: () => modal,
   action: (name: string) => handleAction(name),
   save,
+  /** Test hook: point the camera and draw once; returns where the rendered camera now sits (the crosshair ray start). */
+  look(yaw: number, pitch: number) {
+    cam.yaw = yaw
+    cam.pitch = pitch
+    for (let i = 0; i < 30; i++) draw(1 / 60) // let the boom settle
+    return cam.origin()
+  },
+  /** Test hook: the frame model's load state, the clip it plays now, and its clips and bones. */
+  model: () => ({ ...frameModel.describe(), clip: frameModel.clip }),
+  /** Test hook: set the Overdrive gauge or the Arc meter (plain JSON state, so this is a direct write). */
+  fill(o: { od?: number; arc?: number }) {
+    if (o.od !== undefined) state.frame.od = o.od
+    if (o.arc !== undefined) state.frame.arc = o.arc
+  },
 }
 
 refreshTitle()
 show('title')
+if (gallery) screens.title.hidden = true
 requestAnimationFrame(loop)

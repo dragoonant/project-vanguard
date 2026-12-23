@@ -9,17 +9,18 @@ export function camDir(yaw: number, pitch: number): { x: number; y: number; z: n
 }
 
 /** [LOCK-1] Living, emerged enemies within lock.range, ordered by angle from the camera's forward ray. */
-export function lockCandidates(s: GameState, camYaw: number, camPitch: number): number[] {
+export function lockCandidates(s: GameState, camYaw: number, camPitch: number, aimFrom: { x: number; y: number; z: number } | null = null): number[] {
   const T = resolveTuning(s.setup)
   const f = s.frame
-  const o = { x: f.pos.x, y: f.pos.y + T.frame.hitHeight, z: f.pos.z }
+  const fc = { x: f.pos.x, y: f.pos.y + T.frame.hitHeight, z: f.pos.z }
+  const o = aimFrom ?? fc // [GUN-3] the crosshair ray starts at the camera
   const d = camDir(camYaw, camPitch)
   const list: { id: number; ang: number }[] = []
   for (const e of s.enemies) {
     if (e.hp <= 0 || e.mode === 'emerge') continue
+    if (Math.hypot(e.pos.x - fc.x, e.pos.y + e.radius - fc.y, e.pos.z - fc.z) > T.lock.range) continue
     const vx = e.pos.x - o.x, vy = e.pos.y + e.radius - o.y, vz = e.pos.z - o.z
     const len = Math.hypot(vx, vy, vz)
-    if (len > T.lock.range) continue
     const cos = len < 1e-9 ? 1 : (vx * d.x + vy * d.y + vz * d.z) / len
     list.push({ id: e.id, ang: Math.acos(Math.max(-1, Math.min(1, cos))) })
   }
@@ -27,11 +28,29 @@ export function lockCandidates(s: GameState, camYaw: number, camPitch: number): 
   return list.map((l) => l.id)
 }
 
+/** [ARC-3] The Blade Rush target: the lock target if alive within arc.rushRange, else the nearest emerged enemy in range (horizontal). */
+export function rushTarget(s: GameState): number | null {
+  const T = resolveTuning(s.setup)
+  const f = s.frame
+  const hd = (e: { pos: { x: number; z: number } }) => Math.hypot(e.pos.x - f.pos.x, e.pos.z - f.pos.z)
+  const locked = f.lockId === null ? undefined : s.enemies.find((e) => e.id === f.lockId && e.hp > 0)
+  if (locked && hd(locked) <= T.arc.rushRange) return locked.id
+  let best: number | null = null
+  let bestD = Infinity
+  for (const e of s.enemies) {
+    if (e.hp <= 0 || e.mode === 'emerge') continue
+    const d = hd(e)
+    if (d <= T.arc.rushRange && d < bestD) { bestD = d; best = e.id }
+  }
+  return best
+}
+
 export function hud(s: GameState): Hud {
   const T = resolveTuning(s.setup)
   const M = getMission(s.setup.missionId)
   const f = s.frame
   const venting = f.vent > 0
+  const playing = s.status === 'playing'
   const lock = f.lockId === null ? null : s.enemies.find((e) => e.id === f.lockId) ?? null
   return {
     hp: f.hp,
@@ -59,6 +78,30 @@ export function hud(s: GameState): Hud {
     status: s.status,
     stats: s.stats,
     missionName: M.name,
+    od: f.od,
+    odMax: T.overdrive.max,
+    odReady: playing && f.odLeft <= 0 && f.od >= T.overdrive.max,
+    odActive: f.odLeft > 0,
+    odLeft: f.odLeft,
+    breakReady: playing && f.odLeft > 0 && f.odT >= T.overdrive.breakMinSec - 1e-9,
+    arc: f.arc,
+    arcMax: T.arc.max,
+    stormReady: playing && f.arc >= T.arc.stormCost,
+    rushReady: playing && f.arc >= T.arc.rushCost && rushTarget(s) !== null,
+    beamCharge01: Math.min(1, f.beamCharge / T.beam.chargeMax),
+    beamArmed: f.beamCharge >= T.beam.minCharge - 1e-9,
+    beamReady: playing && !venting && f.melee === null && f.skill === null && f.dash === null && f.beamCooldown <= 0,
+    beamCooldownFrac: f.beamCooldown <= 0 ? 1 : 1 - f.beamCooldown / T.beam.cooldown,
+    missileAmmo: f.missileAmmo,
+    missileAmmoMax: T.missiles.ammo,
+    painted: [...f.painted],
+    missilesReady: playing && !venting && f.melee === null && f.skill === null && (f.missileAmmo > 0 || f.odLeft > 0),
+    drones: s.drones.map((d) => ({
+      kind: d.kind,
+      ready: d.cd <= 0,
+      frac: d.cd <= 0 ? 1 : 1 - d.cd / (d.kind === 'pike' ? T.pike.interval : T.aegis.rechargeSec),
+    })),
+    shieldUp: s.drones.some((d) => d.kind === 'aegis' && d.cd <= 0),
   }
 }
 
@@ -77,4 +120,4 @@ export function saveSummary(s: GameState): SaveSummary {
   }
 }
 
-export const query = { hud, lockCandidates, saveSummary, camDir }
+export const query = { hud, lockCandidates, saveSummary, camDir, rushTarget }

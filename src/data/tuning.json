@@ -40,11 +40,31 @@
     "heatVent": 15
   },
   "melee": {
-    "stepTime": [0.32, 0.32, 0.46],
-    "hitAt": [0.12, 0.12, 0.2],
-    "damage": [28, 28, 55],
-    "knockback": [5, 5, 12],
-    "heat": [0, 0, 8],
+    "stepTime": [
+      0.32,
+      0.32,
+      0.46
+    ],
+    "hitAt": [
+      0.12,
+      0.12,
+      0.2
+    ],
+    "damage": [
+      28,
+      28,
+      55
+    ],
+    "knockback": [
+      5,
+      5,
+      12
+    ],
+    "heat": [
+      0,
+      0,
+      8
+    ],
     "range": 7.5,
     "arcDeg": 150,
     "maxDy": 4.5,
@@ -101,6 +121,89 @@
     "surgeDelay": 3.0,
     "spawnInterval": 0.35,
     "spawnJitter": 3.0
+  },
+  "overdrive": {
+    "max": 100,
+    "perDamage": 0.12,
+    "perPhase": 12,
+    "duration": 12,
+    "dashRechargeScale": 3,
+    "arcScale": 3,
+    "speedScale": 1.15,
+    "damageScale": 1.2,
+    "beamChargeScale": 2,
+    "missileEvery": 1.5,
+    "missileTargets": 8,
+    "beamEvery": 2.0,
+    "breakMinSec": 0.5,
+    "breakBase": 60,
+    "breakPerSec": 10,
+    "breakRadius": 14,
+    "breakKnockback": 16
+  },
+  "beam": {
+    "chargeMax": 1.2,
+    "minCharge": 0.35,
+    "chargeHeatPerSec": 20,
+    "fireHeat": 22,
+    "damageMin": 40,
+    "damageMax": 120,
+    "range": 100,
+    "radius": 1.2,
+    "cooldown": 2.5,
+    "muzzleUp": 6.6,
+    "moveScale": 0.6
+  },
+  "missiles": {
+    "ammo": 16,
+    "reloadSec": 0.6,
+    "paintEvery": 0.16,
+    "maxTargets": 8,
+    "range": 70,
+    "speed": 48,
+    "turnRate": 5,
+    "life": 3.0,
+    "damage": 22,
+    "splash": 3.5,
+    "splashDamage": 10,
+    "heat": 3,
+    "radius": 0.5,
+    "muzzleUp": 7.2,
+    "muzzleSide": 1.8
+  },
+  "arc": {
+    "max": 100,
+    "perMeleeHit": 8,
+    "perSkillHit": 3,
+    "stormCost": 50,
+    "stormRadius": 9,
+    "stormDamage": 45,
+    "stormKnockback": 14,
+    "stormTime": 0.45,
+    "rushCost": 50,
+    "rushRange": 30,
+    "rushSpeed": 60,
+    "rushTime": 0.5,
+    "rushDamage": 70
+  },
+  "drones": {
+    "slots": 2,
+    "muzzleUp": 7.5
+  },
+  "pike": {
+    "interval": 1.2,
+    "range": 60,
+    "speed": 70,
+    "turnRate": 7,
+    "life": 2.5,
+    "damage": 12,
+    "radius": 0.4,
+    "breakVolley": 6
+  },
+  "aegis": {
+    "arcDeg": 140,
+    "rechargeSec": 8,
+    "breakShieldSec": 3
   },
   "caps": {
     "projectiles": 400,

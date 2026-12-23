@@ -24,6 +24,28 @@ for (const [k, v] of Object.entries(t)) {
 const melee = (t.melee ?? {}) as Record<string, unknown>
 for (const [k, v] of Object.entries(melee)) if (Array.isArray(v) && v.length !== 3) fail(`tuning.melee.${k}: array length ${v.length}, expected 3`)
 
+// --- M2 groups: present, positive numbers, and the relations the rules lean on
+for (const g of ['overdrive', 'beam', 'missiles', 'arc', 'drones', 'pike', 'aegis']) {
+  const grp = t[g] as Record<string, unknown> | undefined
+  if (!grp || typeof grp !== 'object') { fail(`tuning.${g}: group missing`); continue }
+  for (const [k, v] of Object.entries(grp)) if (isNum(v) && !(v > 0)) fail(`tuning.${g}.${k}: must be positive, got ${v}`)
+}
+{
+  const g = (n: string) => (t[n] ?? {}) as Record<string, number>
+  const { beam, missiles, overdrive, arc, drones, pike, aegis } = { beam: g('beam'), missiles: g('missiles'), overdrive: g('overdrive'), arc: g('arc'), drones: g('drones'), pike: g('pike'), aegis: g('aegis') }
+  if (!(beam.minCharge < beam.chargeMax)) fail('tuning.beam: minCharge must be below chargeMax')
+  if (!(beam.damageMin <= beam.damageMax)) fail('tuning.beam: damageMin must not exceed damageMax')
+  if (!(beam.moveScale <= 1)) fail('tuning.beam.moveScale: must be at most 1')
+  if (!(missiles.maxTargets <= missiles.ammo)) fail('tuning.missiles: maxTargets must not exceed ammo')
+  if (!(missiles.range <= ((t.lock ?? {}) as Record<string, number>).range)) fail('tuning.missiles.range: must not exceed lock.range')
+  if (!(Number.isInteger(drones.slots) && drones.slots >= 1)) fail('tuning.drones.slots: must be a positive integer')
+  if (!(overdrive.breakMinSec < overdrive.duration)) fail('tuning.overdrive: breakMinSec must be below duration')
+  if (!(overdrive.damageScale >= 1 && overdrive.speedScale >= 1)) fail('tuning.overdrive: damageScale and speedScale must be at least 1')
+  if (!(arc.stormCost <= arc.max && arc.rushCost <= arc.max)) fail('tuning.arc: skill costs must not exceed max')
+  if (!(pike.breakVolley >= 1 && Number.isInteger(pike.breakVolley))) fail('tuning.pike.breakVolley: must be a positive integer')
+  if (!(aegis.arcDeg <= 360)) fail('tuning.aegis.arcDeg: must be at most 360')
+}
+
 // --- missions
 const ids = new Set<string>()
 const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z)
@@ -54,19 +76,20 @@ for (const m of missionsJson.missions) {
 }
 
 // --- the spec only names keys that exist
-const M2_GROUPS = new Set(['overdrive'])
 const spec = readFileSync(new URL('../docs/spec/10-rules.md', import.meta.url), 'utf8')
+const STATE_REFS = new Set(['frame.od', 'frame.arc', 'frame.beamCharge', 'frame.painted', 'frame.missileAmmo'])
 const re = /`([a-z][A-Za-z0-9]*)\.([A-Za-z][A-Za-z0-9]*)(?:\[[^\]`]*\])?`/g
 const seen = new Set<string>()
 for (const m of spec.matchAll(re)) {
   const [, group, key] = m
   const ref = `${group}.${key}`
   if (seen.has(ref)) continue
+  if (STATE_REFS.has(ref)) continue // a field of the frame's state, not a tuning key
   seen.add(ref)
   const g = t[group]
   if (g !== undefined && g !== null && typeof g === 'object') {
     if (!(key in (g as object))) fail(`spec names \`${ref}\` but tuning.json has no such key`)
-  } else if (M2_GROUPS.has(group)) warnings.push(`spec names \`${ref}\` (M2 group, not in tuning.json yet)`)
+  }
 }
 
 for (const w of warnings) console.log(`warning: ${w}`)

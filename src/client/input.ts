@@ -21,10 +21,14 @@ export let lastDevice: 'pad' | 'keys' | 'touch' =
 let lastPadIndex = -1
 
 /** Held state of the on-screen touch controls, written by touch.ts and read here like a pad [TCH-1..4]. */
-export const touch = { mx: 0, my: 0, fire: false, melee: false, dash: false, boost: false, lock: false, pause: false, camDX: 0, camDY: 0 }
+export const touch = {
+  mx: 0, my: 0, fire: false, melee: false, dash: false, boost: false, lock: false, pause: false, camDX: 0, camDY: 0,
+  beam: false, missiles: false, overdrive: false, skill1: false, skill2: false,
+}
 export function releaseTouch(): void {
   touch.mx = touch.my = touch.camDX = touch.camDY = 0
   touch.fire = touch.melee = touch.dash = touch.boost = touch.lock = touch.pause = false
+  touch.beam = touch.missiles = touch.overdrive = touch.skill1 = touch.skill2 = false
 }
 
 const isTyping = (t: EventTarget | null) => t instanceof HTMLElement && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)
@@ -89,7 +93,7 @@ export interface CameraDelta { yaw: number; pitch: number; mouse: boolean }
 
 /** Turns the pad and keyboard/mouse into one PilotInput per tick, plus how far to turn the camera. */
 export class PilotControls {
-  private prev = { dash: false, melee: false, lock: false }
+  private prev = { dash: false, melee: false, lock: false, overdrive: false, skill1: false, skill2: false }
   mouseSens = 0.0024
   touchScale = 1.6 // a thumb drag moves fewer pixels than a mouse
 
@@ -122,16 +126,28 @@ export class PilotControls {
     const p = getPad()
     let mx = 0, my = 0
     let boost = false, dash = false, melee = false, fire = false, lock = false
+    let beam = false, missiles = false, overdrive = false, skill1 = false, skill2 = false
     if (p) {
       const lx = dz(p.axes[0] ?? 0), ly = -dz(p.axes[1] ?? 0)
       if (Math.abs(lx) + Math.abs(ly) > 0.2 || p.buttons.some((b) => b.pressed)) lastDevice = 'pad'
       mx += lx
       my += ly
+      // [IN-1a] LB is the skill modifier: with it held, X and RT give the Arc skills instead of the blade and rifle
+      const mod = pressed(p, BTN.LB)
       boost ||= pressed(p, BTN.A)
-      dash ||= pressed(p, BTN.B) || pressed(p, BTN.RB)
-      melee ||= pressed(p, BTN.X)
-      fire ||= pressed(p, BTN.RT, 0.2)
-      lock ||= pressed(p, BTN.LB) || pressed(p, BTN.RS)
+      dash ||= pressed(p, BTN.B)
+      if (mod) {
+        skill1 ||= pressed(p, BTN.X)
+        skill2 ||= pressed(p, BTN.RT, 0.2)
+      } else {
+        melee ||= pressed(p, BTN.X)
+        fire ||= pressed(p, BTN.RT, 0.2)
+      }
+      beam ||= pressed(p, BTN.RB)
+      missiles ||= pressed(p, BTN.LT, 0.2)
+      const both = pressed(p, BTN.LS) && pressed(p, BTN.RS)
+      overdrive ||= pressed(p, BTN.Y) || both
+      lock ||= pressed(p, BTN.RS) && !both
     }
     mx += touch.mx
     my += touch.my
@@ -140,6 +156,11 @@ export class PilotControls {
     melee ||= touch.melee
     fire ||= touch.fire
     lock ||= touch.lock
+    beam ||= touch.beam
+    missiles ||= touch.missiles
+    overdrive ||= touch.overdrive
+    skill1 ||= touch.skill1
+    skill2 ||= touch.skill2
     if (down('KeyA')) mx -= 1
     if (down('KeyD')) mx += 1
     if (down('KeyW')) my += 1
@@ -149,21 +170,29 @@ export class PilotControls {
     melee ||= down('KeyF') || down('KeyK') || down('Mouse2')
     fire ||= down('KeyJ') || down('Mouse0')
     lock ||= down('Tab') || down('KeyR') || down('Mouse1')
+    beam ||= down('KeyE')
+    missiles ||= down('KeyQ')
+    overdrive ||= down('KeyV')
+    skill1 ||= down('Digit1')
+    skill2 ||= down('Digit2')
     const len = Math.hypot(mx, my)
     if (len > 1) { mx /= len; my /= len }
     const out: PilotInput = {
-      moveX: mx, moveY: my, camYaw, camPitch, boost, fire,
+      moveX: mx, moveY: my, camYaw, camPitch, boost, fire, beam, missiles, aimFrom: null,
       dash: dash && !this.prev.dash,
       melee: melee && !this.prev.melee,
       lockCycle: lock && !this.prev.lock,
+      overdrive: overdrive && !this.prev.overdrive,
+      skill1: skill1 && !this.prev.skill1,
+      skill2: skill2 && !this.prev.skill2,
     }
-    this.prev = { dash, melee, lock }
+    this.prev = { dash, melee, lock, overdrive, skill1, skill2 }
     return out
   }
 
   /** Swallow whatever is held now, so the press that started or resumed a game does not also act in it. */
   latch(): void {
-    this.prev = { dash: true, melee: true, lock: true }
+    this.prev = { dash: true, melee: true, lock: true, overdrive: true, skill1: true, skill2: true }
   }
 }
 

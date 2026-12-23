@@ -83,6 +83,35 @@ dd { margin: 0; color: #d6cfbb; }
 .hud-heat-num { position: absolute; left: 0; right: 0; top: 70px; text-align: center; font-size: 26px; color: var(--ivory); }
 .hud-heat-num.red { color: var(--redline); font-size: 18px; letter-spacing: 0.15em; }
 .hud-heat-label { position: absolute; left: 0; right: 0; top: 104px; text-align: center; font-size: 10px; letter-spacing: 0.32em; color: var(--filament); }
+/* M2: Overdrive ring, Arc meter, heavies and drones */
+.od-track { fill: none; stroke: rgba(224, 163, 71, 0.16); stroke-width: 2; }
+.od-fill { fill: none; stroke: #e8d6b0; stroke-width: 2.4; stroke-linecap: round; transition: stroke-dasharray 0.15s; }
+.od-fill.ready { stroke: #fff2d8; filter: drop-shadow(0 0 5px rgba(255, 220, 160, 0.95)); animation: od-pulse 0.8s ease-in-out infinite alternate; }
+.od-fill.active { stroke: #fff8ec; stroke-width: 3.2; filter: drop-shadow(0 0 7px rgba(255, 230, 180, 1)); }
+@keyframes od-pulse { from { opacity: 0.65; } to { opacity: 1; } }
+.arc-track { fill: rgba(224, 163, 71, 0.12); }
+.arc-fill { fill: var(--filament-dim); }
+.arc-fill.ready { fill: var(--filament); }
+.arc-notch { fill: rgba(244, 238, 222, 0.6); }
+.hud-od-label { position: absolute; left: -60px; right: -60px; bottom: -20px; text-align: center; font-size: 11px; letter-spacing: 0.32em; color: #fff2d8; text-shadow: 0 0 10px rgba(255, 210, 140, 0.8); white-space: nowrap; }
+.hud-arms { position: absolute; right: 26px; bottom: 118px; display: flex; flex-direction: column; gap: 7px; align-items: flex-end; font-size: 11px; letter-spacing: 0.26em; color: var(--filament); }
+.arm-row { display: flex; align-items: center; gap: 10px; }
+.arm-row.cold { opacity: 0.45; }
+.arm-name { min-width: 3.4em; text-align: right; }
+.arm-bar { width: 86px; height: 5px; border: 1px solid var(--filament-dim); position: relative; }
+.arm-bar-fill { position: absolute; inset: 0 auto 0 0; background: var(--filament-dim); }
+.arm-row.charging .arm-bar-fill { background: var(--filament); }
+.arm-row.armed .arm-bar-fill { background: #fff2d8; box-shadow: 0 0 8px rgba(255, 220, 160, 0.9); }
+.arm-num { color: var(--ivory); min-width: 86px; }
+.arm-drones { display: flex; gap: 12px; font-size: 10px; color: var(--filament-dim); }
+.arm-drone.ready { color: var(--bloom); }
+.hud-paint { position: absolute; left: 0; top: 0; width: 16px; height: 16px; border: 1.5px solid #fff2d8; box-shadow: 0 0 8px rgba(255, 220, 160, 0.8); }
+.hud.od .hud-top, .hud.od .hud-heat-label { color: #fff2d8; }
+.hud.od .ring-heat { stroke: #fff2d8; }
+body.touch .hud-arms { right: auto; left: calc(14px + env(safe-area-inset-left)); bottom: auto; top: calc(160px + env(safe-area-inset-top)); align-items: flex-start; font-size: 9px; }
+body.touch .hud-arms .arm-row { flex-direction: row-reverse; }
+body.touch .hud-arms .arm-name { text-align: left; }
+body.touch .hud-od-label { bottom: -16px; font-size: 9px; }
 .hud-callout { position: absolute; left: 50%; bottom: 214px; transform: translateX(-50%); font-size: 15px; letter-spacing: 0.4em; color: var(--filament); opacity: 0; white-space: nowrap; }
 .hud-callout.show { animation: callout 2.5s ease-out forwards; }
 .hud-callout.hot { color: var(--ivory); text-shadow: 0 0 12px rgba(224, 163, 71, 0.9); }
@@ -120,7 +149,20 @@ dd { margin: 0; color: #d6cfbb; }
 .t-dash { --s: 72px; --x: calc(122px + env(safe-area-inset-right)); --y: calc(46px + env(safe-area-inset-bottom)); }
 .t-boost { --s: 62px; --x: calc(34px + env(safe-area-inset-right)); --y: calc(204px + env(safe-area-inset-bottom)); }
 .t-lock { --s: 54px; --x: calc(116px + env(safe-area-inset-right)); --y: calc(238px + env(safe-area-inset-bottom)); }
-.t-overdrive { --s: 50px; --x: calc(200px + env(safe-area-inset-right)); --y: calc(196px + env(safe-area-inset-bottom)); opacity: 0.35; }
+.t-overdrive { --s: 60px; --x: calc(194px + env(safe-area-inset-right)); --y: calc(190px + env(safe-area-inset-bottom)); }
+.t-overdrive.ready { border-color: var(--ivory); color: var(--ivory); box-shadow: 0 0 18px rgba(255, 214, 140, 0.75); animation: t-od 0.9s ease-in-out infinite alternate; }
+.t-overdrive.active { border-color: var(--ivory); color: #0b0d10; background: rgba(255, 214, 140, 0.8); }
+@keyframes t-od { from { box-shadow: 0 0 8px rgba(255, 214, 140, 0.4); } to { box-shadow: 0 0 22px rgba(255, 214, 140, 0.95); } }
+.t-beam { --s: 60px; --x: calc(24px + env(safe-area-inset-right)); --y: calc(290px + env(safe-area-inset-bottom)); }
+.t-missiles { --s: 60px; --x: calc(112px + env(safe-area-inset-right)); --y: calc(304px + env(safe-area-inset-bottom)); }
+.t-skill1 { --s: 48px; --x: calc(200px + env(safe-area-inset-right)); --y: calc(262px + env(safe-area-inset-bottom)); font-size: 9px; letter-spacing: 0.08em; }
+.t-skill2 { --s: 48px; --x: calc(204px + env(safe-area-inset-right)); --y: calc(112px + env(safe-area-inset-bottom)); font-size: 9px; letter-spacing: 0.08em; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .t-beam { --x: calc(214px + env(safe-area-inset-right)); --y: calc(104px + env(safe-area-inset-bottom)); }
+  .t-missiles { --x: calc(206px + env(safe-area-inset-right)); --y: calc(22px + env(safe-area-inset-bottom)); }
+  .t-skill1 { --x: calc(290px + env(safe-area-inset-right)); --y: calc(176px + env(safe-area-inset-bottom)); }
+  .t-skill2 { --x: calc(290px + env(safe-area-inset-right)); --y: calc(96px + env(safe-area-inset-bottom)); }
+}
 .t-pause { --s: 44px; right: calc(14px + env(safe-area-inset-right)); top: calc(54px + env(safe-area-inset-top)); bottom: auto; font-size: 13px; letter-spacing: 0; }
 
 /* with the touch overlay up, nothing in the HUD sits under a thumb [TCH-6] */
@@ -152,3 +194,13 @@ body.touch .hud-hint { display: none; }
   body.touch .hud-armour { top: calc(70px + env(safe-area-inset-top)); }
   body.touch .hud-callout { top: calc(190px + env(safe-area-inset-top)); }
 }
+
+/* ?gallery: the model close-up check */
+.gallery-panel { position: absolute; left: 24px; top: 24px; display: grid; gap: 10px; max-width: 280px; pointer-events: auto;
+  padding: 14px 16px; background: rgba(12, 10, 9, 0.72); border: 1px solid rgba(255, 166, 77, 0.35); }
+.gallery-title { font: 600 13px/1.2 var(--font-ui, system-ui); letter-spacing: 0.14em; text-transform: uppercase; color: #ffb35c; }
+.gallery-status { font: 12px/1.4 var(--font-mono, ui-monospace, monospace); color: #d8cbb8; }
+.gallery-clips { display: flex; flex-wrap: wrap; gap: 6px; }
+.gallery-clip { font: 12px/1 var(--font-mono, ui-monospace, monospace); padding: 7px 10px; color: #f2e6d4; background: rgba(40, 32, 26, 0.9);
+  border: 1px solid rgba(255, 166, 77, 0.3); cursor: pointer; }
+.gallery-clip.on { border-color: #ffb35c; color: #ffb35c; }

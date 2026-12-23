@@ -1,4 +1,4 @@
-// FROZEN CONTRACT (M1). The engine and the client meet here. Changing a shape needs a matching edit to
+// FROZEN CONTRACT (M1, widened for M2 on 2026-12-22). The engine and the client meet here. Changing a shape needs a matching edit to
 // docs/spec/10-rules.md section 0 and both sides. Spec ids are in brackets.
 // No DOM, three.js or React anywhere in src/engine/. State is plain JSON [ARCH-6].
 import type tuningJson from '../data/tuning.json'
@@ -15,7 +15,12 @@ export interface Setup {
   missionId: string
   seed: number
   tuning?: { [G in keyof Tuning]?: Tuning[G] extends object ? Partial<Tuning[G]> : Tuning[G] }
+  /** [DRN-1] Missing = ["pike", "aegis"]. */
+  loadout?: Loadout
 }
+
+export type DroneKind = 'pike' | 'aegis'
+export interface Loadout { drones: DroneKind[] }
 
 /** [IN-1] One tick of pilot input. Sticks in camera space; camYaw/camPitch are the camera's facing. */
 export interface PilotInput {
@@ -28,10 +33,18 @@ export interface PilotInput {
   melee: boolean
   fire: boolean
   lockCycle: boolean
+  beam: boolean // held: charge the back cannons; release fires [BEAM-1, BEAM-2]
+  missiles: boolean // held: paint targets; release fires [MSL-1, MSL-2]
+  overdrive: boolean // press [OVD-2, OVD-5]
+  skill1: boolean // press: Wing Storm [ARC-2]
+  skill2: boolean // press: Blade Rush [ARC-3]
+  /** [GUN-3, LOCK-1] Where the crosshair ray starts: the camera's world position. null = the frame's centre. */
+  aimFrom: Vec3 | null
 }
 
 export const idleInput = (camYaw = 0): PilotInput => ({
   moveX: 0, moveY: 0, camYaw, camPitch: 0, boost: false, dash: false, melee: false, fire: false, lockCycle: false,
+  beam: false, missiles: false, overdrive: false, skill1: false, skill2: false, aimFrom: null,
 })
 
 export interface DashState {
@@ -45,6 +58,13 @@ export interface MeleeState {
   queued: boolean
   struck: boolean // the hit moment of this step has happened
   targetId: number | null // lunge target [MEL-2]
+}
+
+export interface SkillState {
+  kind: 'storm' | 'rush'
+  t: number // seconds into the skill
+  targetId: number | null // rush target [ARC-3]
+  struck: boolean
 }
 
 export interface Frame {
@@ -65,6 +85,28 @@ export interface Frame {
   aimYaw: number // the yaw the rifle is aimed along (client pose)
   boosting: boolean
   lockId: number | null
+  // M2 [OVD, BEAM, MSL, ARC]
+  od: number // Overdrive gauge 0..overdrive.max
+  odLeft: number // seconds of Overdrive left; 0 = not running
+  odT: number // seconds since Overdrive started
+  odMissileIn: number // seconds to the next free volley [OVD-4]
+  odBeamIn: number // seconds to the next free beam [OVD-4]
+  arc: number
+  skill: SkillState | null
+  beamCharge: number // seconds charged
+  beamCooldown: number
+  beamHeld: boolean // last tick's beam input (release detection)
+  missilesHeld: boolean // last tick's missiles input
+  painted: number[] // enemy ids, paint order
+  paintIn: number // seconds to the next paint
+  missileAmmo: number
+  missileReload: number // seconds toward the next round
+  shieldFor: number // seconds of Break-shield invulnerability left [DRN-5] (also counted in invuln)
+}
+
+export interface Drone {
+  kind: DroneKind
+  cd: number // pike: seconds to the next shot; aegis: seconds until the shield is back (0 = up)
 }
 
 export type EnemyKind = 'spore' | 'lancer'
@@ -84,8 +126,12 @@ export interface Enemy {
   strafe: 1 | -1 // lancer strafe direction
 }
 
+export type ProjectileKind = 'round' | 'bolt' | 'missile' | 'pike'
+
 export interface Projectile {
   id: number
+  kind: ProjectileKind
+  targetId: number | null // homing target for missile / pike [MSL-3, DRN-3]
   owner: 'frame' | 'enemy'
   sourceId: number // enemy id for bolts; 0 for frame rounds
   pos: Vec3
@@ -114,12 +160,22 @@ export interface Stats {
   overheats: number
   damageTaken: number
   damageDealt: number
+  overdrives: number
+  breaks: number
+  beams: number
+  beamHits: number
+  missiles: number
+  missileHits: number
+  pikeShots: number
+  shielded: number
+  storms: number
+  rushes: number
 }
 
 export type Status = 'playing' | 'won' | 'lost'
 
 export interface GameState {
-  v: 1
+  v: 2
   setup: Setup
   tick: number
   status: Status
@@ -128,29 +184,44 @@ export interface GameState {
   frame: Frame
   enemies: Enemy[]
   projectiles: Projectile[]
+  drones: Drone[]
   surge: SurgeState
   slowmo: number // real seconds of Phase Step slow motion left [PHASE-3]
   stats: Stats
 }
 
-/** [EVT-1] */
+/** [OVD-7] Damage the frame deals. */
+export type FrameSource = 'gun' | 'melee' | 'beam' | 'missile' | 'pike' | 'storm' | 'rush' | 'break'
+
+/** [EVT-1, EVT-2] */
 export type GameEvent =
   | { type: 'surge'; index: number; of: number }
   | { type: 'spawn'; id: number; kind: EnemyKind; pos: Vec3 }
   | { type: 'shot'; id: number; from: Vec3; to: Vec3 }
-  | { type: 'hit'; target: 'frame' | number; source: 'gun' | 'melee' | 'burst' | 'bolt'; base: number; final: number; hpAfter: number; pos: Vec3 }
-  | { type: 'kill'; id: number; kind: EnemyKind; source: 'gun' | 'melee'; pos: Vec3 }
+  | { type: 'hit'; target: 'frame' | number; source: FrameSource | 'burst' | 'bolt'; base: number; final: number; hpAfter: number; pos: Vec3 }
+  | { type: 'kill'; id: number; kind: EnemyKind; source: FrameSource; pos: Vec3 }
   | { type: 'burst'; id: number; pos: Vec3 }
   | { type: 'boltFired'; id: number; from: Vec3 }
   | { type: 'dash'; dir: Vec2 }
   | { type: 'dodged'; source: 'burst' | 'bolt' }
   | { type: 'phaseStep'; from: Vec3; to: Vec3; attackerId: number | null }
   | { type: 'slash'; step: 0 | 1 | 2 }
+  | { type: 'strike'; step: 0 | 1 | 2 | 'rush'; pos: Vec3; yaw: number; hits: { id: number; pos: Vec3 }[] }
   | { type: 'overheat' }
   | { type: 'vented' }
   | { type: 'lock'; id: number | null }
   | { type: 'missionComplete' }
   | { type: 'missionFailed' }
+  | { type: 'overdriveStart' }
+  | { type: 'overdriveEnd'; broken: boolean }
+  | { type: 'overdriveBreak'; pos: Vec3; radius: number; damage: number }
+  | { type: 'beam'; from: Vec3; to: Vec3; charge01: number; hits: number[] }
+  | { type: 'paint'; id: number }
+  | { type: 'volley'; count: number; targets: number[] }
+  | { type: 'explode'; pos: Vec3 }
+  | { type: 'pike'; id: number; targetId: number }
+  | { type: 'shielded'; source: 'burst' | 'bolt' }
+  | { type: 'skill'; kind: 'storm' | 'rush' }
 
 export interface StepResult { state: GameState; events: GameEvent[] }
 
@@ -181,6 +252,27 @@ export interface Hud {
   status: Status
   stats: Stats
   missionName: string
+  // M2
+  od: number
+  odMax: number
+  odReady: boolean // full, not running, playing
+  odActive: boolean
+  odLeft: number
+  breakReady: boolean
+  arc: number
+  arcMax: number
+  stormReady: boolean
+  rushReady: boolean // Arc can pay and a target is in range [ARC-3]
+  beamCharge01: number // 0..1 of chargeMax
+  beamArmed: boolean // charge >= minCharge: a release fires
+  beamReady: boolean // a hold would charge now
+  beamCooldownFrac: number // 0..1, 1 = ready
+  missileAmmo: number
+  missileAmmoMax: number
+  painted: number[]
+  missilesReady: boolean
+  drones: { kind: DroneKind; ready: boolean; frac: number }[] // frac 0..1 toward ready
+  shieldUp: boolean // Aegis shield ready (false without Aegis)
 }
 
 /** [SAV-2] What Continue names. */
