@@ -33,7 +33,8 @@ export interface World {
 
 export function createWorld(canvas: HTMLCanvasElement): World {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+  const phone = window.matchMedia?.('(pointer: coarse)').matches ?? false
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, phone ? 1.5 : 2)) // a cap protects phone frame rate
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = THREE.PCFSoftShadowMap
   renderer.toneMapping = THREE.ACESFilmicToneMapping
@@ -58,7 +59,7 @@ export function createWorld(canvas: HTMLCanvasElement): World {
   const sun = new THREE.DirectionalLight(0xffc98a, 2.6)
   sun.position.set(-60, 80, -40)
   sun.castShadow = true
-  sun.shadow.mapSize.set(2048, 2048)
+  sun.shadow.mapSize.set(phone ? 1024 : 2048, phone ? 1024 : 2048)
   const sc = sun.shadow.camera
   sc.left = -85; sc.right = 85; sc.top = 85; sc.bottom = -85; sc.near = 10; sc.far = 260
   sun.shadow.bias = -0.0004
@@ -77,6 +78,7 @@ export function createWorld(canvas: HTMLCanvasElement): World {
     renderer.setSize(w, h, false)
     composer.setSize(w, h)
     camera.aspect = w / h
+    camera.fov = w / h < 1 ? 74 : 60 // a portrait phone needs a wider view to see past the frame
     camera.updateProjectionMatrix()
   }
   resize()

@@ -1,6 +1,6 @@
 # Project Vanguard (codename)
 
-An original third-person war-frame action game for the desktop browser, controller first. You pilot VANGUARD, a heavily armed prototype frame, against the Bloom: a bio-mechanical swarm that eats metal. Made by **evilgouki**.
+An original third-person war-frame action game for the browser: controller first on desktop, with touch controls on phones. You pilot VANGUARD, a heavily armed prototype frame, against the Bloom: a bio-mechanical swarm that eats metal. Made by **evilgouki**.
 
 **Play:** https://dragoonant.github.io/project-vanguard/
 
@@ -31,6 +31,8 @@ An original third-person war-frame action game for the desktop browser, controll
 | Lock on | LB or R3 | Tab, R or middle button |
 | Pause | Menu | Esc or P |
 
+**Touch (phones):** a floating move stick appears under your left thumb, and a drag on the right half turns the camera. The right thumb has RIFLE (hold), BLADE, DASH, BOOST (hold) and LOCK; OVR is reserved for Overdrive in M2. II pauses. Several thumbs work at once. The overlay shows on touch and hides when a pad or keyboard is used.
+
 ## Develop
 ```
 npm install
@@ -39,7 +41,7 @@ npm run typecheck
 npm test               # engine tests, named by spec rule id
 npm run validate:data
 npm run sim            # 50 headless autopilot games, invariants after every tick
-npm run e2e            # Playwright: smoke, autopilot mission, save/Continue, rules 21, 22, 24
+npm run e2e            # Playwright: smoke, autopilot mission, save/Continue, rules 21, 22, 24, touch at phone size
 ```
 The engine (`src/engine/`) is pure: fixed 60 Hz `step(state, input)`, plain-JSON state, seeded RNG, every number in `src/data/tuning.json`. The client (`src/client/`, `src/main.ts`) is plain three.js. `window.__pv.advance(sec)` and `window.__pv.autopilot(true)` drive the game deterministically for tests.
 

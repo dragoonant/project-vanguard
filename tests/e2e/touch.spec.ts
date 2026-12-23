@@ -1,0 +1,151 @@
+// Touch controls at phone size (owner D9, spec TCH-1..6). Real multi-touch goes through the Chrome DevTools
+// Protocol, because Playwright's touchscreen API has one finger only. The game advances through window.__pv.
+import { test, expect, type Page, type CDPSession } from '@playwright/test'
+
+test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+
+class Fingers {
+  private points = new Map<number, { x: number; y: number }>()
+  constructor(private cdp: CDPSession) {}
+  private send(type: 'touchStart' | 'touchMove' | 'touchEnd') {
+    return this.cdp.send('Input.dispatchTouchEvent', { type, touchPoints: [...this.points].map(([id, p]) => ({ id, x: p.x, y: p.y })) })
+  }
+  async down(id: number, x: number, y: number) { this.points.set(id, { x, y }); await this.send('touchStart') }
+  async move(id: number, x: number, y: number) { this.points.set(id, { x, y }); await this.send('touchMove') }
+  async up(id: number) { this.points.delete(id); await this.send('touchEnd') }
+}
+
+async function start(page: Page): Promise<Fingers> {
+  await page.goto('./?seed=5')
+  await page.waitForFunction(() => !!window.__pv)
+  await page.evaluate(() => localStorage.removeItem('pv-save'))
+  await page.getByRole('button', { name: 'NEW SORTIE' }).tap()
+  await expect.poll(() => page.evaluate(() => window.__pv.screen())).toBe('play')
+  await page.evaluate(() => window.__pv.advance(0.1))
+  return new Fingers(await page.context().newCDPSession(page))
+}
+
+const centre = (page: Page, b: string) => page.evaluate((b) => window.__pv.touchCentre(b), b)
+const adv = (page: Page, s: number) => page.evaluate((s) => window.__pv.advance(s), s)
+const st = (page: Page) => page.evaluate(() => window.__pv.state())
+
+test('TCH-5/6: the overlay shows on touch, keeps the HUD clear of thumbs, hides on a key press', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(String(e)))
+  await start(page)
+  await expect(page.locator('.tpad')).toBeVisible()
+  // nothing of the HUD under the right-thumb cluster or the stick
+  const overlap = await page.evaluate(() => {
+    const hud = ['.hud-reactor', '.hud-armour', '.hud-callout', '.hud-top'].map((s) => document.querySelector(s)!.getBoundingClientRect())
+    const btns = Array.from(document.querySelectorAll('.t-btn:not(.t-pause)')).map((e) => e.getBoundingClientRect())
+    const hit = (a: DOMRect, b: DOMRect) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+    return hud.some((h) => h.width > 0 && btns.some((b) => hit(h, b)))
+  })
+  expect(overlap).toBe(false)
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector('#view')!).touchAction)).toBe('none')
+  await page.screenshot({ path: 'test-results/touch-portrait.png' })
+  await page.keyboard.press('KeyW')
+  await adv(page, 0.05)
+  await expect(page.locator('.tpad')).toBeHidden()
+  expect(errors).toEqual([])
+})
+
+test('TCH-1: the stick moves the frame, and lifting the thumb stops it', async ({ page }) => {
+  const f = await start(page)
+  const p0 = (await st(page)).frame.pos
+  await f.down(1, 90, 700)
+  await f.move(1, 90, 660)
+  await f.move(1, 90, 630) // full tilt up = forward
+  await adv(page, 1)
+  const p1 = (await st(page)).frame.pos
+  expect(Math.hypot(p1.x - p0.x, p1.z - p0.z)).toBeGreaterThan(8)
+  await f.up(1)
+  await adv(page, 1)
+  const v = (await st(page)).frame.vel
+  expect(Math.hypot(v.x, v.z)).toBeLessThan(0.5)
+})
+
+test('TCH-2: a drag on the right half turns the camera', async ({ page }) => {
+  const f = await start(page)
+  const y0 = (await page.evaluate(() => window.__pv.camera())).yaw
+  await f.down(2, 300, 420)
+  for (let x = 290; x >= 200; x -= 15) await f.move(2, x, 420)
+  await adv(page, 0.1)
+  await f.up(2)
+  const y1 = (await page.evaluate(() => window.__pv.camera())).yaw
+  expect(Math.abs(y1 - y0)).toBeGreaterThan(0.3)
+})
+
+test('TCH-3: every button fires its action', async ({ page }) => {
+  const f = await start(page)
+  await adv(page, 7) // the first surge is out of the vents and in lock range
+  const tap = async (b: string) => { const c = await centre(page, b); await f.down(9, c.x, c.y); await adv(page, 0.05); await f.up(9); }
+  const hold = async (b: string, s: number) => { const c = await centre(page, b); await f.down(9, c.x, c.y); await adv(page, s); const r = await st(page); await f.up(9); return r }
+
+  await tap('lock')
+  expect((await st(page)).frame.lockId).not.toBeNull()
+
+  const s0 = await st(page)
+  const afterFire = await hold('fire', 0.5)
+  expect(afterFire.stats.shots).toBeGreaterThan(s0.stats.shots)
+  await adv(page, 1)
+
+  const d0 = (await st(page)).stats.dashes
+  await tap('dash')
+  expect((await st(page)).stats.dashes).toBe(d0 + 1)
+  await adv(page, 0.6)
+
+  const c = await centre(page, 'melee')
+  await f.down(9, c.x, c.y)
+  await adv(page, 0.05)
+  expect((await st(page)).frame.melee).not.toBeNull()
+  await f.up(9)
+  await adv(page, 1)
+
+  const afterBoost = await hold('boost', 0.6)
+  expect(afterBoost.frame.pos.y).toBeGreaterThan(1)
+  await adv(page, 1)
+
+  await tap('overdrive') // inert until M2: no error, still playing
+  expect(await page.evaluate(() => window.__pv.screen())).toBe('play')
+
+  expect((await st(page)).status).toBe('playing') // every press above landed on a live frame
+  await tap('pause')
+  expect(await page.evaluate(() => window.__pv.screen())).toBe('pause')
+})
+
+test('TCH-4: two thumbs at once both register (stick and rifle together)', async ({ page }) => {
+  const f = await start(page)
+  await adv(page, 7)
+  const p0 = (await st(page)).frame.pos
+  const shots0 = (await st(page)).stats.shots
+  const fire = await centre(page, 'fire')
+  await f.down(1, 90, 700)
+  await f.down(2, fire.x, fire.y)
+  await f.move(1, 40, 700) // full tilt left, while the rifle is held
+  await adv(page, 1)
+  const s = await st(page)
+  expect(Math.hypot(s.frame.pos.x - p0.x, s.frame.pos.z - p0.z)).toBeGreaterThan(6)
+  expect(s.stats.shots).toBeGreaterThan(shots0 + 4)
+  await f.up(1)
+  await f.up(2)
+  // a long press on a button selects nothing (rule 24)
+  expect(await page.evaluate(() => String(getSelection()))).toBe('')
+})
+
+test('a whole mission finishes on touch input', async ({ page }) => {
+  await start(page)
+  await page.evaluate(() => window.__pv.touchPilot(true))
+  let status = 'playing'
+  for (let i = 0; i < 50 && status === 'playing'; i++) status = (await adv(page, 5)).status
+  expect(status).toBe('won')
+  expect(await page.evaluate(() => window.__pv.device())).toBe('touch')
+})
+
+test('landscape phone: overlay and HUD fit', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 })
+  await start(page)
+  await adv(page, 6)
+  await expect(page.locator('.tpad')).toBeVisible()
+  await page.screenshot({ path: 'test-results/touch-landscape.png' })
+})

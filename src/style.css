@@ -52,7 +52,7 @@ h3 { font-size: 13px; color: var(--filament); }
 .stats { display: grid; grid-template-columns: repeat(2, minmax(160px, 1fr)); gap: 6px 40px; margin: 12px 0 6px; }
 .stat { display: flex; justify-content: space-between; gap: 18px; border-bottom: 1px solid rgba(224, 163, 71, 0.18); padding: 4px 0; font-size: 14px; letter-spacing: 0.1em; color: #c9c2ae; }
 .stat b { color: var(--ivory); font-weight: 400; font-variant-numeric: tabular-nums; }
-.controls-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin: 10px 0; }
+.controls-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 32px; margin: 10px 0; }
 dl { display: grid; grid-template-columns: 150px 1fr; gap: 6px 14px; margin: 8px 0; font-size: 14px; }
 dt { color: var(--filament); letter-spacing: 0.08em; }
 dd { margin: 0; color: #d6cfbb; }
@@ -101,3 +101,54 @@ dd { margin: 0; color: #d6cfbb; }
 .hud-hint { position: absolute; right: 26px; bottom: 26px; font-size: 11px; letter-spacing: 0.12em; color: var(--filament-dim); max-width: 380px; text-align: right; }
 .hud-flash { position: absolute; inset: 0; background: radial-gradient(circle, rgba(220, 250, 255, 0.9), rgba(224, 163, 71, 0.2) 70%); opacity: 0; }
 .hud.slowmo .hud-top, .hud.slowmo .hud-armour { opacity: 0.6; }
+
+/* ---- touch controls (owner D9, spec TCH-1..6) ---- */
+#view, .tpad { touch-action: none; }
+.layer { height: 100dvh; }
+.tpad { position: absolute; inset: 0; pointer-events: auto; z-index: 5; touch-action: none; }
+.tpad[hidden] { display: none; }
+.t-base { position: absolute; left: 0; top: 0; width: 128px; height: 128px; margin: -64px 0 0 -64px; border-radius: 50%; border: 1px solid rgba(224, 163, 71, 0.45); background: radial-gradient(circle, rgba(11, 13, 16, 0.35), rgba(11, 13, 16, 0.12)); pointer-events: none; opacity: 0.55; }
+.t-base.on { opacity: 1; }
+.t-knob { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px; border-radius: 50%; border: 2px solid var(--filament); background: rgba(224, 163, 71, 0.18); box-shadow: 0 0 14px rgba(224, 163, 71, 0.35); }
+.t-btn { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 50%; border: 1px solid rgba(224, 163, 71, 0.6); background: rgba(11, 13, 16, 0.45); color: var(--filament); font-size: 11px; letter-spacing: 0.16em; width: var(--s); height: var(--s); right: var(--x); bottom: var(--y); }
+.t-btn small { font-size: 8px; letter-spacing: 0.1em; color: var(--filament-dim); }
+.t-btn.on { background: rgba(224, 163, 71, 0.4); color: var(--ivory); border-color: var(--filament); box-shadow: 0 0 16px rgba(224, 163, 71, 0.55); }
+.t-btn.empty { opacity: 0.4; }
+.t-btn.active { border-color: var(--bloom); color: var(--bloom); }
+.t-fire { --s: 96px; --x: calc(18px + env(safe-area-inset-right)); --y: calc(92px + env(safe-area-inset-bottom)); font-size: 13px; border-width: 2px; }
+.t-melee { --s: 72px; --x: calc(128px + env(safe-area-inset-right)); --y: calc(150px + env(safe-area-inset-bottom)); }
+.t-dash { --s: 72px; --x: calc(122px + env(safe-area-inset-right)); --y: calc(46px + env(safe-area-inset-bottom)); }
+.t-boost { --s: 62px; --x: calc(34px + env(safe-area-inset-right)); --y: calc(204px + env(safe-area-inset-bottom)); }
+.t-lock { --s: 54px; --x: calc(116px + env(safe-area-inset-right)); --y: calc(238px + env(safe-area-inset-bottom)); }
+.t-overdrive { --s: 50px; --x: calc(200px + env(safe-area-inset-right)); --y: calc(196px + env(safe-area-inset-bottom)); opacity: 0.35; }
+.t-pause { --s: 44px; right: calc(14px + env(safe-area-inset-right)); top: calc(54px + env(safe-area-inset-top)); bottom: auto; font-size: 13px; letter-spacing: 0; }
+
+/* with the touch overlay up, nothing in the HUD sits under a thumb [TCH-6] */
+body.touch .hud-top { top: calc(8px + env(safe-area-inset-top)); gap: 14px; font-size: 10px; letter-spacing: 0.14em; padding: 0 8px 5px; flex-wrap: wrap; justify-content: center; max-width: 96vw; white-space: normal; }
+body.touch .hud-reactor { top: calc(34px + env(safe-area-inset-top)); bottom: auto; width: 118px; height: 118px; }
+body.touch .hud-heat-num { top: 42px; font-size: 18px; }
+body.touch .hud-heat-label { top: 64px; font-size: 8px; }
+body.touch .hud-armour { left: calc(14px + env(safe-area-inset-left)); top: calc(48px + env(safe-area-inset-top)); bottom: auto; }
+body.touch .hud-armour-bar { height: 96px; width: 9px; }
+body.touch .hud-num { font-size: 16px; }
+body.touch .hud-callout { top: calc(158px + env(safe-area-inset-top)); bottom: auto; font-size: 12px; letter-spacing: 0.24em; }
+body.touch .hud-hint { display: none; }
+
+/* narrow screens: menus and panels */
+@media (max-width: 720px) {
+  .title-col { margin: 0 6vw; }
+  .sync-ring { display: none; }
+  .title { background: linear-gradient(0deg, rgba(8, 9, 11, 0.9) 0%, rgba(8, 9, 11, 0.6) 60%, rgba(8, 9, 11, 0.2) 100%); align-items: flex-end; padding-bottom: 6dvh; }
+  h1 { font-size: 30px; letter-spacing: 0.14em; }
+  h2 { font-size: 30px; }
+  .col, .col.wide { min-width: 0; width: 90vw; padding-left: 18px; }
+  .controls-grid { grid-template-columns: 1fr; gap: 10px; }
+  dl { grid-template-columns: 120px 1fr; font-size: 12px; }
+  .stats { grid-template-columns: 1fr; }
+  .layer.top { overflow-y: auto; align-items: flex-start; padding: 4dvh 0; }
+}
+@media (orientation: portrait) {
+  body.touch .hud-reactor { top: calc(62px + env(safe-area-inset-top)); }
+  body.touch .hud-armour { top: calc(70px + env(safe-area-inset-top)); }
+  body.touch .hud-callout { top: calc(190px + env(safe-area-inset-top)); }
+}

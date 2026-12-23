@@ -15,8 +15,17 @@ const down = (c: string) => keys.has(c) || taps.has(c)
 let mouseDX = 0
 let mouseDY = 0
 
-export let lastDevice: 'pad' | 'keys' = 'keys'
+/** Which input the player used last; the touch overlay shows only for 'touch' [TCH-5]. A coarse pointer starts as touch. */
+export let lastDevice: 'pad' | 'keys' | 'touch' =
+  typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches ? 'touch' : 'keys'
 let lastPadIndex = -1
+
+/** Held state of the on-screen touch controls, written by touch.ts and read here like a pad [TCH-1..4]. */
+export const touch = { mx: 0, my: 0, fire: false, melee: false, dash: false, boost: false, lock: false, pause: false, camDX: 0, camDY: 0 }
+export function releaseTouch(): void {
+  touch.mx = touch.my = touch.camDX = touch.camDY = 0
+  touch.fire = touch.melee = touch.dash = touch.boost = touch.lock = touch.pause = false
+}
 
 const isTyping = (t: EventTarget | null) => t instanceof HTMLElement && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)
 
@@ -29,8 +38,11 @@ if (typeof window !== 'undefined') {
     if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault()
   })
   window.addEventListener('keyup', (e) => keys.delete(e.code))
-  window.addEventListener('blur', () => keys.clear())
+  window.addEventListener('blur', () => { keys.clear(); releaseTouch() })
+  window.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') lastDevice = 'touch' }, { capture: true })
   window.addEventListener('mousedown', (e) => {
+    if (lastDevice === 'touch' && (e as MouseEvent & { sourceCapabilities?: { firesTouchEvents?: boolean } }).sourceCapabilities?.firesTouchEvents) return
+    lastDevice = 'keys'
     const code = 'Mouse' + e.button
     keys.add(code)
     taps.add(code)
@@ -39,6 +51,7 @@ if (typeof window !== 'undefined') {
   window.addEventListener('mouseup', (e) => keys.delete('Mouse' + e.button))
   window.addEventListener('mousemove', (e) => {
     if (document.pointerLockElement) {
+      lastDevice = 'keys'
       mouseDX += e.movementX
       mouseDY += e.movementY
     }
@@ -78,6 +91,7 @@ export interface CameraDelta { yaw: number; pitch: number; mouse: boolean }
 export class PilotControls {
   private prev = { dash: false, melee: false, lock: false }
   mouseSens = 0.0024
+  touchScale = 1.6 // a thumb drag moves fewer pixels than a mouse
 
   /** Camera turn requested since the last call, in radians (right stick rate x dt, or mouse movement). */
   camera(dt: number): CameraDelta {
@@ -94,11 +108,13 @@ export class PilotControls {
     if (down('ArrowRight')) yaw -= 2.6 * dt
     if (down('ArrowUp')) pitch += 1.6 * dt
     if (down('ArrowDown')) pitch -= 1.6 * dt
-    const mouse = mouseDX !== 0 || mouseDY !== 0
-    yaw -= mouseDX * this.mouseSens
-    pitch -= mouseDY * this.mouseSens
+    const mouse = mouseDX !== 0 || mouseDY !== 0 || touch.camDX !== 0 || touch.camDY !== 0
+    yaw -= (mouseDX + touch.camDX * this.touchScale) * this.mouseSens
+    pitch -= (mouseDY + touch.camDY * this.touchScale) * this.mouseSens
     mouseDX = 0
     mouseDY = 0
+    touch.camDX = 0
+    touch.camDY = 0
     return { yaw, pitch, mouse }
   }
 
@@ -117,6 +133,13 @@ export class PilotControls {
       fire ||= pressed(p, BTN.RT, 0.2)
       lock ||= pressed(p, BTN.LB) || pressed(p, BTN.RS)
     }
+    mx += touch.mx
+    my += touch.my
+    boost ||= touch.boost
+    dash ||= touch.dash
+    melee ||= touch.melee
+    fire ||= touch.fire
+    lock ||= touch.lock
     if (down('KeyA')) mx -= 1
     if (down('KeyD')) mx += 1
     if (down('KeyW')) my += 1

@@ -105,6 +105,15 @@ Status per section: **M1** = built and tested now; **M2** = specified, not built
 - **DRN-3** Drone choice is part of the saved loadout.
 - **DRN-4** Each drone shapes the Overdrive Break: Lancer adds a tracking volley, Aegis leaves a 3 s shield.
 
+## 13b. Touch controls (TCH) - M1b, client
+Owner D9, 2026-12-22. These rules live in the client (`src/client/touch.ts`), which turns touches into the same `PilotInput` [IN-1] that the pad and keyboard produce; the engine does not know which device was used.
+- **TCH-1** **Move stick:** a touch that starts on the left half of the screen, and not on a button, places a floating stick under the thumb. Tilt is the offset from where it started, clamped to a radius of 58 px, with a dead zone of 14% of that radius. Up the screen is `+moveY`. When the thumb runs more than 1.35 radii past the rim, the base follows it. Lifting the thumb returns the stick to centre.
+- **TCH-2** **Camera:** a drag that starts on the right half of the screen, not on a button, turns the camera, using the same sensitivity per pixel as the mouse.
+- **TCH-3** **Buttons (right thumb):** RIFLE (held: `fire`), BLADE (press: `melee`), DASH (press: `dash`), BOOST (held: `boost`), LOCK (press: `lockCycle`), and a pause button. An OVERDRIVE slot is drawn but stays inert until M2 (OVD-2). A thumb that slides from one button onto another moves the press there (dash, then slide onto the rifle).
+- **TCH-4** **Multi-touch:** every control tracks its own `pointerId` with pointer capture and ends on `pointerup`, `pointercancel` or `lostpointercapture`. The stick, the camera drag and any number of buttons can be held at once. Window `blur` and hiding the overlay release everything.
+- **TCH-5** **When it shows:** during play, once the last input came from touch. A coarse pointer counts as touch before any input arrives. A key press, the mouse, or a pad button or stick hides it again.
+- **TCH-6** **Phone layout:** with the overlay shown, nothing in the HUD sits under a thumb. The reactor ring and armour move to the top of the screen, and the canvas and the overlay carry `touch-action: none`. Rule 24 holds: no selection, callout or highlight on a long press.
+
 ## 14. Save (SAV) - M1
 - **SAV-1** Envelope `{ game: "project-vanguard", version, savedAt, setup, seed, tick, summary, snapshot }` under the storage key `pv-save`. **The snapshot is what reopens** (rule 22).
 - **SAV-2** *(real-time, adapted from per-action autosave)* Autosave when a game starts (before the first frame is drawn), every 5 s of play, when a surge starts, on pause, and when the page is hidden or closed. Continue names the mission, the surge, kills, armour and how long ago it was saved (`query.saveSummary`), and reopens on the same tick, paused.

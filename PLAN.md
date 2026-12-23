@@ -2,7 +2,7 @@
 
 Codename; the title is open (Q4). Credited to **evilgouki**. Owner decisions carry the owner's words and a date (rule 14); the recommended default for every open question is written here and work continues on it (rule 20). Rewrite, do not append.
 
-**Status:** M1 (first playable arena) in progress, 2026-12-22.
+**Status:** M1 and M1b (touch controls) done and live on Pages, 2026-12-22. Next: M2.
 
 ## 1. Decisions
 | # | Topic | Decision | Who / when | Source |
@@ -14,6 +14,7 @@ Codename; the title is open (Q4). Credited to **evilgouki**. Owner decisions car
 | D5 | Presentation concept (rule 21) | **Reactor-sync cockpit**: the UI is the frame's own reactor telemetry. | owner, 2026-12-22 (batch 1) | `docs/presentation-concept.md` |
 | D6 | Keyboard and mouse | **Mouse-look**: click to capture the mouse; mouse turns the camera, left button fires, right button or F melee, WASD, Shift dash, Space boost. | owner, 2026-12-22 (batch 1) | spec IN-1 |
 | D7 | Title | **Keep the codename** "Project Vanguard" until M2; decide with the rigged frame on screen. | owner, 2026-12-22 (batch 1) | |
+| D9 | Phone touch controls | **Touch controls on phones, before M2**: "There's no touch controls for mobile.  Add them". This widens D3: phones must work too (the pad stays first on desktop). A floating stick on the left half, a camera drag on the right half, and right-thumb buttons for rifle, blade, dash, boost and lock, plus a slot for Overdrive (M2). Shown on the first touch, or on a coarse pointer; hidden when a pad or keyboard is used. | owner, 2026-12-22 (relayed by the starting session) | spec TCH |
 | D8 | Save key (rule 22) | `pv-save`; real-time autosave every 5 s, on surge start, pause and page hide (spec SAV-2). | default | spec SAV |
 
 ## 2. Open questions (each with a default; never blocks work)
@@ -41,7 +42,8 @@ KB rules 1, 2, 6, 8-13, 19-30 apply without re-asking. Adapted:
 | # | Milestone | Done when | Status | Date | Tokens (actual) |
 |---|---|---|---|---|---|
 | M0 | Scaffold, PLAN, spec with rule ids, presentation concept | Docs in place, `npm run build` green | done | 2026-12-22 | |
-| M1 | One arena, VANGUARD stand-in: move, heat, dash, Phase Step, melee, main gun, one wave of Spores and Lancers, save and Continue | Playable on Pages with a screenshot; gates green; autopilot e2e | in progress | 2026-12-22 | |
+| M1 | One arena, VANGUARD stand-in: move, heat, dash, Phase Step, melee, main gun, one wave of Spores and Lancers, save and Continue | Playable on Pages with a screenshot; gates green; autopilot e2e | done | 2026-12-22 | engine agent about 0.21M |
+| M1b | Touch controls for phones (D9) | Phone-size e2e: stick, each button, two fingers at once, a mission on touch input | done | 2026-12-22 | |
 | M2 | Overdrive plus 2 drones and the heavy weapon groups; the rigged frame GLB in place | Overdrive in sim and e2e; GLB through `?gallery` | | | |
 | M3 | First hive boss with breakable parts and an enraged phase | Boss beaten by autopilot in sim | | | |
 | M4 | Mission layer: carrier hub, briefings, 3 missions, refit between them | Campaign save across missions | | | |
@@ -49,7 +51,7 @@ KB rules 1, 2, 6, 8-13, 19-30 apply without re-asking. Adapted:
 | M6 | Story beats, voices, music, polish | `sounds.html` judged by ear | | | |
 
 ## 5. Out of scope for now
-Phone touch controls (brief 6); co-op; a second frame as a character (other concepts return as frame kits, rivals or allies).
+Co-op; a second frame as a character (other concepts return as frame kits, rivals or allies).
 
 ## Sources
 Owner kickoff decisions 2026-12-22 (relayed by Project-Starter; `docs/research/02-design-brief.md` 7); batch 1 answers 2026-12-22; 3d-game-generation `rules.md`, `recipe.md`; tabletop-kb `virtually-off.md`.

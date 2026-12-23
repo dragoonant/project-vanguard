@@ -12,7 +12,8 @@ import { BloomViews } from './client/bloom.ts'
 import { Fx } from './client/fx.ts'
 import { ChaseCamera } from './client/camera.ts'
 import { HudView } from './client/hud.ts'
-import { PilotControls, MenuControls, endFrame, rumble, lastDevice } from './client/input.ts'
+import { PilotControls, MenuControls, endFrame, rumble, lastDevice, touch } from './client/input.ts'
+import { TouchControls } from './client/touch.ts'
 import { readSave, writeSave, clearSave, ago, storageError } from './client/save.ts'
 
 const DT = tuning.dt
@@ -40,11 +41,13 @@ cam.obstacles = MISSION.arena.pillars
 const hud = new HudView(ui)
 const controls = new PilotControls()
 const menuControls = new MenuControls()
+const touchControls = new TouchControls(ui)
 
 type Screen = 'title' | 'play' | 'pause' | 'end'
 let screen: Screen = 'title'
 let state: GameState = createGame({ missionId: MISSION.id, seed: 1 })
 let autopilotOn = params.get('autopilot') === '1'
+let touchPilotOn = false // test hook: the autopilot plays through the touch controls [TCH gate]
 let acc = 0
 let lastSaveTick = 0
 let endTimer = -1
@@ -149,7 +152,7 @@ function newGame(seed = Number(params.get('seed') ?? Math.floor(Math.random() * 
   show('play')
   if (saved) hud.say(MISSION.name.toUpperCase())
   else hud.say('SAVING IS OFF · STORAGE REFUSED', true) // never silent (SAV-3)
-  hud.setHint(lastDevice === 'pad' ? 'LS move · RS camera · RT rifle · X blade · B dash · A boost · LB lock' : 'Click to capture the mouse · WASD · mouse aim · LMB rifle · RMB/F blade · Shift dash · Space boost · Tab lock')
+  hud.setHint(lastDevice === 'touch' ? '' : lastDevice === 'pad' ? 'LS move · RS camera · RT rifle · X blade · B dash · A boost · LB lock' : 'Click to capture the mouse · WASD · mouse aim · LMB rifle · RMB/F blade · Shift dash · Space boost · Tab lock')
 }
 
 function continueGame(): void {
@@ -300,14 +303,32 @@ function present(events: GameEvent[]): void {
   }
 }
 
+// The autopilot's intent written into the touch state as thumbs would, so the touch path is what plays.
+function driveTouch(): void {
+  const ai = autopilot(state)
+  const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
+  const k = controls.mouseSens * controls.touchScale
+  touch.camDX = -wrap(ai.camYaw - cam.yaw) / k
+  touch.camDY = -(Math.max(-0.5, Math.min(0.6, ai.camPitch)) - cam.pitch) / k
+  touch.mx = ai.moveX
+  touch.my = ai.moveY
+  touch.fire = ai.fire
+  touch.boost = ai.boost
+  touch.dash = ai.dash
+  touch.melee = ai.melee
+  touch.lock = ai.lockCycle
+}
+
 // ---- one sim tick ----
 function tickOnce(): void {
+  if (touch.pause && screen === 'play') { touchControls.release(); pause(); return } // [TCH-3]
   let input: PilotInput
   if (autopilotOn) {
     input = autopilot(state)
     cam.yaw = input.camYaw
     cam.pitch = Math.max(-0.4, Math.min(0.4, input.camPitch)) - 0.05
   } else {
+    if (touchPilotOn) driveTouch()
     const d = controls.camera(DT)
     cam.turn(d.yaw, d.pitch)
     const lock = state.frame.lockId !== null ? state.enemies.find((x) => x.id === state.frame.lockId) : undefined
@@ -352,6 +373,7 @@ function draw(dt: number): void {
     if (lockV.z < 1) lockScreen = { x: (lockV.x * 0.5 + 0.5) * window.innerWidth, y: (-lockV.y * 0.5 + 0.5) * window.innerHeight }
   }
   hud.update(h, dt, lockScreen, fx.flash)
+  touchControls.update(screen === 'play' && !modal && lastDevice === 'touch', h.dashCharges, h.gunReady, h.lockId !== null)
   canvas.classList.toggle('slowmo', h.slowmo)
   world.render()
 }
@@ -359,7 +381,7 @@ function draw(dt: number): void {
 function menuTick(dt: number): void {
   const m = menuControls.read(dt)
   if (screen === 'play') {
-    if (m.start) pause()
+    if (m.start || touch.pause) { touchControls.release(); pause() }
     return
   }
   if (m.up) setFocus(focusIndex - 1)
@@ -395,6 +417,10 @@ declare global {
     __pv: {
       advance(sec: number): { tick: number; status: string }
       autopilot(on: boolean): void
+      touchPilot(on: boolean): void
+      touchCentre(button: string): { x: number; y: number }
+      camera(): { yaw: number; pitch: number }
+      device(): string
       state(): GameState
       hud(): ReturnType<typeof query.hud>
       screen(): string
@@ -417,6 +443,10 @@ window.__pv = {
     return { tick: state.tick, status: state.status }
   },
   autopilot(on: boolean) { autopilotOn = on },
+  touchPilot(on: boolean) { touchPilotOn = on; if (!on) touchControls.release() },
+  camera: () => ({ yaw: cam.yaw, pitch: cam.pitch }),
+  device: () => lastDevice,
+  touchCentre: (b: string) => touchControls.centre(b as Parameters<TouchControls['centre']>[0]),
   state: () => state,
   hud: () => query.hud(state),
   screen: () => screen,

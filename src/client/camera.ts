@@ -64,7 +64,8 @@ export class ChaseCamera {
     const fwd = new THREE.Vector3(Math.sin(this.yaw) * cp, Math.sin(this.pitch), Math.cos(this.yaw) * cp)
     const right = new THREE.Vector3(-Math.cos(this.yaw), 0, Math.sin(this.yaw))
     // over-the-shoulder offset so the crosshair is not hidden behind the frame
-    const want = this.focus.clone().addScaledVector(fwd, -this.distance).addScaledVector(right, 3.2)
+    const portrait = cam.aspect < 1
+    const want = this.focus.clone().addScaledVector(fwd, -this.distance * (portrait ? 1.3 : 1)).addScaledVector(right, portrait ? 1.4 : 3.2)
     want.y = Math.max(1.2, want.y)
     want.copy(this.clip(this.focus, want))
     this.pos.lerp(want, this.initialised ? 1 - Math.exp(-20 * dt) : 1)
