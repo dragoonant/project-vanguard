@@ -65,6 +65,7 @@ const fx = new Fx(world.scene)
 const threats = new Threats(world.scene)
 const cam = new ChaseCamera()
 cam.obstacles = MISSION.arena.pillars
+cam.bound = MISSION.arena.radius + 3.2 // [CAM-3] short of the edge's container stacks
 const hud = new HudView(ui)
 const controls = new PilotControls()
 const menuControls = new MenuControls()
@@ -252,6 +253,7 @@ function setMission(id: string): void {
   arena.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh || (o as THREE.Points).isPoints) m.geometry.dispose() })
   arena = buildArena(world, MISSION)
   cam.obstacles = MISSION.arena.pillars
+  cam.bound = MISSION.arena.radius + 3.2
 }
 
 function newGame(seed = Number(params.get('seed') ?? Math.floor(Math.random() * 1e9)), missionId = MISSION.id): void {
@@ -565,6 +567,11 @@ function present(events: GameEvent[]): void {
       case 'hit':
         if (e.target === 'frame') {
           fx.shake = Math.max(fx.shake, 0.6)
+          fx.frameHit(state.frame.pos, e.pos, e.base >= 14) // [VFX-6]
+          { // the hurt arc points where the blow came from, measured off the camera's view
+            const a = Math.atan2(e.pos.x - state.frame.pos.x, e.pos.z - state.frame.pos.z)
+            hud.hurt(Math.atan2(Math.sin(cam.yaw - a), Math.cos(cam.yaw - a)), Math.min(1, e.base / 25))
+          }
           rumble(0.7, 0.4, 160)
           if (!lowArmourSaid && e.hpAfter / tuning.frame.hpMax <= 0.3) { hud.say('ARMOUR CRITICAL', true); lowArmourSaid = true; comms.say('sync-armour'); comms.say('armour-low') }
         } else if (e.source === 'gun' || e.source === 'pike') {
@@ -572,11 +579,13 @@ function present(events: GameEvent[]): void {
           const d = { x: e.pos.x - f.pos.x, y: e.pos.y - (f.pos.y + 3), z: e.pos.z - f.pos.z }
           const l = Math.hypot(d.x, d.y, d.z) || 1
           fx.bulletHit(e.pos, { x: d.x / l, y: d.y / l, z: d.z / l })
+          bloomViews.hit(e.target, f.pos, false) // [VFX-8]
           hud.hitmarker()
         } else if (e.source === 'beam' || e.source === 'break' || e.source === 'storm') {
           fx.impact(e.pos, state.frame.pos, e.source !== 'storm')
+          bloomViews.hit(e.target, state.frame.pos, e.source !== 'storm')
           hud.hitmarker()
-        } else if (e.source === 'missile') hud.hitmarker()
+        } else if (e.source === 'missile') { bloomViews.hit(e.target, state.frame.pos, true); hud.hitmarker() }
         // blade and rush hits are drawn from the strike event, where the blow actually lands
         break
       case 'strike': {
@@ -584,7 +593,7 @@ function present(events: GameEvent[]): void {
         fx.strike(e.pos, e.yaw, e.step, range, tuning.melee.arcDeg, frameModel.slashStyle(e.step))
         const heavy = e.step === 2 || e.step === 'rush'
         cam.kick(heavy ? 5 : 2.5) // a punch in the view on every blow
-        for (const h of e.hits) fx.impact(h.pos, e.pos, heavy)
+        for (const h of e.hits) { fx.impact(h.pos, e.pos, heavy); bloomViews.hit(h.id, e.pos, heavy) }
         if (e.hits.length) {
           hitStop = Math.max(hitStop, heavy ? 0.09 : 0.055)
           hud.hitmarker()
@@ -600,7 +609,13 @@ function present(events: GameEvent[]): void {
       case 'explode': fx.explode(e.pos); break
       case 'shielded': fx.shield(state.frame.pos, state.frame.yaw); hud.say('AEGIS HELD'); rumble(0.5, 0.3, 120); break
       case 'skill': if (e.kind === 'storm') { fx.storm(state.frame.pos, tuning.arc.stormRadius); hud.say('WING STORM', true) } else hud.say('BLADE RUSH', true); break
-      case 'kill': fx.kill(e.pos, e.kind === 'lancer'); break
+      case 'kill': { // [VFX-5, VFX-9] the body comes apart where it was hit, then falls and sinks
+        const heavy = e.source !== 'gun' && e.source !== 'pike'
+        fx.kill(e.pos, e.kind === 'hive' ? 'huge' : e.kind === 'spore' || e.kind === 'stalker' || e.kind === 'skimmer' ? 'small' : 'big', state.frame.pos)
+        bloomViews.kill(e.id, state.frame.pos, heavy)
+        hud.killmarker()
+        break
+      }
       case 'burst': fx.burst(e.pos, tuning.spore.blastRadius); break
       case 'shellLand': fx.shellLand(e.pos, e.radius); break
       case 'slam': fx.land(e.pos, 1); fx.shake = Math.max(fx.shake, 0.5); break
@@ -751,6 +766,8 @@ function draw(dt: number): void {
     world.camera.lookAt(hp.x + (narrow ? 0 : -4.2), narrow ? 5.6 : 4.2, hp.z)
     bloomViews.sync([], hp, dt, time)
     droneViews.sync({ ...state, frame: { ...state.frame, pos: hp } }, dt, time)
+    const weld = (hangar.userData.update as (dt: number, t: number) => THREE.Vector3 | null)(dt, time) // [HUB-3]
+    if (weld) fx.weld(weld)
     fx.update(dt)
     world.render()
     return
@@ -784,6 +801,14 @@ function draw(dt: number): void {
       fx.skid(footB, fr.vel, k, fr.gait !== 'skate' || fr.slide, dt)
     }
     fx.bladeTrail(bladeA, bladeB, frameModel.bladeEnds(bladeA, bladeB)) // [FRM-7]
+    if (state.status === 'playing') {
+      const hpK = fr.hp / tuning.frame.hpMax
+      if (hpK < 0.35) fx.damaged(fr.pos, (0.35 - hpK) / 0.35 + 0.2, dt) // [VFX-6]
+      for (const e of state.enemies) { // [VFX-5] a Bloom under half its health bleeds
+        const k = e.hp / e.hpMax
+        if (k < 0.5 && e.hp > 0 && e.kind !== 'plate' && e.kind !== 'sac') fx.drip(e.pos, e.kind === 'hive' ? 8 : e.kind === 'lancer' ? 3.5 : 2, 1 - k * 2, dt)
+      }
+    }
     cam.motion(fr.gait === 'skate' || fr.gait === 'dash' ? Math.min(1, Math.hypot(fr.vel.x, fr.vel.z) / tuning.frame.moveSpeed) : 0, fr.dash !== null, dt)
     cam.apply(world.camera, state.frame.pos, dt, fx.shake)
   }
@@ -891,11 +916,14 @@ declare global {
       audio(): { context: string; enabled: boolean; music: string | null; played: string[]; said: string[]; failures: string[]; settings: AudioSettings }
       bloomModels(): number
       renderInfo(): { calls: number; triangles: number; textures: number; geometries: number; arenaTris: number; theme: string; ms: number }
+      fxCounts(): { streaks: number; gibs: number; falling: number }
     }
   }
 }
 window.__pv = {
   bloomModels: () => bloomModelsLoaded(),
+  /** Test hook [VFX-7]: live spark streaks, chunks and falling bodies. */
+  fxCounts: () => ({ ...fx.counts(), falling: bloomViews.falling }),
   /** Test hook: draw calls and triangles of one rendered frame, the arena's own triangles, and the mean ms of 20 renders. */
   renderInfo() {
     const r = world.renderer

@@ -16,6 +16,8 @@ export class ChaseCamera {
   private lagged = false
   /** Pillars the camera must not sit inside (x, z, radius). */
   obstacles: { x: number; z: number; r: number }[] = []
+  /** [CAM-3] The camera stays inside this radius round the arena centre: past it stand the edge's walls and stacks. */
+  bound = Infinity
 
   /** Shorten the boom so a pillar between the focus and the camera does not swallow the view. */
   private clip(from: THREE.Vector3, to: THREE.Vector3): THREE.Vector3 {
@@ -32,6 +34,12 @@ export class ChaseCamera {
       if (disc < 0) continue
       const t = (-b - Math.sqrt(disc)) / (2 * a)
       if (t > 0 && t < tMin) tMin = t
+    }
+    if (Number.isFinite(this.bound) && to.x * to.x + to.z * to.z > this.bound * this.bound) { // leaving the arena
+      const b = 2 * (from.x * dx + from.z * dz)
+      const c = from.x * from.x + from.z * from.z - this.bound * this.bound
+      const disc = b * b - 4 * a * c
+      if (c < 0 && disc >= 0) tMin = Math.min(tMin, (-b + Math.sqrt(disc)) / (2 * a))
     }
     return tMin < 1 ? from.clone().lerp(to, Math.max(0.15, tMin - 0.02)) : to
   }

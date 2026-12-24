@@ -555,3 +555,17 @@ for (const [id, theme] of [['m1-yard', 'yard'], ['m3-foundry', 'foundry'], ['m2-
     expect(errors).toEqual([])
   })
 }
+
+// VFX-5, VFX-7, VFX-9: in a real-time fight, kills throw chunks and spark streaks and the bodies fall instead of vanishing
+test('VFX-5, VFX-9: a kill throws chunks and sparks and leaves a falling body', async ({ page }) => {
+  const errors = errorsOf(page)
+  await startSortie(page)
+  await page.evaluate(() => window.__pv.autopilot(true))
+  let seen = { streaks: 0, gibs: 0, falling: 0 }
+  await expect.poll(async () => {
+    const c = await page.evaluate(() => window.__pv.fxCounts())
+    seen = { streaks: Math.max(seen.streaks, c.streaks), gibs: Math.max(seen.gibs, c.gibs), falling: Math.max(seen.falling, c.falling) }
+    return seen.falling > 0 && seen.gibs > 0 && seen.streaks > 0
+  }, { timeout: 60000, intervals: [100] }).toBe(true)
+  expect(errors).toEqual([])
+})

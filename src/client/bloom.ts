@@ -28,6 +28,20 @@ interface EnemyView {
   model?: THREE.Object3D // the Hunyuan model (D15), once loaded; the procedural shapes hide
   modelMats?: THREE.MeshStandardMaterial[] // its per-enemy materials: their glow mask pulses with the tells
   flashMeshes?: THREE.Mesh[] // the additive overlays, shown only while a hit flashes
+  knock: THREE.Vector3 // [VFX-8] world-space shove from the last hits; springs back
+  lean: { pitch: number; bank: number; yaw: number } // [VFX-8] leaning into speed and turns
+  dying?: { dir: THREE.Vector3; heavy: boolean } // [VFX-9] killed: falls instead of vanishing
+}
+
+interface Corpse { v: EnemyView; t: number; dur: number; dir: THREE.Vector3; heavy: boolean; y0: number; yaw: number }
+const SMALL = new Set<Enemy['kind']>(['spore', 'stalker'])
+const UP = new THREE.Vector3(0, 1, 0)
+const easeOutBounce = (x: number): number => {
+  const n = 7.5625, d = 2.75
+  if (x < 1 / d) return n * x * x
+  if (x < 2 / d) return n * (x -= 1.5 / d) * x + 0.75
+  if (x < 2.5 / d) return n * (x -= 2.25 / d) * x + 0.9375
+  return n * (x -= 2.625 / d) * x + 0.984375
 }
 
 // ---- the Hunyuan models of the Bloom (docs/figures.md section 5, D15) ----
@@ -152,7 +166,7 @@ function legsRing(group: THREE.Group, n: number, r: number, len: number, y: numb
 const view = (kind: Enemy['kind'], group: THREE.Group, body: THREE.Group, core: THREE.Mesh, coreMat: THREE.MeshStandardMaterial, legs: THREE.Object3D[], r: number, extra?: THREE.Object3D, extra2?: THREE.Object3D): EnemyView => {
   const m = mark(r * 1.25)
   group.add(m)
-  return { kind, group, body, core, coreMat, legs, flash: 0, lastHp: -1, phase: Math.random() * 6, extra, extra2, mark: m }
+  return { kind, group, body, core, coreMat, legs, flash: 0, lastHp: -1, phase: Math.random() * 6, extra, extra2, mark: m, knock: new THREE.Vector3(), lean: { pitch: 0, bank: 0, yaw: NaN } }
 }
 
 /** Stalker: a long, low hunter on four blade legs, a slit of cyan along its head. */
@@ -545,11 +559,103 @@ function makeLancer(): EnemyView {
 
 export class BloomViews {
   private views = new Map<number, EnemyView>()
+  private corpses: Corpse[] = []
+  private tmpQ = new THREE.Quaternion()
+  private tmpQ2 = new THREE.Quaternion()
+  private axis = new THREE.Vector3()
   constructor(private parent: THREE.Object3D) {}
 
+  private drop(v: EnemyView): void {
+    this.parent.remove(v.group)
+    v.flashMat?.dispose()
+    for (const m of v.modelMats ?? []) m.dispose()
+  }
+
   clear(): void {
-    for (const v of this.views.values()) { this.parent.remove(v.group); v.flashMat?.dispose() }
+    for (const v of this.views.values()) this.drop(v)
     this.views.clear()
+    for (const c of this.corpses) this.drop(c.v)
+    this.corpses = []
+  }
+
+  /** [VFX-8] A blow from `from` lands: the body is shoved away from it and tips back, harder for a heavy blow. */
+  hit(id: number, from: { x: number; z: number }, heavy: boolean): void {
+    const v = this.views.get(id)
+    if (!v) return
+    const d = new THREE.Vector3(v.group.position.x - from.x, 0, v.group.position.z - from.z)
+    if (d.lengthSq() < 1e-6) return
+    const big = v.kind === 'hive' || v.kind === 'nest' || v.kind === 'plate' || v.kind === 'sac'
+    v.knock.addScaledVector(d.normalize(), (heavy ? 0.9 : 0.35) * (big ? 0.25 : 1))
+    if (v.knock.length() > 1.4) v.knock.setLength(1.4)
+    v.flash = 1
+  }
+
+  /** [VFX-9] It died from a blow from `from`: when it leaves the state it falls instead of vanishing. */
+  kill(id: number, from: { x: number; z: number }, heavy: boolean): void {
+    const v = this.views.get(id)
+    if (!v || v.kind === 'plate' || v.kind === 'sac') return
+    const d = new THREE.Vector3(v.group.position.x - from.x, 0, v.group.position.z - from.z)
+    if (d.lengthSq() < 1e-6) d.set(0, 0, 1)
+    v.dying = { dir: d.normalize(), heavy }
+  }
+
+  /** Bodies still falling, for the checks. */
+  get falling(): number { return this.corpses.length }
+
+  /**
+   * [VFX-9] The death of each kind: a white burst, then the Spore and Stalker flip over and curl, the Skimmer drops
+   * out of the air spinning, the tall kinds topple away from the killing blow and bounce, the nest slumps, the hive
+   * sags and settles. Its glow gutters out, the shell darkens, and it sinks into the ground.
+   */
+  private fall(c: Corpse, dt: number, time: number): boolean {
+    c.t += dt
+    const v = c.v
+    const p = Math.min(1, c.t / c.dur)
+    const g = v.group
+    let angle = 0, lift = 0, squash = 1, sinkH = 2.5
+    if (v.kind === 'skimmer') {
+      const ft = Math.min(c.t, Math.sqrt((2 * Math.max(0, c.y0)) / 26))
+      lift = Math.max(0, c.y0 - 13 * ft * ft) - c.y0
+      g.position.addScaledVector(c.dir, dt * 7 * Math.max(0, 1 - c.t))
+      angle = Math.min(1.9, c.t * 5)
+      sinkH = 1.5
+    } else if (SMALL.has(v.kind)) {
+      const a = Math.min(1, c.t / 0.38)
+      lift = Math.sin(a * Math.PI) * (c.heavy ? 1.3 : 0.7)
+      angle = (1 - Math.pow(1 - a, 3)) * Math.PI * 0.92 // flips onto its back
+      g.position.addScaledVector(c.dir, dt * (c.heavy ? 9 : 5) * Math.max(0, 1 - c.t * 2.5))
+      sinkH = 1.6
+    } else if (v.kind === 'nest') {
+      squash = 1 - 0.55 * (1 - Math.pow(1 - Math.min(1, c.t / 0.8), 3))
+      sinkH = 3
+    } else if (v.kind === 'hive') {
+      const a = Math.min(1, c.t / 2.6)
+      squash = 1 - 0.45 * a * a
+      angle = 0.32 * easeOutBounce(a)
+      sinkH = 7
+    } else { // lancer, bulwark, mortar, weaver: topple away from the blow
+      angle = (v.kind === 'lancer' ? 1.5 : 1.25) * easeOutBounce(Math.min(1, c.t / (c.heavy ? 0.7 : 0.95)))
+      g.position.addScaledVector(c.dir, dt * (c.heavy ? 5 : 2) * Math.max(0, 1 - c.t * 2))
+      sinkH = v.kind === 'lancer' ? 2 : 3
+    }
+    const sink = p > 0.62 ? Math.pow((p - 0.62) / 0.38, 2) : 0
+    g.position.y = Math.max(-sinkH, c.y0 + lift - sink * sinkH)
+    // the fall: rotate about the ground line square to the blow, so the top goes the way it was hit
+    this.axis.set(c.dir.z, 0, -c.dir.x)
+    this.tmpQ.setFromAxisAngle(this.axis, angle)
+    this.tmpQ2.setFromAxisAngle(UP, c.yaw)
+    g.quaternion.multiplyQuaternions(this.tmpQ, this.tmpQ2)
+    v.body.scale.set(1 + (1 - squash) * 0.3, squash, 1 + (1 - squash) * 0.3)
+    v.body.position.x = v.body.position.z = 0
+    // the white burst, the glow guttering out, the shell going dark
+    const burst = Math.max(0, 1 - c.t * 5)
+    if (v.flashMat) v.flashMat.opacity = burst * 0.9
+    for (const o of v.flashMeshes ?? []) o.visible = burst > 0.02
+    const gutter = Math.pow(Math.max(0, 1 - p * 1.6), 2) * (0.6 + 0.4 * Math.sin(time * 40 + v.phase))
+    v.coreMat.emissiveIntensity = 0.2 + 5 * gutter
+    const dark = 1 - 0.62 * Math.min(1, p * 2)
+    for (const m of v.modelMats ?? []) { m.emissiveIntensity = 0.1 + 2 * gutter + burst * 2; m.color.setScalar(dark) }
+    return c.t < c.dur
   }
 
   sync(enemies: Enemy[], framePos: { x: number; z: number }, dt: number, time: number): void {
@@ -622,9 +728,29 @@ export class BloomViews {
       if (v.lastHp >= 0 && e.hp < v.lastHp) v.flash = 1
       v.lastHp = e.hp
       v.flash = Math.max(0, v.flash - dt * 7)
-      // a hit reads three ways: the chitin flashes white-hot, the body jolts back, and it squashes for a moment
-      v.body.scale.set(sx * (1 + v.flash * 0.12), sy * (1 - v.flash * 0.1), sz * (1 + v.flash * 0.12))
-      v.body.position.z = -v.flash * 0.45
+      // a hit reads three ways: the chitin flashes white-hot, the body is shoved away from the blow and tips back
+      // (VFX-8), and it squashes for a moment
+      const breathe = 1 + Math.sin(time * 2.2 + v.phase * 0.37) * 0.025 * Math.max(0, 1 - speed / 3) // [VFX-8] a slow breath at rest
+      v.body.scale.set(sx * (1 + v.flash * 0.12) / Math.sqrt(breathe), sy * (1 - v.flash * 0.1) * breathe, sz * (1 + v.flash * 0.12) / Math.sqrt(breathe))
+      const ry = v.group.rotation.y, cy = Math.cos(ry), syaw = Math.sin(ry)
+      const kx = v.knock.x * cy - v.knock.z * syaw, kz = v.knock.x * syaw + v.knock.z * cy // world shove in the body's frame
+      v.body.position.x += kx * 0.8
+      v.body.position.z = kz * 0.8 - v.flash * 0.2
+      v.body.rotation.x += kz * 0.32
+      v.body.rotation.z -= kx * 0.32
+      v.knock.multiplyScalar(Math.exp(-dt * 8))
+      // lean forward with speed and bank into turns (VFX-8): the ground kinds only
+      if (e.kind !== 'nest' && e.kind !== 'hive' && e.kind !== 'plate' && e.kind !== 'sac') {
+        const prev = v.lean.yaw
+        v.lean.yaw = ry
+        const turn = Number.isNaN(prev) || dt <= 0 ? 0 : Math.atan2(Math.sin(ry - prev), Math.cos(ry - prev)) / dt
+        const along = e.vel.x * Math.sin(ry) + e.vel.z * Math.cos(ry)
+        const k = Math.min(1, dt * 8)
+        v.lean.pitch += (Math.max(-0.12, Math.min(0.2, along * 0.016)) - v.lean.pitch) * k
+        v.lean.bank += (Math.max(-0.3, Math.min(0.3, -turn * 0.07 * Math.min(1, speed / 4))) - v.lean.bank) * k
+        v.body.rotation.x += v.lean.pitch
+        v.body.rotation.z += v.lean.bank
+      }
       if (v.flashMat) v.flashMat.opacity = v.flash * v.flash * 0.85
       v.coreMat.emissiveIntensity = glow + v.flash * 4
       if (v.model) {
@@ -641,11 +767,20 @@ export class BloomViews {
     }
     for (const [id, v] of this.views) {
       if (!seen.has(id)) {
-        this.parent.remove(v.group)
-        v.flashMat?.dispose()
         this.views.delete(id)
+        if (v.dying) {
+          v.mark.visible = false
+          const dur = v.kind === 'hive' ? 5 : v.kind === 'nest' ? 2.6 : SMALL.has(v.kind) || v.kind === 'skimmer' ? 1.9 : 2.6
+          this.corpses.push({ v, t: 0, dur, dir: v.dying.dir, heavy: v.dying.heavy, y0: v.group.position.y, yaw: v.group.rotation.y })
+          while (this.corpses.length > 36) this.drop(this.corpses.shift()!.v)
+        } else this.drop(v)
       }
     }
+    this.corpses = this.corpses.filter((c) => {
+      if (this.fall(c, dt, time)) return true
+      this.drop(c.v)
+      return false
+    })
   }
 
   /** World position of an enemy's centre for the lock bracket. */

@@ -258,6 +258,28 @@ Owner D9, 2026-12-22. These rules live in the client (`src/client/touch.ts`), wh
 - **ART-5** The floor is the theme's tiling map broken up by two large-scale tone layers, under one painted layer for the arena (bays and lanes, oil, scorch, floodlight pools; slag runs that glow; creep). The air carries ash, embers or spores round the camera. The last pass grades contrast, a shadow and a highlight tint, a vignette and light grain.
 - **ART-6** The scenery is merged into one mesh per material (about 12 draw calls for the whole arena); the skyline casts no shadow. Budget: the arena under 150k triangles; `__pv.renderInfo()` reports it.
 - **ART-7** Textures and skies come from the local Flux studio (`tools/art/art.json`, `gen-art.mjs`, `edit-sky.mjs`, `finish.py`): seamless colour maps with normal maps from luminance; a sky is the pick beside a mirrored copy of its planet-free edit, so the planet shows once in 360 degrees.
+- **CAM-3** The chase camera stays inside the arena wall plus 3.2 m: past that stand the edge's walls and container stacks, so the boom shortens there as it does for a pillar.
+
+## 22. Hits and deaths (VFX) - client
+*(owner 2026-12-23: "Enemies and hit effects." Earlier: "there's no real visual cues to show a hit (particles, flashes, blood spraying, etc.)")*
+- **VFX-1** Sparks are streaks: a ribbon from where a spark is to where it was a moment ago, white-hot at the head, facing the camera, skipping off the ground (`fxkit.ts` `Streaks`, 1600 at most, one draw call). Smoke, fire and the Bloom's ichor mist are rotated cloud puffs from a 2 x 2 atlas, never round dots.
+- **VFX-2** Every hit flashes a star-shaped flare (a sprite drawn over the scene) instead of a sphere. Acid bolts are globs drawn out along their flight. A missile leaves one soft trail of smoke.
+- **VFX-3** Chunks (`Gibs`, 260 at most): shell, plate or ground clods tumble, bounce twice, lie still and sink into the ground in their last second; some drip ichor as they fly.
+- **VFX-4** Ground marks (`Decals`): fresh ichor is a dark stain under a cyan glow that dulls over 4 s and lasts 22 s; blasts leave a scorch (and a crater ring when wide). Each pool keeps its newest marks (90 dark, 110 glowing).
+- **VFX-5** By source: a rifle round kicks sparks back toward the gun and a puff of ichor; a blow, beam or Break draws a white cut across the body, sparks along the blow, an ichor spray and splat thrown away from the frame and a few chunks; a kill bursts by size (small: Spore, Stalker, Skimmer; big: the rest; huge: the hive) with chunks, mist, smoke and two splats; a Bloom under half its health drips ichor; a vent breathes cyan and throws up clods and a ring of dust.
+- **VFX-6** The frame hit: sparks, bits of plate and smoke off the side the blow came from, the screen edge reddens and an arc round the crosshair points at the blow. Under 35% armour the back pack smokes and sparks, more as it falls.
+- **VFX-7** A kill opens the hit marker wide in cyan. `__pv.fxCounts()` reports live streaks, chunks and falling bodies.
+- **VFX-8** Every hit shoves the body away from its source and tips it back (a spring that settles in about a third of a second; a quarter as much for the hive and nests). The ground kinds lean forward with speed and bank into turns. At rest a body breathes (2.5% swell).
+- **VFX-9** A killed Bloom falls instead of vanishing: a white burst, then the Spore and Stalker flip onto their backs, the Skimmer drops spinning out of the air, the Lancer, Bulwark, Mortar and Weaver topple away from the killing blow and bounce, a nest slumps and the hive sags over 5 s; the glow gutters out, the shell darkens and the body sinks into the ground. At most 36 bodies at once; hive plates and sacs burst instead (HIV).
+
+## 23. The carrier hangar and the menus (HUB) - client
+*(owner 2026-12-23: "carrier hub and menus afterwards")*
+- **HUB-1** The hangar bay (`hangar.ts`) is built from the scenery kit with the arenas' Flux textures: a steel deck with seams, painted lanes and a hazard border round an eight-sided rack; the frame stands in a maintenance cradle (two lattice towers, catwalks at 3.4 and 6.6 m reaching in toward it, shoulder clamps, work lamps, hoses into its back).
+- **HUB-2** Behind the frame the bay door stands open onto the colony world from orbit: stars, the planet's night side with the colony belt's lights and a dark gap where the Bloom took it, a lit limb and a ring. Pallets of missile pods, stacked containers, a crane bridge and hook, ceiling trusses and lamp strips fill the bay.
+- **HUB-3** The bay moves: the rack's ring pulses, the door's warning lamps blink, the crane hook sways, dust drifts up through soft beams of lamp light, and a welding torch flares on the frame's arm now and then with a shower of sparks.
+- **HUB-4** The key light is soft enough that the frame's pale plates do not blow out under the bloom pass.
+- **HUB-5** On a short landscape screen (a phone on its side) the hub column narrows to 55% of the width with smaller type, and the radio box sits in the right-hand 45% so it never covers the list.
+- **HUB-6** The pause and end screens hide the HUD and the radio box behind their glass; on a short landscape screen the end report packs its stats four across and scrolls if it must. Every menu panel slides in as its screen opens (not with reduced motion).
 
 ## 16. Rulings log
 

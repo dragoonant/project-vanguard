@@ -33,6 +33,10 @@ export class HudView {
   private crosshair: HTMLElement
   private hitMark: HTMLElement
   private hitT = 0
+  private killT = 0
+  private hurtT = 0
+  private hurtEl!: HTMLElement
+  private hurtArc!: HTMLElement
   private altitude: HTMLElement
   private hint: HTMLElement
   private clock: HTMLElement
@@ -178,6 +182,8 @@ export class HudView {
     }
     this.hint = el('div', 'hud-hint', this.root)
     this.flash = el('div', 'hud-flash', this.root)
+    this.hurtEl = el('div', 'hud-hurt', this.root) // [VFX-6] red at the edges when the frame is hit
+    this.hurtArc = el('div', 'hud-hurt-arc', this.root) // and an arc on the side the blow came from
     this.alertEl = el('div', 'hud-alert', this.root)
     // [HIV-8] the boss bar
     this.bossEl = el('div', 'hud-boss', this.root)
@@ -226,6 +232,18 @@ export class HudView {
 
   hitmarker(): void {
     this.hitT = 0.12
+  }
+
+  /** [VFX-7] A kill: the hit marker opens wide in the Bloom's cyan for a moment. */
+  killmarker(): void {
+    this.hitT = 0.22
+    this.killT = 0.22
+  }
+
+  /** [VFX-6] The frame was hit from `bearing` radians off the view (0 ahead, positive to the right); `k` 0..1. */
+  hurt(bearing: number, k: number): void {
+    this.hurtT = Math.max(this.hurtT, 0.35 + 0.45 * k)
+    this.hurtArc.style.transform = `translate(-50%, -50%) rotate(${bearing}rad)`
   }
 
   setHint(text: string): void {
@@ -310,6 +328,11 @@ export class HudView {
     if (this.calloutT <= 0) this.callout.classList.remove('show')
     this.hitT -= dt
     this.hitMark.classList.toggle('show', this.hitT > 0)
+    this.killT -= dt
+    this.hitMark.classList.toggle('kill', this.killT > 0)
+    this.hurtT = Math.max(0, this.hurtT - dt)
+    this.hurtEl.style.opacity = String(Math.min(1, this.hurtT * 1.6))
+    this.hurtArc.style.opacity = String(Math.min(1, this.hurtT * 2.2))
     this.flash.style.opacity = String(flash * 0.6)
     this.root.classList.toggle('slowmo', h.slowmo)
   }

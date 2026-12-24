@@ -2,7 +2,7 @@
 
 Rewrite this file at the end of every milestone; do not append. `ls` every path before claiming it exists.
 
-**As of:** 2026-12-24 | **Milestone:** all six milestones done, then the scenery pass (D23: themed arenas for the three sorties) and the held-dash slide (DASH-6). The audio is not verified by ear until the owner listens on `sounds.html` | **Last commit:** see `git log -1`
+**As of:** 2026-12-23 | **Milestone:** all six milestones done, then the scenery pass (D23), the held-dash slide (DASH-6), hits and deaths (D25, VFX-1..9) and the carrier hangar and menus (D26, HUB-1..6). The audio is not verified by ear until the owner listens on `sounds.html` | **Last commit:** see `git log -1`
 
 ## What works now
 | Area | State | Evidence |
@@ -28,25 +28,26 @@ Rewrite this file at the end of every milestone; do not append. `ls` every path 
 | Story (M6, STORY-1..4) | The radio: Cmdr Vale (carrier ops), Rook (deck engineer) and SYNC (the frame) with a subtitle box. Vale's intro on the first visit to the carrier and her epilogue after the last sortie; each sortie's opening line; surges, nests, the mound's rage, open core and death; win and loss; SYNC's barks for Overdrive, overheat, stagger and low armour | unit `audio.test.ts`; e2e `AUD-1..3, STORY-1..2` |
 | Scenery (D23, ART-1..7, owner 2026-12-23) | Each sortie has its own theme: Kessler Yard (container stacks, a tank, a control tower, gantries, floodlights, warehouses, a dusk sky with a ringed giant), the Foundry Line (blast furnaces, smelter stacks, sheds with lit clerestories, pipe racks, glowing slag runs, smoke, embers), the Brood Mound (chitin spires, roots, pods, arching ribs, creep floor, aurora). Every vent is a hive mouth. Flux textures and skies (`tools/art`), one mesh per material, a grade pass. Desktop: 0.4-0.7 ms a frame, 61-112k arena triangles, 53-89 calls | e2e `ART-1, ART-6` (3 tests); `node tools/scenery-shots.mjs <dir>` for the four-heading screenshots |
 | Slide (DASH-6, owner 2026-12-23) | Hold dash: after the quick boost the frame slides on at 27 m/s, drifting wide (2.4 rad/s), straight on with the stick centred, 14 heat a second; release skids or skates on. Deeper lean and bank, full sparks, a higher jet roar | unit `DASH-6` |
+| Hits and deaths (D25, VFX-1..9) | Spark streaks, cloud-puff smoke and fire, star flares; chunks that bounce and sink; ichor splats and scorches that fade; knockback and lean on every Bloom; deaths by kind (flip, topple, fall, slump) then a sink; a hurt edge and arc for the frame, smoke under 35% armour; a kill marker | e2e `VFX-5, VFX-9`; `__pv.fxCounts()` |
+| Carrier hangar and menus (D26, HUB-1..6) | The hangar bay from the scenery kit: cradle towers and catwalks, the bay door onto the colony world, crane, pallets, light beams, dust, a welding torch. Phone landscape: a narrower hub column and the radio box clear of it; pause and end hide the HUD and radio; the end report fits; panels slide in | menu screenshots by hand (`tools/out/menu-shots.mjs`, not committed) |
 | Cannon fold (FRM-8, owner 2026-12-23) | The two back cannons ride their own bones and fold forward onto the missile pods while the beam charges, in Overdrive and just after a beam, then fold back; `?gallery` has a `cannons` toggle and `?gallery&close` a shoulder close-up | e2e `M2 gallery` (tips move ahead of the chest) |
 
 ## Gates (run before every commit)
-`npm run typecheck` | `npm test` (191) | `npm run validate:data` | `npm run sim` (50 games, fight), `npm run sim -- --kite`, `npm run sim -- --mission m2-hive` | `npm run e2e` (31 tests) | after a new GLB: `npm run models:optimize` | after new audio: `npm run audio:measure`
+`npm run typecheck` | `npm test` (191) | `npm run validate:data` | `npm run sim` (50 games, fight), `npm run sim -- --kite`, `npm run sim -- --mission m2-hive` | `npm run e2e` (35 tests) | after a new GLB: `npm run models:optimize` | after new audio: `npm run audio:measure`
 
 ## Open
 | Item | Owner of the decision | Default in use |
 |---|---|---|
-| Difficulty | owner after playtest | The autopilot wins 50/50 with 99.3 armour left in 44.6 s. Too easy for the autopilot, but tuning waits for the owner's play (rule 30). |
-| Storm and Break go unused by the autopilot | engine, M3 | 0 storms and 0 breaks per sim game, so the sim does not test their balance; teach the autopilot or add a sim mode that forces them. |
-| Title | owner (D7) | Keep the codename; the rigged frame is now on screen to decide with. |
+| Difficulty | owner after playtest | Pilot is tuned so the fight autopilot wins about 9 in 10 and the kite-only one loses most (D19); Story and Ace scale from it. Tuning waits for the owner's play (rule 30). |
+| Title | owner (D7) | Keep the codename. |
+| Sound by ear | owner | Every file is on `sounds.html`; tell which to redo. |
 
 ## Known gaps (left alone on purpose)
-- The Bloom models are static meshes (KB rule 15): their gait is a bob and a roll, not legs that step. Rigging them is a later choice.
-- Hunyuan turned the upright beam cannons into fixed forward-pointing cannons, so they no longer swing between carry and level; the charge glow sits at their muzzles.
-- Feel is judged in the browser and by eye; no automated check says the movement "feels" heavy. The owner's play decides the tuning (rule 30).
-- The camera pulls in for pillars, not for the boundary containers.
-- No sound. Frame rate on a real phone not measured.
+- The Bloom models are static meshes (KB rule 15): their gait is a bob, a roll, a lean into turns and a shove on each hit, not legs that step. Rigging them is a later choice.
+- Feel is judged in the browser and by eye; no automated check says the movement or a hit "feels" right. The owner's play decides the tuning (rule 30).
+- Frame rate on a real phone is not measured; on this desktop a sortie frame renders in under 1 ms.
+- The voice lines are not checked word for word (no speech-to-text tool installed).
 
 ## Next
-1. M2b part 2: enemies that punish kiting (Lancers lead their shots, pouncing Spores, Stalker, Mortar, Bulwark, Weaver, Skimmer), stagger on both sides, an encounter director, objectives; a kite-only autopilot should lose most sorties.
-2. M3 per `PLAN.md`.
+1. The owner plays the live build: the slide, the new hits and deaths, the hangar, and the sound on `sounds.html`.
+2. Tuning from that play (rule 30), with a sim result for each change.
