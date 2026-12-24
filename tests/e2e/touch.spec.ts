@@ -222,13 +222,19 @@ async function hudClashes(page: Page, f: Fingers): Promise<string[]> {
   await f.up(41)
   await adv(page, 0.3)
   return page.evaluate(() => {
-    const names = ['.hud-reactor', '.hud-armour', '.hud-arms', '.hud-callout']
+    // STORY-1: the radio box with the longest in-sortie line clears every HUD block, the crosshair and the buttons
+    const comms = document.querySelector('.comms') as HTMLElement
+    comms.querySelector('.comms-text')!.textContent = 'Foundry Line. Four nests rooted between the furnaces. Burn out the nests and the brood dies with them.'
+    comms.style.transition = 'none'
+    comms.classList.add('show')
+    const names = ['.hud-reactor', '.hud-armour', '.hud-arms', '.hud-callout', '.comms', '.hud-crosshair']
     const rect = (s: string) => document.querySelector(s)!.getBoundingClientRect()
     const hit = (a: DOMRect, b: DOMRect) => a.width > 0 && b.width > 0 && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
     const out: string[] = []
     if (!document.querySelector('.hud-callout')!.textContent!.includes('OVERDRIVE')) out.push('callout did not show Overdrive')
     for (let i = 0; i < names.length; i++)
       for (let j = i + 1; j < names.length; j++) if (hit(rect(names[i]), rect(names[j]))) out.push(`${names[i]} x ${names[j]}`)
+    if (hit(rect('.comms'), rect('.hud-top'))) out.push('.comms x .hud-top')
     for (const n of [...names, '.hud-top'])
       for (const b of Array.from(document.querySelectorAll('.t-btn:not(.t-pause)')))
         if (hit(rect(n), b.getBoundingClientRect())) out.push(`${n} x ${b.className}`)

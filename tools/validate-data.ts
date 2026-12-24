@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs'
 import tuning from '../src/data/tuning.json' with { type: 'json' }
 import missionsJson from '../src/data/missions.json' with { type: 'json' }
 import partsJson from '../src/data/parts.json' with { type: 'json' }
+import audioJson from '../src/data/audio.json' with { type: 'json' }
+import { existsSync } from 'node:fs'
 import { KITS, SLOTS, loadoutProblem, stockLoadout } from '../src/engine/loadout.ts'
 
 const errors: string[] = []
@@ -116,6 +118,25 @@ for (const p of partsJson.parts) {
   if (!(p.rarity in partsJson.rarities)) fail(`part ${p.id}: unknown rarity ${p.rarity}`)
 }
 for (const k of KITS) { const why = loadoutProblem(stockLoadout(k.id)); if (why) fail(`kit ${k.id}: stock loadout: ${why}`) }
+
+// --- audio.json (AUD-6): unique ids, gains in 0..1, files under public/; a missing file is a warning (generated on the GPU PC)
+{
+  const seen = new Set<string>()
+  const missing: string[] = []
+  const check = (id: string, files: string[]) => {
+    if (seen.has(id)) fail(`audio: duplicate id ${id}`)
+    seen.add(id)
+    for (const f of files) if (!existsSync(new URL(`../public/${f}`, import.meta.url))) missing.push(f)
+  }
+  for (const s of audioJson.sounds) {
+    check(s.id, s.files)
+    if (!(s.gain > 0 && s.gain <= 1)) fail(`audio.sounds.${s.id}: gain ${s.gain} outside (0, 1]`)
+    if (!s.files.length || s.files.length > 4) fail(`audio.sounds.${s.id}: 1 to 4 files`)
+  }
+  for (const m of audioJson.music) check('music:' + m.state, [m.file])
+  for (const v of audioJson.voice) { check('voice:' + v.id, [v.file]); if (!v.text.trim()) fail(`audio.voice.${v.id}: no text`) }
+  if (missing.length) warnings.push(`audio: ${missing.length} file(s) not generated yet (npm run audio:gen on the GPU PC), e.g. ${missing.slice(0, 3).join(', ')}`)
+}
 
 for (const w of warnings) console.log(`warning: ${w}`)
 if (errors.length) {

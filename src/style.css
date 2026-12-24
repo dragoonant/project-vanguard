@@ -276,3 +276,20 @@ body.touch .hud-hint { display: none; }
 .hub-skills button.locked { opacity: 0.45; }
 .hub-brief .diff { margin-top: 6px; width: 100%; font-size: 12px; }
 @media (max-width: 700px) { .hub-stats { grid-template-columns: repeat(3, 1fr); } .hub-skills button { min-height: 56px; } }
+
+/* [STORY-1] the radio: speaker and line, top left; the line rides over the fight without covering the crosshair */
+.comms { position: absolute; left: 30px; top: 92px; max-width: min(440px, 40vw); padding: 10px 14px 11px; border-left: 2px solid var(--filament); background: linear-gradient(90deg, rgba(10, 11, 13, 0.78), rgba(10, 11, 13, 0.25)); opacity: 0; transform: translateX(-8px); transition: opacity 0.2s, transform 0.2s; pointer-events: none; }
+.comms.show { opacity: 1; transform: none; }
+.comms[data-speaker='sync'] { border-left-color: var(--bloom); }
+.comms-who { font-size: 10px; letter-spacing: 0.3em; color: var(--filament); margin-bottom: 4px; }
+.comms[data-speaker='sync'] .comms-who { color: var(--bloom); }
+.comms-text { font-size: 14px; line-height: 1.45; color: var(--ivory); letter-spacing: 0.02em; }
+body.touch .comms { left: calc(12px + env(safe-area-inset-left)); top: calc(44px + env(safe-area-inset-top)); max-width: 46vw; padding: 6px 10px 7px; }
+body.touch .comms-text { font-size: 11px; }
+/* portrait phone: the band between the callout and the crosshair is the only clear strip */
+/* landscape phone: under the arms panel, left of the reactor, above the callout */
+@media (orientation: landscape) and (max-height: 520px) { body.touch[data-screen='play'] .comms, body.touch[data-screen='pause'] .comms { top: calc(116px + env(safe-area-inset-top)); left: calc(96px + env(safe-area-inset-left)); max-width: 244px; } }
+@media (orientation: portrait) { body.touch[data-screen='play'] .comms, body.touch[data-screen='pause'] .comms { top: calc(318px + env(safe-area-inset-top)); left: 12px; right: 12px; max-width: none; } }
+body[data-screen='hub'] .comms, body[data-screen='title'] .comms { top: auto; bottom: 28px; left: auto; right: 28px; transform: none; max-width: min(460px, 44vw); }
+@media (max-width: 720px) { body[data-screen='hub'] .comms, body[data-screen='title'] .comms { top: calc(10px + env(safe-area-inset-top)); bottom: auto; left: 10px; right: 10px; max-width: none; } }
+.menu-row { flex-direction: row; flex-wrap: wrap; gap: 8px; }

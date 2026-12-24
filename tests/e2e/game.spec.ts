@@ -226,7 +226,14 @@ test('M2 gallery: the rigged frame model loads with its clips, and a sortie play
   const m = await page.evaluate(() => window.__pv.model())
   for (const c of ['idle', 'walk', 'fly', 'melee', 'shoot', 'dash', 'guard', 'overdrive', 'destroyed']) expect(m.clips).toContain(c)
   expect(m.bones).toContain('weapon_R')
-  await expect(page.locator('.gallery-clip')).toHaveCount(m.clips.length)
+  // FRM-8: the back cannons ride their own bones and fold forward (tips move ahead of the chest)
+  for (const b of ['cannon_R', 'cannon_L']) expect(m.bones).toContain(b)
+  const tipsAt = async (t: number) => { await page.evaluate((v) => window.__pv.fold(v), t); await page.waitForTimeout(200); return page.evaluate(() => window.__pv.cannonTips()) }
+  const tipsIn = await tipsAt(0)
+  const tipsOut2 = await tipsAt(1)
+  await page.evaluate(() => window.__pv.fold(null))
+  for (const [i, t] of tipsOut2.entries()) expect(t.z).toBeGreaterThan(tipsIn[i].z + 1)
+  await expect(page.locator('.gallery-clip')).toHaveCount(m.clips.length + 1) // the clips and the cannon toggle
   await page.locator('[data-clip="dash"]').click()
   await expect.poll(() => page.evaluate(() => window.__pv.model().clip)).toBe('dash')
 
@@ -492,4 +499,39 @@ test('D15 models: every Bloom kind loads its Hunyuan model, and the SKIRMISHER k
   expect(seen.length).toBeGreaterThan(2)
   await page.screenshot({ path: 'test-results/d15-skirmisher.png' })
   expect(errors).toEqual([])
+})
+
+test('AUD-1..3, STORY-1..2: a sortie opens the radio and plays the frame and the score', async ({ page }) => {
+  const errors = errorsOf(page)
+  await page.goto('./?seed=7&audio=all')
+  await page.waitForFunction(() => !!window.__pv)
+  await page.getByRole('button', { name: 'NEW SORTIE' }).click() // the click is the gesture that opens the context
+  await expect.poll(() => page.evaluate(() => window.__pv.screen())).toBe('play')
+  // STORY-2: the sortie's own opening line, with its subtitle box
+  await expect.poll(() => page.evaluate(() => window.__pv.audio().said)).toContain('m1-start')
+  await expect(page.locator('.comms.show .comms-who')).toContainText('MERIDIAN')
+  await page.evaluate(() => { window.__pv.autopilot(true); window.__pv.advance(30) })
+  const a = await page.evaluate(() => window.__pv.audio())
+  expect(a.context).toBe('running')
+  const missing = a.failures.length
+  if (missing) console.warn(`AUD: ${missing} audio file(s) missing (not generated on this checkout): ${a.failures.slice(0, 3).join(', ')}`)
+  else {
+    expect(a.played).toContain('rifle-shot')
+    // music loads and decodes after the tick that asks for it
+    await expect.poll(() => page.evaluate(() => window.__pv.audio().music), { timeout: 10000 }).toBe('battle')
+  }
+  expect(errors).toEqual([])
+})
+
+test('AUD-5: the sound panel steps the music down and keeps it', async ({ page }) => {
+  await page.goto('./')
+  await page.waitForFunction(() => !!window.__pv)
+  await page.getByRole('button', { name: 'CONTROLS' }).click()
+  const music = page.locator('[data-vol="music"]')
+  await expect(music).toHaveText('MUSIC 70%')
+  await music.click()
+  await expect(music).toHaveText('MUSIC 40%')
+  await page.reload()
+  await page.waitForFunction(() => !!window.__pv)
+  expect(await page.evaluate(() => window.__pv.audio().settings.music)).toBe(0.4)
 })

@@ -23,6 +23,9 @@ import { DIFFICULTIES, KITS, PARTS, SKILLS, SLOTS, difficultyById, kitById, load
 import type { Slot } from './engine/loadout.ts'
 import type { Campaign, SortieResult } from './client/campaign.ts'
 import { HANGAR_POS, buildHangar } from './client/hangar.ts'
+import { audioEngine, type AudioSettings } from './client/audio/engine.ts'
+import { cuesFor, lineFor, musicFor, MISSION_START } from './client/audio/cues.ts'
+import { Comms } from './client/comms.ts'
 
 const DT = tuning.dt
 const params = new URLSearchParams(location.search)
@@ -66,6 +69,28 @@ const hud = new HudView(ui)
 const controls = new PilotControls()
 const menuControls = new MenuControls()
 const touchControls = new TouchControls(ui)
+const comms = new Comms(ui) // [STORY-1]
+audioEngine.install() // [AUD-1] the context opens on the first gesture
+const STORY_KEY = 'pv-story' // the hub's one-time lines (intro, epilogue) already said
+const storySaid = (): string[] => { try { return JSON.parse(localStorage.getItem(STORY_KEY) ?? '[]') as string[] } catch { return [] } }
+const storyMark = (id: string): void => { try { localStorage.setItem(STORY_KEY, JSON.stringify([...storySaid(), id])) } catch { /* private mode */ } }
+/** [STORY-4] the carrier speaks when the pilot comes aboard: the intro once, the epilogue once the mound is dead, else the deck chief after a sortie. */
+function hubLine(afterSortie: boolean): void {
+  const said = storySaid()
+  if (!said.includes('vale-intro')) { storyMark('vale-intro'); comms.say('vale-intro'); return }
+  if (campaign.done.length >= CAMPAIGN_ORDER.length && !said.includes('vale-epilogue')) { storyMark('vale-epilogue'); comms.say('vale-epilogue'); return }
+  if (afterSortie) comms.say('rook-refit')
+}
+const VOL_STEPS = [1, 0.7, 0.4, 0]
+function volLabels(): void {
+  const st = audioEngine.settings
+  for (const b of document.querySelectorAll<HTMLButtonElement>('[data-vol]')) {
+    const k = b.dataset.vol as keyof AudioSettings
+    const name = k === 'sfx' ? 'SOUND' : k === 'music' ? 'MUSIC' : 'RADIO'
+    b.textContent = `${name} ${st[k] > 0 ? Math.round(st[k] * 100) + '%' : 'OFF'}`
+  }
+}
+volLabels()
 
 // ---- ?gallery: the frame model close up, one button per clip (KB recipe 7: the close-up check before wiring) ----
 const gallery = params.has('gallery')
@@ -96,6 +121,15 @@ if (gallery) {
       })
       box.appendChild(b)
     }
+    // the back cannons' fold (FRM-8): toggles them out onto the pods and back
+    const fold = document.createElement('button')
+    fold.className = 'gallery-clip'
+    fold.textContent = 'cannons'
+    fold.addEventListener('click', () => {
+      frameModel.foldOverride = frameModel.foldOverride === 1 ? 0 : 1
+      fold.classList.toggle('on', frameModel.foldOverride === 1)
+    })
+    box.appendChild(fold)
   }
   fill()
 }
@@ -234,6 +268,8 @@ function newGame(seed = Number(params.get('seed') ?? Math.floor(Math.random() * 
   const saved = writeSave(state) // before the first frame is drawn (rule 22)
   lastSaveTick = state.tick
   show('play')
+  comms.clear()
+  comms.say(MISSION_START[MISSION.id] ?? 'quick-start') // [STORY-2]
   if (saved) hud.say(MISSION.name.toUpperCase())
   else hud.say('SAVING IS OFF · STORAGE REFUSED', true) // never silent (SAV-3)
   hud.setHint(lastDevice === 'touch' ? '' : lastDevice === 'pad'
@@ -260,6 +296,8 @@ function pause(): void {
   if (screen !== 'play') return
   save()
   show('pause')
+  audioEngine.stopHolds()
+  audioEngine.sfx('ui-back')
 }
 
 function finish(): void {
@@ -421,6 +459,14 @@ function refreshHub(): void {
 }
 
 function handleAction(action: string): void {
+  audioEngine.sfx(action === 'close' || action === 'no' || action === 'resume' || action === 'title' ? 'ui-back' : 'ui-confirm') // [AUD-2]
+  if (action.startsWith('vol-')) { // [AUD-5] each press steps the bus down: 100, 70, 40, off, then back to 100
+    const k = action.slice(4) as keyof AudioSettings
+    const i = VOL_STEPS.findIndex((v) => Math.abs(v - audioEngine.settings[k]) < 0.05)
+    audioEngine.set({ [k]: VOL_STEPS[(i + 1) % VOL_STEPS.length] })
+    volLabels()
+    return
+  }
   if (action.startsWith('sortie:')) { hubSel = action.slice(7); refreshHub(); return }
   if (action.startsWith('kit:')) { // [HNG-4]
     const k = action.slice(4) as typeof campaign.kit
@@ -440,7 +486,7 @@ function handleAction(action: string): void {
       break
     }
     case 'continue': continueGame(); break
-    case 'carrier': refreshHub(); show('hub'); break
+    case 'carrier': { const fromEnd = screen === 'end'; refreshHub(); show('hub'); comms.clear(); hubLine(fromEnd); break }
     case 'tab-sorties': hubTab = 'sorties'; refreshHub(); break
     case 'tab-refit': hubTab = 'refit'; hubMsg = ''; refreshHub(); break
     case 'tab-pilot': hubTab = 'pilot'; hubMsg = ''; refreshHub(); break
@@ -473,8 +519,8 @@ function handleAction(action: string): void {
     case 'no': closeModal(); break
     case 'resume': show('play'); controls.latch(); break
     case 'restart': openModal('confirm', 'Restart the sortie from the beginning?', () => { closeModal(); clearSave(); newGame(state.setup.seed) }); break
-    case 'quit': save(); refreshTitle(); show('title'); break
-    case 'title': refreshTitle(); show('title'); break
+    case 'quit': save(); refreshTitle(); show('title'); comms.clear(); break
+    case 'title': refreshTitle(); show('title'); comms.clear(); break
     case 'copy': {
       const text = report()
       const done = (ok: boolean) => ((screens.end.querySelector('[data-copied]') as HTMLElement).textContent = ok ? 'Report copied.' : 'Could not copy; the report is in the console.')
@@ -505,8 +551,12 @@ window.addEventListener('pagehide', () => { if (screen === 'play' || screen === 
 
 // ---- events -> presentation ----
 const tmp = new THREE.Vector3()
+const enemyPos = (id: number) => state.enemies.find((x) => x.id === id)?.pos ?? null
 function present(events: GameEvent[]): void {
   for (const e of events) {
+    for (const c of cuesFor(e, { framePos: state.frame.pos, enemyPos })) audioEngine.sfx(c.id, c) // [AUD-2]
+    const line = lineFor(e, { missionId: MISSION.id, nestsLeft: state.enemies.filter((x) => x.kind === 'nest' && x.hp > 0).length, hpFrac: state.frame.hp / tuning.frame.hpMax })
+    if (line) comms.say(line.id, line.bark) // [STORY-3]
     switch (e.type) {
       case 'shot':
         frameModel.flashMuzzle()
@@ -516,7 +566,7 @@ function present(events: GameEvent[]): void {
         if (e.target === 'frame') {
           fx.shake = Math.max(fx.shake, 0.6)
           rumble(0.7, 0.4, 160)
-          if (!lowArmourSaid && e.hpAfter / tuning.frame.hpMax <= 0.3) { hud.say('ARMOUR CRITICAL', true); lowArmourSaid = true }
+          if (!lowArmourSaid && e.hpAfter / tuning.frame.hpMax <= 0.3) { hud.say('ARMOUR CRITICAL', true); lowArmourSaid = true; comms.say('sync-armour'); comms.say('armour-low') }
         } else if (e.source === 'gun' || e.source === 'pike') {
           const f = state.frame
           const d = { x: e.pos.x - f.pos.x, y: e.pos.y - (f.pos.y + 3), z: e.pos.z - f.pos.z }
@@ -630,6 +680,34 @@ function tickOnce(): void {
   if (state.status === 'playing' && state.tick - lastSaveTick >= 300) save() // every 5 s of play (SAV-2)
 }
 
+// ---- sound each frame [AUD-3, AUD-4] ----
+const earRight = new THREE.Vector3()
+let lastStep = -1
+function sound(dt: number): void {
+  void dt
+  earRight.set(1, 0, 0).applyQuaternion(world.camera.quaternion)
+  audioEngine.listen(world.camera.position, { x: earRight.x, z: earRight.z })
+  const alive = state.enemies.filter((x) => x.hp > 0)
+  audioEngine.setMusic(musicFor({ screen, status: state.status, boss: alive.some((x) => x.kind === 'hive'), fighting: alive.length > 0 }))
+  const inSortie = screen === 'play' || screen === 'pause'
+  audioEngine.hold('ambience', inSortie ? 1 : 0)
+  if (screen !== 'play') { audioEngine.hold('skate-loop', 0); audioEngine.hold('beam-charge', 0); lastStep = -1; return }
+  const fr = state.frame
+  const hs = Math.hypot(fr.vel.x, fr.vel.z)
+  const ground = fr.pos.y < 0.3
+  const jets = ground && (fr.gait === 'skate' || fr.gait === 'brake') ? Math.min(1, hs / tuning.frame.moveSpeed) : !ground && fr.boosting ? 0.6 : 0
+  audioEngine.hold('skate-loop', jets, ground ? 0.9 + jets * 0.2 : 0.8)
+  const charge = fr.beamCharge / tuning.beam.chargeMax
+  audioEngine.hold('beam-charge', fr.beamCharge > 0 ? 0.4 + Math.min(1, charge) * 0.6 : 0)
+  // footfalls: two per walk cycle, at the clip's foot plants
+  const ph = ground && fr.gait === 'walk' ? frameModel.walkPhase() : null
+  if (ph !== null) {
+    const half = Math.floor(ph * 2)
+    if (lastStep !== -1 && half !== lastStep) audioEngine.sfx('step', { gain: 0.8 })
+    lastStep = half
+  } else lastStep = -1
+}
+
 // ---- drawing ----
 const lockV = new THREE.Vector3()
 const footA = new THREE.Vector3(), footB = new THREE.Vector3()
@@ -652,6 +730,9 @@ function draw(dt: number): void {
       if (gp) gp.style.display = 'none'
       world.camera.position.set(f.pos.x + 4, 17, f.pos.z + 44)
       world.camera.lookAt(f.pos.x + 4, 2.5, f.pos.z - 6)
+    } else if (params.has('close')) { // ?gallery&close: shoulders and back pack, for the cannon fold
+      world.camera.position.set(f.pos.x + 3.2, 7.2, f.pos.z + 3.2)
+      world.camera.lookAt(f.pos.x, 5.9, f.pos.z)
     } else {
       world.camera.position.set(f.pos.x + 9, 4.4, f.pos.z + 9)
       world.camera.lookAt(f.pos.x, 3.2, f.pos.z)
@@ -707,6 +788,7 @@ function draw(dt: number): void {
     cam.apply(world.camera, state.frame.pos, dt, fx.shake)
   }
   fx.update(dt)
+  sound(dt)
   world.sun.position.set(state.frame.pos.x - 60, 80, state.frame.pos.z - 40)
   world.sun.target.position.set(state.frame.pos.x, 0, state.frame.pos.z)
   const h = query.hud(state)
@@ -752,8 +834,8 @@ function menuTick(dt: number): void {
     if (m.start || touch.pause) { touchControls.release(); pause() }
     return
   }
-  if (m.up) setFocus(focusIndex - 1)
-  if (m.down) setFocus(focusIndex + 1)
+  if (m.up) { setFocus(focusIndex - 1); audioEngine.sfx('ui-move') }
+  if (m.down) { setFocus(focusIndex + 1); audioEngine.sfx('ui-move') }
   if (m.confirm) { const b = buttons()[focusIndex]; if (b) handleAction(b.dataset.action!) }
   if (m.back) {
     if (modal) closeModal()
@@ -802,7 +884,10 @@ declare global {
       save(): void
       fill(o: { od?: number; arc?: number }): void
       look(yaw: number, pitch: number): { x: number; y: number; z: number } | null
-      model(): { status: string; clip: string; clips: string[]; bones: string[]; kit: string | null }
+      model(): { status: string; clip: string; clips: string[]; bones: string[]; kit: string | null; cannonsOut: number }
+      fold(t: number | null): number
+      cannonTips(): { x: number; y: number; z: number }[]
+      audio(): { context: string; enabled: boolean; music: string | null; played: string[]; said: string[]; failures: string[]; settings: AudioSettings }
       bloomModels(): number
     }
   }
@@ -843,7 +928,11 @@ window.__pv = {
     return cam.origin()
   },
   /** Test hook: the frame model's load state, the clip it plays now, and its clips and bones. */
-  model: () => ({ ...frameModel.describe(), clip: frameModel.clip, kit: frameModel.kitShown }),
+  model: () => ({ ...frameModel.describe(), clip: frameModel.clip, kit: frameModel.kitShown, cannonsOut: frameModel.cannonsOut }),
+  /** Hold the back cannons' fold at t (0 upright .. 1 seated forward); null gives it back to the frame. */
+  fold: (t: number | null) => { frameModel.foldOverride = t; return frameModel.cannonsOut },
+  cannonTips: () => frameModel.cannonTips(),
+  audio: () => ({ context: audioEngine.contextState(), enabled: audioEngine.anyEnabled(), music: audioEngine.musicState(), played: audioEngine.played.slice(-60), said: comms.said.slice(), failures: audioEngine.failures(), settings: audioEngine.settings }),
   /** Test hook: set the Overdrive gauge or the Arc meter (plain JSON state, so this is a direct write). */
   fill(o: { od?: number; arc?: number }) {
     if (o.od !== undefined) state.frame.od = o.od

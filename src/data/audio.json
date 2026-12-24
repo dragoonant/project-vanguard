@@ -1,0 +1,752 @@
+{
+  "$comment": "Sounds, music and voice lines (spec AUD-*). Generated on the local Audio Studio by tools/audio/gen-audio.mjs; levelled by tools/audio/measure-audio.mjs; auditioned on sounds.html. 'enabled' entries play in the game.",
+  "sounds": [
+    {
+      "id": "rifle-shot",
+      "files": [
+        "audio/sfx/rifle-shot-1.mp3",
+        "audio/sfx/rifle-shot-2.mp3",
+        "audio/sfx/rifle-shot-3.mp3"
+      ],
+      "event": "shot",
+      "enabled": true,
+      "gain": 0.55,
+      "seconds": 2,
+      "prompt": "a single heavy autocannon shot from a giant war machine rifle, sharp punchy crack with a deep low thump, short metallic tail, outdoors, dry, no music, no voices",
+      "negative": "music, voices, speech, singing"
+    },
+    {
+      "id": "bullet-impact",
+      "files": [
+        "audio/sfx/bullet-impact-1.mp3",
+        "audio/sfx/bullet-impact-2.mp3",
+        "audio/sfx/bullet-impact-3.mp3"
+      ],
+      "event": "hit (gun, pike)",
+      "enabled": true,
+      "gain": 0.45,
+      "seconds": 2,
+      "prompt": "a heavy bullet striking wet alien chitin, a sharp crunchy crack and splat, very short, no music, no voices",
+      "negative": "music, voices, speech, singing"
+    },
+    {
+      "id": "beam-charge",
+      "files": [
+        "audio/sfx/beam-charge.mp3"
+      ],
+      "event": "beam held",
+      "enabled": true,
+      "gain": 0.6,
+      "seconds": 3,
+      "prompt": "a large energy cannon charging up, a rising electric hum and whine climbing in pitch, crackling capacitors, science fiction, no music, no voices",
+      "negative": "music, voices, speech, singing"
+    },
+    {
+      "id": "beam-fire",
+      "files": [
+        "audio/sfx/beam-fire-1.mp3",
+        "audio/sfx/beam-fire-2.mp3"
+      ],
+      "event": "beam",
+      "enabled": true,
+      "gain": 0.9,
+      "seconds": 2,
+      "prompt": "a massive energy beam cannon firing, a deep thunderous blast with a searing electric roar, science fiction heavy weapon, no music, no voices",
+      "negative": "music, voices, speech, singing"
+    },
+    {
+      "id": "missile-launch",
+      "files": [
+        "audio/sfx/missile-launch-1.mp3",
+        "audio/sfx/missile-launch-2.mp3"
+      ],
+      "event": "volley",
+      "enabled": true,
+      "gain": 0.7,
+      "seconds": 2,
+      "prompt": "a salvo of small rockets launching in quick succession from a launcher pod, sharp ignition hisses and whooshes, no music, no voices",
+      "negative": "music, voices, speech, singing"
+    },
+    {
+      "id": "missile-blast",
+      "files": [
+        "audio/sfx/missile-blast-1.mp3",
+        "audio/sfx/missile-blast-2.mp3",
+        "audio/sfx/missile-blast-3.mp3"
+      ],
+      "event": "explode",
+      "enabled": true,
+      "gain": 0.6,
+      "seconds": 2,
+      "prompt": "a sharp close explosion, a punchy boom with debris crackle and a short tail, no music, no voices",
+      "negative": "music, voices, speech, singing"
+    },
+    {
+      "id": "blade-swing",
+      "files": [
+        "audio/sfx/blade-swing-1.mp3",
+        "audio/sfx/blade-swing-2.mp3",
+        "audio/sfx/blade-swing-3.mp3"
+      ],
+      "event": "slash",
+      "enabled": true,
+      "gain": 0.6,
+      "seconds": 2,
+      "prompt": "a heavy energy sword swung fast through the air, a deep humming whoosh with an electric sizzle, no music, no voices",
+      "negative": "music, voices, speech, singing"
+    },
+    {
+      "id": "blade-hit",
+      "files": [
+        "audio/sfx/blade-hit-1.mp3",
+        "audio/sfx/blade-hit-2.mp3",
+        "audio/sfx/blade-hit-3.mp3"
+      ],
+      "event": "strike with hits",
+      "enabled": true,
+      "gain": 0.8,
+      "seconds": 2,
+      "prompt": "an energy sword slicing through armoured alien flesh, a sharp searing hiss with a heavy wet crunch impact, no music, no voices",
+      "negative": "music, voices, speech, singing"
+    },
+    {
+      "id": "boost",
+      "files": [
+        "audio/sfx/boost-1.mp3",
+        "audio/sfx/boost-2.mp3",
+        "audio/sfx/boost-3.mp3"
+      ],
+      "event": "dash",
+      "enabled": true,
+      "gain": 0.6,
+      "seconds": 2,
+      "prompt": "a jet thruster firing one short violent burst, a loud blast of rocket roar and compressed air, quick whoosh, no music, no voices",
+      "negative": "music, voices, speech, singing"
+    },
+    {
+      "id": "skate-loop",
+      "files": [
+        "audio/sfx/skate-loop.mp3"
+      ],
+      "event": "skating (loop)",
+      "enabled": true,
+      "gain": 0.35,
+      "seconds": 8,
+      "prompt": "a steady continuous roar of jet thrusters with metal skids grinding along concrete, constant, seamless, no music, no voices",
+      "negative": "music, voices, speech, singing",
+      "loop": true
+    },
+    {
+      "id": "step",
+      "files": [
+        "audio/sfx/step-1.mp3",
+        "audio/sfx/step-2.mp3",
+        "audio/sfx/step-3.mp3"
+      ],
+      "event": "walk footfall",
+      "enabled": true,
+      "gain": 0.35,
+      "seconds": 2,
+      "prompt": "a single heavy footstep of a giant steel walking machine on concrete, a deep metallic thud with a hydraulic hiss, no music, no voices",
+      "negative": "music, voices, speech, singing"
+    },
+    {
+      "id": "land",
+      "files": [
+        "audio/sfx/land-1.mp3",
+        "audio/sfx/land-2.mp3"
+      ],
+      "event": "land",
+      "enabled": true,
+      "gain": 0.7,
+      "seconds": 2,
+      "prompt": "a giant steel machine landing hard on concrete from a jump, a heavy crunching boom with a hydraulic suspension hiss, no music, no voices",
+      "negative": "music, voices, speech, singing"
+    },
+    {
+      "id": "takeoff",
+      "files": [
+        "audio/sfx/takeoff.mp3"
+      ],
+      "event": "takeoff",
+      "enabled": true,
+      "gain": 0.55,
+      "seconds": 2,
+      "prompt": "rocket thrusters igniting for a jump, a deep rising whoosh and roar, no music, no voices",
+      "negative": "music, voices, speech, singing"
+    },
+    {
+      "id": "overdrive",
+      "files": [
+        "audio/sfx/overdrive.mp3"
+      ],
+      "event": "overdriveStart",
+      "enabled": true,
+      "gain": 0.9,
+      "seconds": 3,
+      "prompt": "a reactor surging into overdrive, a deep rising power-up roar with electric crackle and a heavy turbine whine, no music, no voices",
+      "negative": "music, voices, speech, singing"
+    },
+    {
+      "id": "break-blast",
+      "files": [
+        "audio/sfx/break-blast.mp3"
+      ],
+      "event": "overdriveBreak, bossDown",
+      "enabled": true,
+      "gain": 1,
+      "seconds": 3,
+      "prompt": "a huge shockwave blast of energy, a deep booming detonation with a rushing wind tail, no music, no voices",
+      "negative": "music, voices, speech, singing"
+    },
+    {
+      "id": "overheat",
+      "files": [
+        "audio/sfx/overheat.mp3"
+      ],
+      "event": "overheat",
+      "enabled": true,
+      "gain": 0.7,
+      "seconds": 2,
+      "prompt": "steam venting violently from overheated machinery, a loud hiss with a low warning buzz, no music, no voices",
+      "negative": "music, voices, speech, singing"
+    },
+    {
+      "id": "frame-hit",
+      "files": [
+        "audio/sfx/frame-hit-1.mp3",
+        "audio/sfx/frame-hit-2.mp3",
+        "audio/sfx/frame-hit-3.mp3"
+      ],
+      "event": "hit on the frame",
+      "enabled": true,
+      "gain": 0.6,
+      "seconds": 2,
+      "prompt": "something heavy striking thick steel armour plate, a deep clang with a metallic ring, no music, no voices",
+      "negative": "music, voices, speech, singing"
+    },
+    {
+      "id": "shield",
+      "files": [
+        "audio/sfx/shield.mp3"
+      ],
+      "event": "shielded, blocked",
+      "enabled": true,
+      "gain": 0.6,
+      "seconds": 2,
+      "prompt": "an energy shield absorbing a hit, a bright electric zap with a resonant hum, no music, no voices",
+      "negative": "music, voices, speech, singing"
+    },
+    {
+      "id": "shield-break",
+      "files": [
+        "audio/sfx/shield-break.mp3"
+      ],
+      "event": "shieldBreak",
+      "enabled": true,
+      "gain": 0.75,
+      "seconds": 2,
+      "prompt": "an energy shield shattering, a crystalline crash with an electric burst, no music, no voices",
+      "negative": "music, voices, speech, singing"
+    },
+    {
+      "id": "bloom-death",
+      "files": [
+        "audio/sfx/bloom-death-1.mp3",
+        "audio/sfx/bloom-death-2.mp3",
+        "audio/sfx/bloom-death-3.mp3"
+      ],
+      "event": "kill",
+      "enabled": true,
+      "gain": 0.55,
+      "seconds": 2,
+      "prompt": "a large alien insect creature dying, a wet gurgling screech and a splatter, no music, no voices",
+      "negative": "music, voices, speech, singing"
+    },
+    {
+      "id": "bloom-call",
+      "files": [
+        "audio/sfx/bloom-call-1.mp3",
+        "audio/sfx/bloom-call-2.mp3",
+        "audio/sfx/bloom-call-3.mp3"
+      ],
+      "event": "telegraph",
+      "enabled": true,
+      "gain": 0.5,
+      "seconds": 2,
+      "prompt": "a monstrous alien insect hissing and clicking, one short aggressive screech, no music, no voices",
+      "negative": "music, voices, speech, singing"
+    },
+    {
+      "id": "spore-burst",
+      "files": [
+        "audio/sfx/spore-burst-1.mp3",
+        "audio/sfx/spore-burst-2.mp3"
+      ],
+      "event": "burst",
+      "enabled": true,
+      "gain": 0.6,
+      "seconds": 2,
+      "prompt": "a fleshy alien sac bursting, a wet pop with a hissing spray of gas, no music, no voices",
+      "negative": "music, voices, speech, singing"
+    },
+    {
+      "id": "acid-spit",
+      "files": [
+        "audio/sfx/acid-spit-1.mp3",
+        "audio/sfx/acid-spit-2.mp3"
+      ],
+      "event": "boltFired",
+      "enabled": true,
+      "gain": 0.45,
+      "seconds": 2,
+      "prompt": "an alien creature spitting a glob of acid, a wet spit with a sizzling whoosh, no music, no voices",
+      "negative": "music, voices, speech, singing"
+    },
+    {
+      "id": "acid-splash",
+      "files": [
+        "audio/sfx/acid-splash-1.mp3",
+        "audio/sfx/acid-splash-2.mp3"
+      ],
+      "event": "shellLand",
+      "enabled": true,
+      "gain": 0.55,
+      "seconds": 2,
+      "prompt": "a glob of acid splashing down on concrete, a wet impact with a fizzing sizzle, no music, no voices",
+      "negative": "music, voices, speech, singing"
+    },
+    {
+      "id": "ground-slam",
+      "files": [
+        "audio/sfx/ground-slam-1.mp3",
+        "audio/sfx/ground-slam-2.mp3"
+      ],
+      "event": "slam",
+      "enabled": true,
+      "gain": 0.75,
+      "seconds": 2,
+      "prompt": "a huge creature slamming the ground, a deep heavy thud with cracking stone, no music, no voices",
+      "negative": "music, voices, speech, singing"
+    },
+    {
+      "id": "boss-roar",
+      "files": [
+        "audio/sfx/boss-roar-1.mp3",
+        "audio/sfx/boss-roar-2.mp3"
+      ],
+      "event": "phase, hive charge",
+      "enabled": true,
+      "gain": 0.9,
+      "seconds": 3,
+      "prompt": "a gigantic alien monster roaring, a deep guttural bellow with wet resonance, enormous, no music, no voices",
+      "negative": "music, voices, speech, singing"
+    },
+    {
+      "id": "plate-break",
+      "files": [
+        "audio/sfx/plate-break-1.mp3",
+        "audio/sfx/plate-break-2.mp3"
+      ],
+      "event": "partBreak",
+      "enabled": true,
+      "gain": 0.8,
+      "seconds": 2,
+      "prompt": "a thick plate of chitin armour cracking and breaking away, a loud crack and crunch with falling debris, no music, no voices",
+      "negative": "music, voices, speech, singing"
+    },
+    {
+      "id": "hive-death",
+      "files": [
+        "audio/sfx/hive-death.mp3"
+      ],
+      "event": "bossDown",
+      "enabled": true,
+      "gain": 1,
+      "seconds": 5,
+      "prompt": "a gigantic alien hive collapsing, a long deep groaning crash with a wet rumble, no music, no voices",
+      "negative": "music, voices, speech, singing"
+    },
+    {
+      "id": "stagger",
+      "files": [
+        "audio/sfx/stagger.mp3"
+      ],
+      "event": "stagger",
+      "enabled": true,
+      "gain": 0.7,
+      "seconds": 2,
+      "prompt": "a heavy stunning impact, a deep low thump with a ringing metallic shudder, no music, no voices",
+      "negative": "music, voices, speech, singing"
+    },
+    {
+      "id": "spawn",
+      "files": [
+        "audio/sfx/spawn-1.mp3",
+        "audio/sfx/spawn-2.mp3"
+      ],
+      "event": "spawn",
+      "enabled": true,
+      "gain": 0.45,
+      "seconds": 2,
+      "prompt": "alien creatures bursting up out of the ground, crumbling earth and a wet squelch, no music, no voices",
+      "negative": "music, voices, speech, singing"
+    },
+    {
+      "id": "phase-step",
+      "files": [
+        "audio/sfx/phase-step.mp3"
+      ],
+      "event": "phaseStep",
+      "enabled": true,
+      "gain": 0.7,
+      "seconds": 2,
+      "prompt": "a sudden short teleport warp, an electric zap with a reversed whoosh, no music, no voices",
+      "negative": "music, voices, speech, singing"
+    },
+    {
+      "id": "dodge",
+      "files": [
+        "audio/sfx/dodge.mp3"
+      ],
+      "event": "dodged",
+      "enabled": true,
+      "gain": 0.5,
+      "seconds": 2,
+      "prompt": "a fast close whoosh of something passing right by, no music, no voices",
+      "negative": "music, voices, speech, singing"
+    },
+    {
+      "id": "pike-zap",
+      "files": [
+        "audio/sfx/pike-zap.mp3"
+      ],
+      "event": "pike",
+      "enabled": true,
+      "gain": 0.4,
+      "seconds": 2,
+      "prompt": "a small drone firing one quick electric zap shot, no music, no voices",
+      "negative": "music, voices, speech, singing"
+    },
+    {
+      "id": "surge-alarm",
+      "files": [
+        "audio/sfx/surge-alarm.mp3"
+      ],
+      "event": "surge",
+      "enabled": true,
+      "gain": 0.6,
+      "seconds": 2,
+      "prompt": "a short military warship klaxon alarm, two pulses, no music, no voices",
+      "negative": "music, voices, speech, singing"
+    },
+    {
+      "id": "lock-on",
+      "files": [
+        "audio/sfx/lock-on.mp3"
+      ],
+      "event": "lock",
+      "enabled": true,
+      "gain": 0.4,
+      "seconds": 2,
+      "prompt": "a targeting lock-on beep, a quick electronic double tone, no music, no voices",
+      "negative": "music, voices, speech, singing"
+    },
+    {
+      "id": "ui-move",
+      "files": [
+        "audio/sfx/ui-move.mp3"
+      ],
+      "event": "menu focus",
+      "enabled": true,
+      "gain": 0.35,
+      "seconds": 2,
+      "prompt": "a short soft electronic interface tick, subtle and clean, no music, no voices",
+      "negative": "music, voices, speech, singing"
+    },
+    {
+      "id": "ui-confirm",
+      "files": [
+        "audio/sfx/ui-confirm.mp3"
+      ],
+      "event": "menu press",
+      "enabled": true,
+      "gain": 0.5,
+      "seconds": 2,
+      "prompt": "a short crisp electronic interface confirm chirp, two rising tones, no music, no voices",
+      "negative": "music, voices, speech, singing"
+    },
+    {
+      "id": "ui-back",
+      "files": [
+        "audio/sfx/ui-back.mp3"
+      ],
+      "event": "pause, back",
+      "enabled": true,
+      "gain": 0.45,
+      "seconds": 2,
+      "prompt": "a short low electronic interface cancel blip, no music, no voices",
+      "negative": "music, voices, speech, singing"
+    },
+    {
+      "id": "ambience",
+      "files": [
+        "audio/sfx/ambience.mp3"
+      ],
+      "event": "sortie (loop)",
+      "enabled": true,
+      "gain": 0.4,
+      "seconds": 20,
+      "prompt": "a steady outdoor wind blowing across a large empty industrial yard, loud and clear wind noise with occasional metal creaks and a low distant rumble, continuous, no music, no voices",
+      "negative": "music, voices, speech, singing",
+      "loop": true
+    }
+  ],
+  "music": [
+    {
+      "state": "hub",
+      "file": "audio/music/hub.mp3",
+      "enabled": true,
+      "seconds": 90,
+      "bpm": 70,
+      "key": "D minor",
+      "prompt": "instrumental, slow cinematic ambient, warm analogue synth pads, low cello drone, sparse felt piano, distant metallic reverb, a hangar at night, calm and weary, 70 bpm"
+    },
+    {
+      "state": "battle",
+      "file": "audio/music/battle.mp3",
+      "enabled": true,
+      "seconds": 120,
+      "bpm": 150,
+      "key": "E minor",
+      "prompt": "instrumental, driving industrial electronic rock, heavy distorted bass synth, punchy live drums, aggressive arpeggiated synths, giant robot combat, fast and tense, 150 bpm"
+    },
+    {
+      "state": "boss",
+      "file": "audio/music/boss.mp3",
+      "enabled": true,
+      "seconds": 120,
+      "bpm": 140,
+      "key": "C minor",
+      "prompt": "instrumental, epic dark hybrid orchestral and industrial, pounding taiko and drum kit, brass stabs, low string ostinato, wordless choir pads, menacing, 140 bpm"
+    },
+    {
+      "state": "victory",
+      "file": "audio/music/victory.mp3",
+      "enabled": true,
+      "seconds": 24,
+      "bpm": 100,
+      "key": "D major",
+      "prompt": "instrumental, short triumphant orchestral fanfare over synth pads, brass and timpani, resolving to a held chord, 100 bpm"
+    },
+    {
+      "state": "defeat",
+      "file": "audio/music/defeat.mp3",
+      "enabled": true,
+      "seconds": 24,
+      "bpm": 60,
+      "key": "A minor",
+      "prompt": "instrumental, short somber piece, slow low strings and a fading synth pad, a single distant piano note, 60 bpm"
+    }
+  ],
+  "voice": [
+    {
+      "id": "vale-intro",
+      "speaker": "vale",
+      "event": "hub, first visit",
+      "enabled": true,
+      "text": "Vanguard, this is Meridian. The colony belt went dark nine days ago, and the Bloom is in every yard. You're the last frame we have that still runs. Bring it home.",
+      "file": "audio/voice/vale-intro.mp3",
+      "voiceDesign": "A woman in her forties with a low, level alto: a carrier operations officer, calm and precise under pressure, unhurried, warm underneath, speaking over a military radio."
+    },
+    {
+      "id": "rook-refit",
+      "speaker": "rook",
+      "event": "hub, after a sortie",
+      "enabled": true,
+      "text": "Frame's patched and the reactor's holding. Try to bring more of it back this time.",
+      "file": "audio/voice/rook-refit.mp3",
+      "voiceDesign": "A man in his thirties with a warm baritone: a frame engineer on a carrier deck, quick and dry-humoured, a little tired, speaking over a military radio."
+    },
+    {
+      "id": "vale-epilogue",
+      "speaker": "vale",
+      "event": "hub, campaign won",
+      "enabled": true,
+      "text": "The mother hive is ash. Belt sensors are quiet for the first time in nine days. Good work, Vanguard. Come home.",
+      "file": "audio/voice/vale-epilogue.mp3",
+      "voiceDesign": "A woman in her forties with a low, level alto: a carrier operations officer, calm and precise under pressure, unhurried, warm underneath, speaking over a military radio."
+    },
+    {
+      "id": "m1-start",
+      "speaker": "vale",
+      "event": "sortie 01 start",
+      "enabled": true,
+      "text": "Drop confirmed, Kessler Yard. Bloom signatures rising out of the cargo stacks. Hold the yard.",
+      "file": "audio/voice/m1-start.mp3",
+      "voiceDesign": "A woman in her forties with a low, level alto: a carrier operations officer, calm and precise under pressure, unhurried, warm underneath, speaking over a military radio."
+    },
+    {
+      "id": "m2-start",
+      "speaker": "vale",
+      "event": "sortie 02 start",
+      "enabled": true,
+      "text": "Foundry Line. Four nests rooted between the furnaces. Burn out the nests and the brood dies with them.",
+      "file": "audio/voice/m2-start.mp3",
+      "voiceDesign": "A woman in her forties with a low, level alto: a carrier operations officer, calm and precise under pressure, unhurried, warm underneath, speaking over a military radio."
+    },
+    {
+      "id": "m3-start",
+      "speaker": "vale",
+      "event": "sortie 03 start",
+      "enabled": true,
+      "text": "That's the mother hive, Vanguard. Crack the plates, burst the sacs, then go for the core.",
+      "file": "audio/voice/m3-start.mp3",
+      "voiceDesign": "A woman in her forties with a low, level alto: a carrier operations officer, calm and precise under pressure, unhurried, warm underneath, speaking over a military radio."
+    },
+    {
+      "id": "quick-start",
+      "speaker": "vale",
+      "event": "quick sortie start",
+      "enabled": true,
+      "text": "Meridian to Vanguard. Swarm contact, weapons free.",
+      "file": "audio/voice/quick-start.mp3",
+      "voiceDesign": "A woman in her forties with a low, level alto: a carrier operations officer, calm and precise under pressure, unhurried, warm underneath, speaking over a military radio."
+    },
+    {
+      "id": "surge-next",
+      "speaker": "vale",
+      "event": "surge 2+",
+      "enabled": true,
+      "text": "Next surge inbound. They're coming in heavier.",
+      "file": "audio/voice/surge-next.mp3",
+      "voiceDesign": "A woman in her forties with a low, level alto: a carrier operations officer, calm and precise under pressure, unhurried, warm underneath, speaking over a military radio."
+    },
+    {
+      "id": "surge-final",
+      "speaker": "vale",
+      "event": "final surge",
+      "enabled": true,
+      "text": "This is the last surge. Burn it out.",
+      "file": "audio/voice/surge-final.mp3",
+      "voiceDesign": "A woman in her forties with a low, level alto: a carrier operations officer, calm and precise under pressure, unhurried, warm underneath, speaking over a military radio."
+    },
+    {
+      "id": "nest-down",
+      "speaker": "rook",
+      "event": "nest killed",
+      "enabled": true,
+      "text": "Nest down. Keep moving.",
+      "file": "audio/voice/nest-down.mp3",
+      "voiceDesign": "A man in his thirties with a warm baritone: a frame engineer on a carrier deck, quick and dry-humoured, a little tired, speaking over a military radio."
+    },
+    {
+      "id": "nest-last",
+      "speaker": "rook",
+      "event": "last nest killed",
+      "enabled": true,
+      "text": "That's the last nest. The brood's dying.",
+      "file": "audio/voice/nest-last.mp3",
+      "voiceDesign": "A man in his thirties with a warm baritone: a frame engineer on a carrier deck, quick and dry-humoured, a little tired, speaking over a military radio."
+    },
+    {
+      "id": "boss-enrage",
+      "speaker": "rook",
+      "event": "boss phase 2",
+      "enabled": true,
+      "text": "It's angry now. Stay off its line when it charges!",
+      "file": "audio/voice/boss-enrage.mp3",
+      "voiceDesign": "A man in his thirties with a warm baritone: a frame engineer on a carrier deck, quick and dry-humoured, a little tired, speaking over a military radio."
+    },
+    {
+      "id": "boss-core",
+      "speaker": "vale",
+      "event": "boss phase 3",
+      "enabled": true,
+      "text": "Core is exposed. Everything you have, now!",
+      "file": "audio/voice/boss-core.mp3",
+      "voiceDesign": "A woman in her forties with a low, level alto: a carrier operations officer, calm and precise under pressure, unhurried, warm underneath, speaking over a military radio."
+    },
+    {
+      "id": "boss-down",
+      "speaker": "vale",
+      "event": "bossDown",
+      "enabled": true,
+      "text": "Mother hive is down. Confirmed kill.",
+      "file": "audio/voice/boss-down.mp3",
+      "voiceDesign": "A woman in her forties with a low, level alto: a carrier operations officer, calm and precise under pressure, unhurried, warm underneath, speaking over a military radio."
+    },
+    {
+      "id": "win",
+      "speaker": "vale",
+      "event": "missionComplete",
+      "enabled": true,
+      "text": "Area clear. Good burn, Vanguard. Recovering you now.",
+      "file": "audio/voice/win.mp3",
+      "voiceDesign": "A woman in her forties with a low, level alto: a carrier operations officer, calm and precise under pressure, unhurried, warm underneath, speaking over a military radio."
+    },
+    {
+      "id": "fail",
+      "speaker": "vale",
+      "event": "missionFailed",
+      "enabled": true,
+      "text": "We've lost sync with the frame. Pulling you out.",
+      "file": "audio/voice/fail.mp3",
+      "voiceDesign": "A woman in her forties with a low, level alto: a carrier operations officer, calm and precise under pressure, unhurried, warm underneath, speaking over a military radio."
+    },
+    {
+      "id": "armour-low",
+      "speaker": "rook",
+      "event": "armour at 30 percent",
+      "enabled": true,
+      "text": "You're coming apart out there. Get clear and vent.",
+      "file": "audio/voice/armour-low.mp3",
+      "voiceDesign": "A man in his thirties with a warm baritone: a frame engineer on a carrier deck, quick and dry-humoured, a little tired, speaking over a military radio."
+    },
+    {
+      "id": "sync-overdrive",
+      "speaker": "sync",
+      "event": "overdriveStart",
+      "enabled": true,
+      "text": "Overdrive. Limiters off.",
+      "file": "audio/voice/sync-overdrive.mp3",
+      "voiceDesign": "A calm synthetic female machine voice: a war machine's onboard system, even pacing, clear diction, emotionless, slightly processed."
+    },
+    {
+      "id": "sync-overheat",
+      "speaker": "sync",
+      "event": "overheat",
+      "enabled": true,
+      "text": "Reactor overheat. Venting.",
+      "file": "audio/voice/sync-overheat.mp3",
+      "voiceDesign": "A calm synthetic female machine voice: a war machine's onboard system, even pacing, clear diction, emotionless, slightly processed."
+    },
+    {
+      "id": "sync-armour",
+      "speaker": "sync",
+      "event": "armour at 30 percent",
+      "enabled": true,
+      "text": "Armour critical.",
+      "file": "audio/voice/sync-armour.mp3",
+      "voiceDesign": "A calm synthetic female machine voice: a war machine's onboard system, even pacing, clear diction, emotionless, slightly processed."
+    },
+    {
+      "id": "sync-stagger",
+      "speaker": "sync",
+      "event": "frame staggered",
+      "enabled": true,
+      "text": "Balance lost.",
+      "file": "audio/voice/sync-stagger.mp3",
+      "voiceDesign": "A calm synthetic female machine voice: a war machine's onboard system, even pacing, clear diction, emotionless, slightly processed."
+    },
+    {
+      "id": "sync-shield",
+      "speaker": "sync",
+      "event": "shieldBreak near",
+      "enabled": true,
+      "text": "Shield broken. Target open.",
+      "file": "audio/voice/sync-shield.mp3",
+      "voiceDesign": "A calm synthetic female machine voice: a war machine's onboard system, even pacing, clear diction, emotionless, slightly processed."
+    }
+  ]
+}

@@ -21,7 +21,7 @@ const FPS = 30 // the clips are keyed at 30 frames a second
 type P3 = [number, number, number]
 /** Each kit's rigged model and where its effect pieces sit, in its rig's body frame (Blender axes: machine left +x,
  *  back +y, up +z; the whole mesh 1.0 tall; tools/rig/rigs.json). headTop is the rig's `head_top` z. [HNG-4, D15] */
-export interface FrameFxShape { url: string; height: number; headTop: number; muzzle: P3; blade: P3; back: [P3, P3]; tips: [P3, P3]; cells: [P3, P3]; vents: [P3, P3]; qbBack: [P3, P3]; qbFront: [P3, P3]; qbL: P3; qbR: P3; heelL: P3; heelR: P3 }
+export interface FrameFxShape { url: string; height: number; headTop: number; muzzle: P3; blade: P3; back: [P3, P3]; tips: [P3, P3]; cells: [P3, P3]; vents: [P3, P3]; qbBack: [P3, P3]; qbFront: [P3, P3]; qbL: P3; qbR: P3; heelL: P3; heelR: P3; cannonMounts?: [P3, P3] }
 export const FRAME_FX: Record<KitId, FrameFxShape> = {
   vanguard: {
     url: FRAME_GLB, height: 6.2, headTop: 0.945,
@@ -30,6 +30,8 @@ export const FRAME_FX: Record<KitId, FrameFxShape> = {
     tips: [[0.015, 0.18, 0.99], [0.125, 0.18, 0.99]], cells: [[-0.103, -0.125, 0.833], [0.232, -0.125, 0.833]], vents: [[-0.016, -0.175, 0.735], [0.133, -0.175, 0.735]],
     qbBack: [[-0.03, 0.2, 0.66], [0.15, 0.2, 0.66]], qbFront: [[0.0, -0.1, 0.5], [0.12, -0.1, 0.5]], qbL: [0.33, 0.0, 0.72], qbR: [-0.21, 0.0, 0.72],
     heelL: [0.211, 0.07, 0.07], heelR: [-0.089, 0.07, 0.07],
+    // the two back cannons ride their own bones (R, L) from these mounts and fold forward onto the pods to fire
+    cannonMounts: [[0.015, 0.185, 0.84], [0.125, 0.185, 0.84]],
   },
   skirmisher: SKIRMISHER_FX,
 }
@@ -133,6 +135,14 @@ export class VanguardModel {
   private cannonGlow = new THREE.MeshStandardMaterial({ color: 0x1a0d00, emissive: new THREE.Color(0xffb060), emissiveIntensity: 0, roughness: 0.4 })
   private cellMat = new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.4, metalness: 0.6, emissive: new THREE.Color(0xff9a3a), emissiveIntensity: 0 })
   private cannonLift = 0
+  /** The rig's back cannons: their bones, bind pose, and the fold path in the chest's frame (FRM-8). */
+  private cannonRig: { bone: THREE.Object3D; pos0: THREE.Vector3; q0: THREE.Quaternion; axis: THREE.Vector3; lift: THREE.Vector3; seat: THREE.Vector3 }[] = []
+  /** 0 carried upright behind the head .. 1 seated on the pods pointing forward; plays the fold in order both ways. */
+  private cannonFold = 0
+  private tipHolders: THREE.Group[] = []
+  private cannonHold = 0
+  /** Test and gallery hook: hold the fold at this value (null gives it back to the frame). */
+  foldOverride: number | null = null
   // the rigged model
   status: ModelStatus = 'loading'
   clip: ClipName = 'idle'
@@ -450,7 +460,19 @@ export class VanguardModel {
     const back = fx.back.map((p) => holder('chest', p))
     this.flames.forEach((fl, i) => { fl.position.set(0, -1.1, 0); back[i].add(fl) })
     // beam cannon muzzles (the VANGUARD's stand upright behind the head), the missile grids and the chest vents
-    for (const p of fx.tips) holder('chest', p).add(new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), this.tipGlow))
+    // the back cannons fold forward on their own bones (FRM-8): lift out of the pack, swing level, slide out onto the pods
+    this.cannonRig = []
+    fx.cannonMounts?.forEach((m, i) => {
+      const b = model.getObjectByName(i === 0 ? 'cannon_R' : 'cannon_L')
+      const par = b?.parent
+      if (!b || !par) return
+      const side = i === 0 ? -1 : 1
+      const local = (d: P3) => par.worldToLocal(this.root.localToWorld(bodyPoint([m[0] + d[0], m[1] + d[1], m[2] + d[2]]))).sub(par.worldToLocal(this.root.localToWorld(bodyPoint(m))))
+      const axisWorld = this.root.localToWorld(bodyPoint([1, 0, 0])).sub(this.root.localToWorld(bodyPoint([0, 0, 0]))).normalize()
+      const axis = axisWorld.applyQuaternion(b.getWorldQuaternion(new THREE.Quaternion()).invert()).normalize()
+      this.cannonRig.push({ bone: b, pos0: b.position.clone(), q0: b.quaternion.clone(), axis, lift: local([0, 0, 0.14]), seat: local([side * 0.045, -0.13, 0.1]) })
+    })
+    this.tipHolders = fx.tips.map((p, i) => { const h = holder(this.cannonRig[i] ? (i === 0 ? 'cannon_R' : 'cannon_L') : 'chest', p); h.add(new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), this.tipGlow)); return h })
     for (const p of fx.cells) holder('chest', p).add(new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.75), this.cellGlow))
     for (const p of fx.vents) holder('chest', p).add(new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.22), this.ventGlow))
     // quick-boost jets (model axes: +x machine left, +y up, +z forward): back, front, both sides; leg boosters at the heels
@@ -480,6 +502,34 @@ export class VanguardModel {
     this.body.visible = false
     this.status = 'rigged'
   }
+
+  private poseCannons(t: number): void {
+    const ease = (x: number) => { const c = THREE.MathUtils.clamp(x, 0, 1); return c * c * (3 - 2 * c) }
+    const up = ease(t / 0.35) // lift clear of the head
+    const swing = ease((t - 0.3) / 0.4) // swing level, pointing forward
+    const seat = ease((t - 0.65) / 0.35) // slide out and forward onto the pods
+    for (const c of this.cannonRig) {
+      c.bone.position.copy(c.pos0).addScaledVector(c.lift, up * (1 - seat)).addScaledVector(c.seat, seat)
+      c.bone.quaternion.copy(c.q0).multiply(new THREE.Quaternion().setFromAxisAngle(c.axis, swing * Math.PI / 2))
+    }
+  }
+
+  /** Where the walk cycle is (0..1, foot plants near 0 and 0.5), or null when the walk is not the main clip. */
+  walkPhase(): number | null {
+    const a = this.actions.get('walk')
+    if (!a || (this.weights.get('walk') ?? 0) < 0.5) return null
+    const d = a.getClip().duration
+    return d > 0 ? (a.time % d) / d : null
+  }
+
+  /** Each cannon's tip in the frame's own space (+z forward, +y up), for tests. */
+  cannonTips(): { x: number; y: number; z: number }[] {
+    this.root.updateMatrixWorld(true)
+    return this.tipHolders.map((h) => { const v = this.root.worldToLocal(h.getWorldPosition(new THREE.Vector3())); return { x: +v.x.toFixed(3), y: +v.y.toFixed(3), z: +v.z.toFixed(3) } })
+  }
+
+  /** How far the back cannons are folded out (0 upright .. 1 seated forward), for tests. */
+  get cannonsOut(): number { return this.foldOverride ?? this.cannonFold }
 
   /** The gallery's clip pick (null gives the frame back to the engine). */
   force(clip: ClipName | null): void {
@@ -533,6 +583,7 @@ export class VanguardModel {
   /** [BEAM-2] Heavy fire: brace, and the recoil shoves the whole frame back. */
   onBeam(charge01: number): void {
     this.braceT = 0
+    this.cannonHold = 0.7 // the cannons stay out a moment after the shot
     this.push.v -= 5 + charge01 * 6
     this.pitch.v -= 1.5 + charge01 * 2
   }
@@ -832,6 +883,11 @@ export class VanguardModel {
     const lift = charge > 0 || od ? 1 : 0
     this.cannonLift += (lift - this.cannonLift) * (1 - Math.exp(-12 * dt))
     for (const m of this.cannons) m.rotation.x = -0.55 + this.cannonLift * 0.5
+    // the rig's cannons: out while charging, in Overdrive and a moment after a shot; about half a second each way
+    this.cannonHold = Math.max(0, this.cannonHold - dt)
+    const foldWant = lift > 0 || this.cannonHold > 0 ? 1 : 0
+    this.cannonFold = THREE.MathUtils.clamp(this.cannonFold + Math.sign(foldWant - this.cannonFold) * dt * 1.9, 0, 1)
+    this.poseCannons(this.foldOverride ?? this.cannonFold)
     this.cannonGlow.emissiveIntensity = charge > 0 ? 1 + charge * 5 + Math.sin(time * 40) * charge : od ? 2.2 : 0
     // missile cells light while painting and through Overdrive
     this.cellMat.emissiveIntensity = f.painted.length > 0 ? 1.2 + Math.sin(time * 20) * 0.6 : od ? 1.6 : 0

@@ -119,6 +119,34 @@
      -0.02,
      0.99
     ]
+   },
+   {
+    "name": "cannon_R",
+    "parent": "chest",
+    "head": [
+     0.015,
+     0.185,
+     0.84
+    ],
+    "tail": [
+     0.015,
+     0.185,
+     0.94
+    ]
+   },
+   {
+    "name": "cannon_L",
+    "parent": "chest",
+    "head": [
+     0.125,
+     0.185,
+     0.84
+    ],
+    "tail": [
+     0.125,
+     0.185,
+     0.94
+    ]
    }
   ],
   "claims": [
@@ -274,7 +302,9 @@
     "bone": "chest",
     "region": {
      "bones": [
-      "chest"
+      "chest",
+      "cannon_R",
+      "cannon_L"
      ],
      "box": [
       [
@@ -323,7 +353,9 @@
     "bone": "chest",
     "region": {
      "bones": [
-      "chest"
+      "chest",
+      "cannon_R",
+      "cannon_L"
      ],
      "box": [
       [
@@ -376,7 +408,43 @@
       ]
      ]
     },
-    "sym": true
+    "sym": true,
+    "carve": [
+     {
+      "bone": "cannon_R",
+      "boxes": [
+       [
+        [
+         -0.01,
+         0.14,
+         0.835
+        ],
+        [
+         0.04,
+         0.235,
+         1.02
+        ]
+       ]
+      ]
+     },
+     {
+      "bone": "cannon_L",
+      "boxes": [
+       [
+        [
+         0.1,
+         0.14,
+         0.835
+        ],
+        [
+         0.15,
+         0.235,
+         1.02
+        ]
+       ]
+      ]
+     }
+    ]
    },
    {
     "src": "pelvis",
@@ -404,7 +472,9 @@
     "bone": "chest",
     "region": {
      "bones": [
-      "chest"
+      "chest",
+      "cannon_R",
+      "cannon_L"
      ],
      "box": [
       [
@@ -426,7 +496,9 @@
     "mirror": true,
     "region": {
      "bones": [
-      "chest"
+      "chest",
+      "cannon_R",
+      "cannon_L"
      ],
      "box": [
       [

@@ -13,7 +13,9 @@
     "validate:data": "node --experimental-strip-types tools/validate-data.ts",
     "sim": "node --experimental-strip-types tools/sim.ts",
     "e2e": "playwright test",
-    "models:optimize": "node tools/models/optimize.mjs"
+    "models:optimize": "node tools/models/optimize.mjs",
+    "audio:gen": "node tools/audio/gen-audio.mjs",
+    "audio:measure": "node tools/audio/measure-audio.mjs"
   },
   "dependencies": {
     "three": "^0.186.1"

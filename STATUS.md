@@ -2,7 +2,7 @@
 
 Rewrite this file at the end of every milestone; do not append. `ls` every path before claiming it exists.
 
-**As of:** 2026-12-23 | **Milestone:** M5 done, plus the D15 GPU models (nine Bloom models and the rigged SKIRMISHER) and the D21 parts-built VANGUARD; M6 (sound and story) next, not started | **Last commit:** see `git log -1`
+**As of:** 2026-12-23 | **Milestone:** M6 built (sound, music, radio story, the cannon fold); all six milestones done. The audio is not verified by ear until the owner listens on `sounds.html` | **Last commit:** see `git log -1`
 
 ## What works now
 | Area | State | Evidence |
@@ -24,10 +24,12 @@ Rewrite this file at the end of every milestone; do not append. `ls` every path 
 | Rules 21, 24, 26 | Yes | e2e `rule 21`, `rule 24`, `M2 gallery` |
 | AI | CPU autopilot uses Overdrive, the heavies and both drones | sim; e2e `M2: a mission on autopilot ...` |
 | Art (D15, 2026-12-23) | 11 GLBs, all from Gemini concepts through the local Hunyuan studio: the VANGUARD (12 rigid parts, D21, 3.7 MB) and the **SKIRMISHER** (2.3 MB; both rigged, 17 bones, 31 clips each; the SKIRMISHER is its own A2 model with its own effect points), and **nine static Bloom models** (Spore, Lancer, Stalker, Mortar, Bulwark, Weaver, Skimmer, nest, the Brood Mound; 1.9 MB together). The Bloom models glow where their texture is bright cyan (a mask made at load), pulse with their tells, flash when hit, bob and roll as they move; the Bulwark's shield, the nest's pods and the boss's plates and sacs stay as their game pieces on top. A model that fails to load keeps the procedural stand-in | `?gallery=bloom` (all nine in a row); `?gallery`; e2e `D15 models`; concepts in `art/concepts/` |
-| Audio | None yet (M6); pad rumble only | |
+| Sound (M6, AUD-1..7, D22) | 39 effects (69 files with variants), 5 music states (hub, battle, boss, victory, defeat) and 22 radio lines, all generated on the local Audio Studio (Stable Audio Open, ACE-Step 1.5, Qwen3-TTS designed voices with a radio band), trimmed and levelled by `npm run audio:measure`. The engine places the swarm's sounds by distance and pan, holds the jet roar, beam charge and yard ambience, plays footfalls off the walk cycle, crossfades the music by state and loops it by an overlapped re-trigger, ducks it under the radio; menus tick and chirp; SOUND / MUSIC / RADIO volume in CONTROLS AND SOUND. **Not verified by ear** | unit `audio.test.ts` (14); e2e `AUD-1..3, STORY-1..2`, `AUD-5`; `sounds.html` lists every file with its loudness |
+| Story (M6, STORY-1..4) | The radio: Cmdr Vale (carrier ops), Rook (deck engineer) and SYNC (the frame) with a subtitle box. Vale's intro on the first visit to the carrier and her epilogue after the last sortie; each sortie's opening line; surges, nests, the mound's rage, open core and death; win and loss; SYNC's barks for Overdrive, overheat, stagger and low armour | unit `audio.test.ts`; e2e `AUD-1..3, STORY-1..2` |
+| Cannon fold (FRM-8, owner 2026-12-23) | The two back cannons ride their own bones and fold forward onto the missile pods while the beam charges, in Overdrive and just after a beam, then fold back; `?gallery` has a `cannons` toggle and `?gallery&close` a shoulder close-up | e2e `M2 gallery` (tips move ahead of the chest) |
 
 ## Gates (run before every commit)
-`npm run typecheck` | `npm test` (176) | `npm run validate:data` | `npm run sim` (50 games, fight), `npm run sim -- --kite`, `npm run sim -- --mission m2-hive` | `npm run e2e` (29 tests) | after a new GLB: `npm run models:optimize`
+`npm run typecheck` | `npm test` (190) | `npm run validate:data` | `npm run sim` (50 games, fight), `npm run sim -- --kite`, `npm run sim -- --mission m2-hive` | `npm run e2e` (31 tests) | after a new GLB: `npm run models:optimize` | after new audio: `npm run audio:measure`
 
 ## Open
 | Item | Owner of the decision | Default in use |

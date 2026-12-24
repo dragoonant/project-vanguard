@@ -26,6 +26,8 @@ Each entry of `parts`:
   flip     turn the part 180 degrees (it came out facing backwards)
   split    {bone, from, to}: vertices past joint `to` along `from`->`to` ride `bone` instead (a forearm-and-hand part
            split at the wrist)
+  carve    [{bone, boxes: [[[lo], [hi]], ...]}, ...]: vertices inside a box (after fitting, in the body frame) ride that
+           bone instead (each back cannon, which folds forward on its own bone)
   centre   'bone': centre the part across on its bone's joint line, not on the old mesh's region (limbs, the rifle)
   pad      overall oversize (default 1.04) so neighbouring parts overlap at the joints instead of leaving gaps
 """
@@ -196,7 +198,18 @@ def build(body, arm, names, weights, v, spec, hy, joints):
         if 'split' in p:
             a, b = np.array(joints[p['split']['from']]), np.array(joints[p['split']['to']])
             far = ((_verts(ob) - a) @ (b - a) / ((b - a) @ (b - a))) > 1.0
-        for bone, mask in ((p['bone'], ~far), (p.get('split', {}).get('bone'), far)):
+        carves = []
+        pv = _verts(ob)
+        for c in p.get('carve', []):
+            m = np.zeros(n, bool)
+            for lo, hi in c['boxes']:
+                m |= np.all((pv >= np.array(lo)) & (pv <= np.array(hi)), axis=1)
+            carves.append((c['bone'], m))
+        carved = np.zeros(n, bool)
+        for _, m in carves:
+            carved |= m
+        far &= ~carved
+        for bone, mask in ((p['bone'], ~far & ~carved), (p.get('split', {}).get('bone'), far), *carves):
             if bone and mask.any():
                 ob.vertex_groups.new(name=bone).add([int(i) for i in np.nonzero(mask)[0]], 1.0, 'REPLACE')
         ob['src'] = p['src']
