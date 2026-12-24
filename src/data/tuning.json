@@ -42,7 +42,11 @@
     "carry": 0.55,
     "speed": 42,
     "invuln": 0.25,
-    "heat": 18
+    "heat": 18,
+    "slideSpeed": 27,
+    "slideTurn": 2.4,
+    "slideAccel": 3,
+    "slideHeatPerSec": 14
   },
   "phase": {
     "window": 0.15,

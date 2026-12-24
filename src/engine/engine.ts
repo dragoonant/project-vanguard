@@ -59,7 +59,7 @@ export function sanitiseInput(raw: unknown): PilotInput {
     moveX, moveY,
     camYaw: num(r.camYaw),
     camPitch: clamp(num(r.camPitch), -PI / 2, PI / 2),
-    boost: r.boost === true, dash: r.dash === true, melee: r.melee === true, fire: r.fire === true, lockCycle: r.lockCycle === true,
+    boost: r.boost === true, dash: r.dash === true, dashHeld: r.dashHeld === true, melee: r.melee === true, fire: r.fire === true, lockCycle: r.lockCycle === true,
     beam: r.beam === true, missiles: r.missiles === true, overdrive: r.overdrive === true, skill1: r.skill1 === true, skill2: r.skill2 === true,
     aimFrom: sanitiseVec(r.aimFrom),
   }
@@ -144,7 +144,7 @@ export function createGame(setup: Setup): GameState {
       beamCharge: 0, beamCooldown: 0, beamHeld: false,
       missilesHeld: false, painted: [], paintIn: 0, missileAmmo: T.missiles.ammo, missileReload: 0,
       shieldFor: 0,
-      gait: 'stand', legYaw: st.yaw, spool: 0, takeoff: 0, landLag: 0, pivot: false,
+      gait: 'stand', legYaw: st.yaw, spool: 0, slide: false, takeoff: 0, landLag: 0, pivot: false,
       poise: 0, staggered: 0,
     },
     drones: (stored.loadout.drones as DroneKind[]).map((kind) => ({ kind, cd: 0 })),
@@ -581,6 +581,10 @@ function moveFrame(c: Ctx, inp: PilotInput) {
   const creeping = grounded && s.creep.length > 0 && onCreep(s, f.pos.x, f.pos.z) // [WEA-2]
   if (f.vent > 0 || m || f.skill || creeping || (grounded && wl < 0.6)) f.spool = 0
   else if (grounded) f.spool = Math.min(F.skateSpool, f.spool + dt)
+  // DASH-6 a held quick boost slides on: lit by a dash, kept while the button stays down and the frame is free to move
+  if (!inp.dashHeld || f.vent > 0 || m || f.skill || creeping) f.slide = false
+  else if (f.dash) f.slide = true
+  const sliding = f.slide && !f.dash && grounded && f.landLag <= 0
   let faceYaw: number | null = null // set directly (lunge, melee)
   let wantYaw: number | null = null // turned toward at turnRate
   const hs = Math.hypot(f.vel.x, f.vel.z)
@@ -641,6 +645,17 @@ function moveFrame(c: Ctx, inp: PilotInput) {
       f.vel.x += (wish.x * speed - f.vel.x) * k
       f.vel.z += (wish.z * speed - f.vel.z) * k
       f.gait = 'air'
+    } else if (sliding) { // DASH-6 the slide: boost speed, a wide drifting turn toward the stick; centred, it runs straight on
+      const D = T.dash
+      const target = D.slideSpeed * (speed / F.moveSpeed)
+      let h = hs > 0.5 ? Math.atan2(f.vel.x, f.vel.z) : f.legYaw
+      if (moving) h = turnToward(h, Math.atan2(wish.x, wish.z), D.slideTurn * dt)
+      const n = hs + (target - hs) * (1 - Math.exp(-D.slideAccel * dt))
+      f.vel.x = Math.sin(h) * n
+      f.vel.z = Math.cos(h) * n
+      f.spool = F.skateSpool
+      f.gait = 'skate'
+      addHeat(c, D.slideHeatPerSec * dt)
     } else if (fast && (!moving || off > F.brakeAngleDeg * DEG)) { brakeTo(F.brakeDecel); f.gait = 'brake' } // MOVE-5 skid
     else if (f.spool >= F.skateSpool && moving) { // MOVE-5 skate: the heading swings round at skateTurn, speed builds slowly
       const target = speed * Math.min(1, wl)

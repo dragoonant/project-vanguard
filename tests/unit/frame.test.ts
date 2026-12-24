@@ -209,6 +209,33 @@ describe('MOVE frame movement', () => {
     expect(speed(held)).toBeGreaterThan(16)
   })
 
+  it('DASH-6 a held quick boost slides on at slideSpeed, drifts wide, runs straight with the stick centred, heats, and ends on release', () => {
+    const start = step(game(), inp({ dash: true, dashHeld: true, moveX: 1 })).state
+    const slid = advance(start, inp({ dashHeld: true, moveX: 1 }), 1).state
+    expect(slid.frame.slide).toBe(true)
+    expect(slid.frame.gait).toBe('skate')
+    expect(speed(slid)).toBeGreaterThan(25) // a plain skate tops out at moveSpeed (16)
+    expect(slid.frame.heat).toBeGreaterThan(18 + 14 * 0.7)
+    const plain = advance(step(game(), inp({ dash: true, moveX: 1 })).state, inp({ moveX: 1 }), 1).state
+    expect(plain.frame.slide).toBe(false)
+    expect(speed(plain)).toBeLessThan(18) // the dash carry (23 m/s) is still settling toward moveSpeed
+    // stick centred: it keeps running along its heading
+    const coast = advance(slid, inp({ dashHeld: true }), 0.5).state
+    expect(speed(coast)).toBeGreaterThan(25)
+    expect(Math.abs(coast.frame.vel.x * slid.frame.vel.z - coast.frame.vel.z * slid.frame.vel.x) / (speed(coast) * speed(slid))).toBeLessThan(0.01)
+    // reversing the stick swings the heading round no faster than slideTurn
+    const turn = advance(slid, inp({ dashHeld: true, moveX: -1 }), 0.5).state
+    const swung = Math.acos((turn.frame.vel.x * slid.frame.vel.x + turn.frame.vel.z * slid.frame.vel.z) / (speed(turn) * speed(slid)))
+    expect(swung).toBeLessThan(2.4 * 0.5 + 0.05)
+    expect(swung).toBeGreaterThan(1)
+    // letting go ends it; it skids down
+    const off = advance(slid, idleInput(0), 0.1).state
+    expect(off.frame.slide).toBe(false)
+    expect(off.frame.gait).toBe('brake')
+    // holding the button without a quick boost does nothing
+    expect(advance(game(), inp({ dashHeld: true, moveX: 1 }), 1).state.frame.slide).toBe(false)
+  })
+
   it('MOVE-4 the frame stays inside the arena and out of pillars', () => {
     const wall = play(game(), inp({ moveY: 1, camYaw: Math.PI }), 6).state.frame
     expect(Math.hypot(wall.pos.x, wall.pos.z)).toBeLessThanOrEqual(68 + 0.05)

@@ -130,6 +130,7 @@ export class VanguardModel {
   private hitFlash = 0
   private recoil = 0
   private lean = new THREE.Vector2()
+  private slideS = 0 // [DASH-6] eased 0..1 while the held quick boost slides: a deeper forward lean and a harder bank
   private prevHp = -1
   private cannons: THREE.Group[] = []
   private cannonGlow = new THREE.MeshStandardMaterial({ color: 0x1a0d00, emissive: new THREE.Color(0xffb060), emissiveIntensity: 0, roughness: 0.4 })
@@ -661,8 +662,10 @@ export class VanguardModel {
     const aLeft = ax * cl - az * sl, aFwd = ax * sl + az * cl
     // in the burst the body leans hard into it; after, it lags the acceleration (a hard stop pitches it forward)
     const inBurst = this.qbT < 0.22
-    const p = this.pitch.step(inBurst ? this.qbDir.y * QB_LEAN : THREE.MathUtils.clamp(-aFwd * 0.0045, -0.2, 0.24), sdt)
-    const r = this.roll.step(inBurst ? -this.qbDir.x * QB_LEAN : THREE.MathUtils.clamp(aLeft * 0.0045, -0.2, 0.2), sdt)
+    this.slideS += ((f.slide && grounded ? 1 : 0) - this.slideS) * (1 - Math.exp(-6 * dt))
+    const bank = 0.2 + 0.22 * this.slideS // a slide banks hard into its wide turns
+    const p = this.pitch.step(inBurst ? this.qbDir.y * QB_LEAN : THREE.MathUtils.clamp(-aFwd * 0.0045, -0.2, 0.24) + 0.16 * this.slideS, sdt)
+    const r = this.roll.step(inBurst ? -this.qbDir.x * QB_LEAN : THREE.MathUtils.clamp(aLeft * (0.0045 + 0.004 * this.slideS), -bank, bank), sdt)
     this.yawS.step(0, sdt)
     this.rig.rotation.x = p
     this.rig.rotation.z = r

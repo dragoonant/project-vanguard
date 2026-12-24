@@ -42,7 +42,7 @@ document.addEventListener('contextmenu', (e) => { if (!editable(e.target)) e.pre
 const canvas = document.getElementById('view') as HTMLCanvasElement
 const ui = document.getElementById('ui') as HTMLElement
 const world = createWorld(canvas)
-let arena = buildArena(world.scene, MISSION)
+let arena = buildArena(world, MISSION)
 const hangar = buildHangar(world.scene)
 // ---- the campaign (CMP-3) ----
 let campaignNote = ''
@@ -249,8 +249,8 @@ function setMission(id: string): void {
   if (id === MISSION.id) return
   MISSION = missionById(id)
   world.scene.remove(arena)
-  arena.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.geometry.dispose() })
-  arena = buildArena(world.scene, MISSION)
+  arena.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh || (o as THREE.Points).isPoints) m.geometry.dispose() })
+  arena = buildArena(world, MISSION)
   cam.obstacles = MISSION.arena.pillars
 }
 
@@ -479,7 +479,7 @@ function handleAction(action: string): void {
   switch (action) {
     case 'new':
     case 'new-hive': {
-      const id = action === 'new-hive' ? 'm2-hive' : 'm1-yard' // NEW SORTIE: the quick sortie (it still counts for the campaign)
+      const id = action === 'new-hive' ? 'm2-hive' : params.has('mission') ? missionById(params.get('mission')).id : 'm1-yard' // NEW SORTIE: the quick sortie (it still counts for the campaign); ?mission= picks it for tests and screenshots
       const go = () => { closeModal(); clearSave(); newGame(undefined, id) }
       if (readSave()?.ok) openModal('confirm', 'Start a new sortie? The saved sortie will be discarded.', go)
       else go()
@@ -696,7 +696,7 @@ function sound(dt: number): void {
   const hs = Math.hypot(fr.vel.x, fr.vel.z)
   const ground = fr.pos.y < 0.3
   const jets = ground && (fr.gait === 'skate' || fr.gait === 'brake') ? Math.min(1, hs / tuning.frame.moveSpeed) : !ground && fr.boosting ? 0.6 : 0
-  audioEngine.hold('skate-loop', jets, ground ? 0.9 + jets * 0.2 : 0.8)
+  audioEngine.hold('skate-loop', jets, ground ? 0.9 + jets * 0.2 + (fr.slide ? 0.12 : 0) : 0.8) // [DASH-6] the slide pitches the roar up
   const charge = fr.beamCharge / tuning.beam.chargeMax
   audioEngine.hold('beam-charge', fr.beamCharge > 0 ? 0.4 + Math.min(1, charge) * 0.6 : 0)
   // footfalls: two per walk cycle, at the clip's foot plants
@@ -779,9 +779,9 @@ function draw(dt: number): void {
     if (fr.pos.y < 0.3 && (fr.gait === 'skate' || fr.gait === 'brake' || fr.gait === 'land')) { // [MOVE-5] sparks and grit off the feet
       frameModel.feet(footA, footB)
       const hs = Math.hypot(fr.vel.x, fr.vel.z)
-      const k = fr.gait === 'skate' ? Math.min(1, hs / tuning.frame.moveSpeed) * 0.6 : Math.min(1, hs / 12)
-      fx.skid(footA, fr.vel, k, fr.gait !== 'skate', dt)
-      fx.skid(footB, fr.vel, k, fr.gait !== 'skate', dt)
+      const k = fr.slide ? 1 : fr.gait === 'skate' ? Math.min(1, hs / tuning.frame.moveSpeed) * 0.6 : Math.min(1, hs / 12)
+      fx.skid(footA, fr.vel, k, fr.gait !== 'skate' || fr.slide, dt) // [DASH-6] a slide throws the full spark spray
+      fx.skid(footB, fr.vel, k, fr.gait !== 'skate' || fr.slide, dt)
     }
     fx.bladeTrail(bladeA, bladeB, frameModel.bladeEnds(bladeA, bladeB)) // [FRM-7]
     cam.motion(fr.gait === 'skate' || fr.gait === 'dash' ? Math.min(1, Math.hypot(fr.vel.x, fr.vel.z) / tuning.frame.moveSpeed) : 0, fr.dash !== null, dt)
@@ -825,6 +825,7 @@ function draw(dt: number): void {
     painted: h.painted.length, stormReady: h.stormReady, rushReady: h.rushReady,
   })
   canvas.classList.toggle('slowmo', h.slowmo)
+  arena.userData.update(dt, world.camera.position) // [ART-5] ash, embers or spores round the camera; smoke; vent light
   world.render()
 }
 
@@ -889,11 +890,26 @@ declare global {
       cannonTips(): { x: number; y: number; z: number }[]
       audio(): { context: string; enabled: boolean; music: string | null; played: string[]; said: string[]; failures: string[]; settings: AudioSettings }
       bloomModels(): number
+      renderInfo(): { calls: number; triangles: number; textures: number; geometries: number; arenaTris: number; theme: string; ms: number }
     }
   }
 }
 window.__pv = {
   bloomModels: () => bloomModelsLoaded(),
+  /** Test hook: draw calls and triangles of one rendered frame, the arena's own triangles, and the mean ms of 20 renders. */
+  renderInfo() {
+    const r = world.renderer
+    r.info.autoReset = false
+    r.info.reset()
+    world.render()
+    const one = { calls: r.info.render.calls, triangles: r.info.render.triangles }
+    r.info.autoReset = true
+    const gl = r.getContext()
+    const t0 = performance.now()
+    for (let i = 0; i < 20; i++) world.render()
+    gl.finish()
+    return { ...one, textures: r.info.memory.textures, geometries: r.info.memory.geometries, arenaTris: Math.round(arena.userData.tris), theme: arena.userData.theme, ms: (performance.now() - t0) / 20 }
+  },
   advance(sec: number) {
     const n = Math.round(sec / DT)
     for (let i = 0; i < n && screen === 'play'; i++) {

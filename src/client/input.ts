@@ -180,6 +180,7 @@ export class PilotControls {
     const out: PilotInput = {
       moveX: mx, moveY: my, camYaw, camPitch, boost, fire, beam, missiles, aimFrom: null,
       dash: dash && !this.prev.dash,
+      dashHeld: dash,
       melee: melee && !this.prev.melee,
       lockCycle: lock && !this.prev.lock,
       overdrive: overdrive && !this.prev.overdrive,

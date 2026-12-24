@@ -30,6 +30,8 @@ export interface PilotInput {
   camPitch: number
   boost: boolean
   dash: boolean
+  /** [DASH-6] the dash button is down (held): after a quick boost the frame slides on at boost speed. Optional: absent = not held */
+  dashHeld?: boolean
   melee: boolean
   fire: boolean
   lockCycle: boolean
@@ -106,6 +108,7 @@ export interface Frame {
   gait: Gait
   legYaw: number // the legs' facing; `yaw` is the torso's [MOVE-8]
   spool: number // seconds of held stick on the ground toward skating [MOVE-5]
+  slide: boolean // [DASH-6] a held quick boost: sliding on the ground at boost speed (gait 'skate')
   takeoff: number // seconds of takeoff squat left; 0 = none [MOVE-3]
   landLag: number // seconds of landing recovery left [MOVE-7]
   pivot: boolean // standing, the legs are stepping round under the torso [MOVE-8]

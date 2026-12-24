@@ -535,3 +535,23 @@ test('AUD-5: the sound panel steps the music down and keeps it', async ({ page }
   await page.waitForFunction(() => !!window.__pv)
   expect(await page.evaluate(() => window.__pv.audio().settings.music)).toBe(0.4)
 })
+
+// ART-1, ART-6: each sortie builds its own themed arena, inside the triangle budget, with every texture loaded
+for (const [id, theme] of [['m1-yard', 'yard'], ['m3-foundry', 'foundry'], ['m2-hive', 'hive']] as const) {
+  test(`ART-1, ART-6: ${id} is dressed as the ${theme}, under 150k arena triangles, no failed loads`, async ({ page }) => {
+    const errors = errorsOf(page)
+    const failed: string[] = []
+    page.on('response', (r) => { if (r.status() >= 400) failed.push(r.url()) })
+    await page.goto(`./?seed=7&calm&mission=${id}`)
+    await page.waitForFunction(() => !!window.__pv)
+    await page.getByRole('button', { name: 'NEW SORTIE' }).click()
+    await expect.poll(() => page.evaluate(() => window.__pv.screen())).toBe('play')
+    await page.waitForLoadState('networkidle')
+    const info = await page.evaluate(() => window.__pv.renderInfo())
+    expect(info.theme).toBe(theme)
+    expect(info.arenaTris).toBeLessThan(150000)
+    expect(info.calls).toBeLessThan(160)
+    expect(failed).toEqual([])
+    expect(errors).toEqual([])
+  })
+}

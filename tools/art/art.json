@@ -1,0 +1,21 @@
+{
+  "_doc": "Scenery art for the Flux studio (FLUX.2 klein). tools/art/gen-art.mjs makes `batch` candidates each into tools/out/art/raw; tools/art/finish.py turns the picked one into a tileable colour map, a normal map and a roughness map under public/textures (or a sky strip). Prompts name materials and light, never places.",
+  "suffix": "seamless tileable texture, flat even overcast light, no cast shadows, no objects, wordless and untitled, full-bleed",
+  "textures": {
+    "ground-concrete": "top-down orthographic photo of a weathered industrial concrete yard slab, hairline cracks, dark oil stains, scuffs, grit and dust, faded",
+    "ground-asphalt": "top-down orthographic photo of old dark asphalt, coarse aggregate, branching cracks filled with tar, pale dust, worn",
+    "ground-plate": "top-down orthographic photo of heavy riveted steel floor plates in a foundry, soot, heat-tinted blue and bronze patches, scratches, square plate seams",
+    "ground-creep": "top-down macro photo of an organic membrane grown over the ground, pearl grey and bone white plates of chitin, wet sheen, thin bright cyan veins branching through it",
+    "wall-container": "flat front orthographic photo of a weathered shipping container wall, vertical corrugated steel ribs, chipped oxide red paint, rust streaks running down, grime",
+    "wall-concrete": "flat front orthographic photo of a stained precast concrete wall panel, vertical rain streaks, rust runs, pitting, panel joints",
+    "metal-panel": "flat front orthographic photo of worn dark gunmetal machinery plating, bolt rows, panel seams, scuffed edges, faded amber hazard stripes on one band",
+    "chitin": "close-up photo of a ribbed shell surface of overlapping pearl grey and ivory chitin plates, glossy ridges, thin glowing cyan seams between the plates",
+    "facade": "flat front orthographic photo of a ruined concrete tower facade, a regular grid of dark empty window openings, some broken, stains and soot, dusk"
+  },
+  "skySuffix": "wide panoramic matte painting, the flat horizon line exactly along the bottom edge, nothing on the ground, no buildings, no mountains, wordless and untitled, full-bleed",
+  "skies": {
+    "sky-yard": "a dusk sky over a far plain, burnt orange and rose glow low along the horizon fading up to deep indigo, thin streaked high clouds lit from below, a few faint stars at the top",
+    "sky-foundry": "a smoky sunset sky, heavy rolling clouds of brown and rust smoke lit orange from below, glowing embers drifting, a dim red sun disc low behind the haze, dark ash grey above",
+    "sky-hive": "a night sky in a sickly teal haze, curtains of faint cyan aurora, heavy dark clouds with glowing cyan edges, a few stars"
+  }
+}
