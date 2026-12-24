@@ -8,6 +8,7 @@ const missions = only.length ? only : ['m1-yard', 'm3-foundry', 'm2-hive']
 const browser = await chromium.launch({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] })
 for (const m of missions) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } })
+  page.on('console', (msg) => { if (msg.type() === 'error') console.log(m, msg.text().slice(0, 400)) })
   await page.goto(`${base}?mission=${m}&seed=7&calm&audio=none`)
   await page.waitForFunction(() => window.__pv && window.__pv.screen() === 'title', null, { timeout: 90000 })
   await page.evaluate(() => window.__pv.action('new'))

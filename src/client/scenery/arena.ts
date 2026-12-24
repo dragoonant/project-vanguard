@@ -3,7 +3,7 @@
 // exactly; what stands in each is chosen by its size. [ART-1..7]
 import * as THREE from 'three'
 import type { MissionData } from '../../engine/types.ts'
-import { at, BOX, Batcher, materials, rng, tex, type Materials } from './kit.ts'
+import { at, BOX, Batcher, CYL, materials, mul, rng, tex, type Materials } from './kit.ts'
 import {
   blastFurnace, container, CONTAINER_COLOURS, containerStack, controlTower, floodMast, gantry, hiveMouth, horn, pipeRack,
   pod, roots, rubble, shedWall, smelter, spire, tank, tWall,
@@ -125,7 +125,7 @@ export function buildArena(world: ArenaWorld, mission: MissionData): Arena {
   scatter(near, T, mission, rnd)
 
   const nearG = near.build(mats)
-  const farG = far.build(mats, false)
+  const farG = far.build(skylineMats(mats, T), false)
   root.add(nearG, farG)
   const lights = ventLights(mission)
   root.add(lights)
@@ -249,23 +249,39 @@ function edge(b: Batcher, T: Theme, R: number, rnd: () => number): void {
 
 // ---------------------------------------------------------------- skyline
 
+/**
+ * [ART-8] The skyline in three rings, near, middle and far, so it has depth and parallax: towers of mixed heights and
+ * outlines (setbacks, broken crowns, bare floor frames, roof clutter, masts), tower cranes left standing, stacks over
+ * the foundry and spires over the mound. Its materials (`skylineMats`) haze each piece toward the sky behind it with
+ * distance, thin the lit windows with it, and catch a rim of sky light on the edges.
+ */
 function skyline(b: Batcher, T: Theme, R: number, rnd: () => number): void {
-  const n = 44
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2 + rnd() * 0.08
-    const rr = R + 75 + rnd() * 110
-    const x = Math.cos(a) * rr, z = Math.sin(a) * rr
-    if (T.id === 'hive' && i % 3 === 0) { spire(b, x, z, 0, 70 + rnd() * 70, 6 + rnd() * 5, 1200 + i, true); continue }
-    const w = 14 + rnd() * 14, d = 12 + rnd() * 10, h = 28 + rnd() * 70
-    const yaw = -a + (rnd() - 0.5) * 0.3
-    b.add('facade', BOX, at(x, h / 2, z, yaw, w, h, d), 0xffffff)
-    // a broken crown: a stub of the floor above, leaning
-    if (rnd() < 0.6) b.add('facade', BOX, at(x + (rnd() - 0.5) * 3, h + 3, z, yaw + 0.1, w * (0.4 + rnd() * 0.3), 6, d * 0.6, (rnd() - 0.5) * 0.3, (rnd() - 0.5) * 0.3), 0xd0d0d0)
-    if (rnd() < 0.35) {
-      b.add('metal', BOX, at(x, h + 9, z, 0, 0.3, 14, 0.3), 0x2a2a2e)
-      b.add('glow', BOX, at(x, h + 16, z, 0, 0.6, 0.6, 0.6), 0xff4a3a)
+  const rings = [
+    { n: 22, r0: R + 50, r1: R + 82, h0: 24, h1: 66, w0: 11, w1: 20, tint: 0x84828e, detail: 2 },
+    { n: 34, r0: R + 105, r1: R + 160, h0: 38, h1: 110, w0: 14, w1: 26, tint: 0xa09eaa, detail: 1 },
+    { n: 48, r0: R + 200, r1: R + 300, h0: 50, h1: 140, w0: 18, w1: 34, tint: 0xc4c2cc, detail: 0 },
+  ]
+  rings.forEach((g, li) => {
+    const off = rnd() * 6.28
+    for (let i = 0; i < g.n; i++) {
+      const a = off + (i / g.n) * Math.PI * 2 + (rnd() - 0.5) * (2.6 / g.n)
+      const rr = g.r0 + rnd() * (g.r1 - g.r0)
+      const x = Math.cos(a) * rr, z = Math.sin(a) * rr
+      const yaw = -a + (rnd() - 0.5) * 0.5
+      const h = g.h0 + Math.pow(rnd(), 1.6) * (g.h1 - g.h0)
+      if (T.id === 'hive' && g.detail > 0 && rnd() < 0.3) { spire(b, x, z, 0, h * (0.8 + rnd() * 0.5), 5 + rnd() * 5 + li * 2, 1200 + li * 100 + i, true); continue }
+      if (T.id === 'foundry' && rnd() < 0.22) { stack(b, x, z, h * (1 + rnd() * 0.4), 3 + rnd() * 3 + li * 1.5, rnd); continue }
+      tower(b, x, z, yaw, g.w0 + rnd() * (g.w1 - g.w0), h, g.tint, g.detail, rnd)
+      if (T.id === 'hive' && g.detail > 1 && rnd() < 0.45) spire(b, x + (rnd() - 0.5) * 8, z + (rnd() - 0.5) * 8, 0, h * (0.5 + rnd() * 0.6), 3 + rnd() * 3, 1500 + li * 100 + i, true)
     }
-  }
+    // tower cranes over the unfinished blocks (the colony was still building when the Bloom came)
+    if (g.detail > 0 && T.id !== 'hive') {
+      for (let k = 0; k < 3; k++) {
+        const a = off + rnd() * 6.28, rr = g.r0 + rnd() * (g.r1 - g.r0)
+        crane(b, Math.cos(a) * rr, Math.sin(a) * rr, g.h1 * (0.9 + rnd() * 0.4), rnd() * 6.28, rnd)
+      }
+    }
+  })
   // a ridge far out, under the haze
   const ridge = new THREE.CylinderGeometry(1, 1, 1, 96, 4, true)
   const pos = ridge.attributes.position as THREE.BufferAttribute
@@ -278,6 +294,110 @@ function skyline(b: Batcher, T: Theme, R: number, rnd: () => number): void {
   ridge.computeVertexNormals()
   b.add('dark', ridge, at(0, -2, 0, 0, 470, 80, 470), 0x6a6070, [40, 1])
   ridge.dispose()
+}
+
+/** One skyline tower: a block with setbacks and a broken, cluttered or bare-framed top. */
+function tower(b: Batcher, x: number, z: number, yaw: number, w: number, h: number, tint: number, detail: number, rnd: () => number): void {
+  const d = w * (0.6 + rnd() * 0.5)
+  const T = (ox: number, y: number, oz: number) => at(x + Math.cos(-yaw) * ox - Math.sin(-yaw) * oz, y, z + Math.sin(-yaw) * ox + Math.cos(-yaw) * oz, yaw)
+  const wide = rnd() < 0.2 // a slab: long and low
+  const bw = wide ? w * 1.9 : w, bh = wide ? h * 0.45 : h
+  b.add('facade', BOX, mul(T(0, bh / 2, 0), at(0, 0, 0, 0, bw, bh, d)), tint)
+  let top = bh, tw = bw, td = d
+  // setbacks
+  const tiers = wide ? 0 : rnd() < 0.55 ? 1 + (rnd() < 0.4 ? 1 : 0) : 0
+  for (let t = 0; t < tiers; t++) {
+    tw *= 0.55 + rnd() * 0.2; td *= 0.6 + rnd() * 0.2
+    const th = h * (0.12 + rnd() * 0.22)
+    const ox = (rnd() - 0.5) * (bw - tw) * 0.6
+    b.add('facade', BOX, mul(T(ox, top + th / 2, 0), at(0, 0, 0, 0, tw, th, td)), tint)
+    top += th
+  }
+  const crown = rnd()
+  if (crown < 0.32) { // broken: a jagged stub of the floors above, leaning
+    for (let k = 0; k < 2; k++) {
+      const sw = tw * (0.25 + rnd() * 0.35), sh = 3 + rnd() * 9
+      b.add('facade', BOX, mul(T((rnd() - 0.5) * tw * 0.6, top + sh / 2 - 0.5, (rnd() - 0.5) * td * 0.4), at(0, 0, 0, rnd() * 0.3, sw, sh, td * 0.7, (rnd() - 0.5) * 0.25, (rnd() - 0.5) * 0.35)), tint)
+    }
+  } else if (crown < 0.5 && detail > 0) { // bare floor frames where the top storeys were never clad
+    const fh = 3.6, floors = 2 + Math.floor(rnd() * 3)
+    for (let f = 0; f < floors; f++) {
+      b.add('dark', BOX, mul(T(0, top + (f + 1) * fh, 0), at(0, 0, 0, 0, tw * 0.95, 0.5, td * 0.95)), 0x606068)
+      for (const [cx, cz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) b.add('metal', BOX, mul(T(cx * tw * 0.44, top + f * fh + fh / 2, cz * td * 0.44), at(0, 0, 0, 0, 0.6, fh, 0.6)), 0x55555c)
+    }
+    top += floors * fh
+  } else if (detail > 1) { // roof clutter: plant rooms, a water tank
+    b.add('dark', BOX, mul(T((rnd() - 0.5) * tw * 0.4, top + 1.6, (rnd() - 0.5) * td * 0.3), at(0, 0, 0, 0, tw * 0.35, 3.2, td * 0.4)), 0x707078)
+    b.add('metal', CYL(10), mul(T((rnd() - 0.5) * tw * 0.5, top + 2.4, (rnd() - 0.5) * td * 0.4), at(0, 0, 0, 0, 1.8, 4.8, 1.8)), 0x6a6a70)
+  }
+  if (rnd() < 0.4) { // a mast with a red beacon
+    const mh = 8 + rnd() * 18
+    b.add('metal', BOX, mul(T((rnd() - 0.5) * tw * 0.5, top + mh / 2, 0), at(0, 0, 0, 0, 0.35, mh, 0.35)), 0x2a2a2e)
+    b.add('glow', BOX, mul(T(0, top + mh + 0.5, 0), at(0, 0, 0, 0, 0.9, 0.9, 0.9)), 0xff4a3a)
+  }
+}
+
+/** A tower crane: mast, jib and counter-jib with its weight, the cab, a hook line and a beacon. */
+function crane(b: Batcher, x: number, z: number, h: number, yaw: number, rnd: () => number): void {
+  const m = at(x, 0, z, yaw)
+  b.add('metal', BOX, mul(m, at(0, h / 2, 0, 0, 2, h, 2)), 0xc08a3a)
+  const jib = 36 + rnd() * 20
+  b.add('metal', BOX, mul(m, at(jib / 2 - 4, h + 1, 0, 0, jib, 1.6, 1.4)), 0xc08a3a)
+  b.add('metal', BOX, mul(m, at(-10, h + 1, 0, 0, 14, 1.4, 1.4)), 0xc08a3a)
+  b.add('dark', BOX, mul(m, at(-14, h - 0.5, 0, 0, 4, 3.5, 3)), 0x505058)
+  b.add('dark', BOX, mul(m, at(1.8, h - 1.5, 0, 0, 2.6, 2.6, 2.6)), 0x606068)
+  b.add('metal', BOX, mul(m, at(0, h + 5, 0, 0, 1, 8, 1)), 0xc08a3a)
+  const hx = 10 + rnd() * (jib - 14), drop = 8 + rnd() * h * 0.5
+  b.add('metal', BOX, mul(m, at(hx, h - drop / 2, 0, 0, 0.15, drop, 0.15)), 0x202024)
+  b.add('glow', BOX, mul(m, at(0, h + 9.5, 0, 0, 1, 1, 1)), 0xff4a3a)
+}
+
+/** A factory stack on the foundry skyline, banded, with a hot lip. */
+function stack(b: Batcher, x: number, z: number, h: number, r: number, rnd: () => number): void {
+  b.add('soot', CYL(14), at(x, h / 2, z, 0, r, h, r), 0x9a948c)
+  for (let k = 1; k < 4; k++) b.add('dark', CYL(14), at(x, h * k / 4, z, 0, r * 1.08, 1.2, r * 1.08), 0x4a4644)
+  b.add('warm', CYL(14, true), at(x, h + 0.4, z, 0, r * 0.9, 0.8, r * 0.9), rnd() < 0.5 ? 0xff7a30 : 0xa04a20)
+}
+
+/**
+ * [ART-8] The skyline's materials: copies of the kit's with the scene fog off and an aerial haze instead, mixing each
+ * piece toward the sky texture just behind it with distance (so a far tower takes the horizon's colour, not a flat
+ * fog), thinning the lit windows faster, and adding a rim of sky light on edges seen side-on.
+ */
+function skylineMats(base: Materials, T: Theme): Materials {
+  const pano = tex(T.sky)
+  const out = { ...base }
+  for (const key of ['facade', 'metal', 'dark', 'soot', 'chitin', 'glow', 'warm'] as const) {
+    const m = base[key].clone() as THREE.MeshStandardMaterial | THREE.MeshBasicMaterial
+    m.fog = false
+    const lit = key !== 'glow' && key !== 'warm'
+    m.onBeforeCompile = (sh) => {
+      sh.uniforms.skyPano = { value: pano }
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSkW;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\nvSkW = (modelMatrix * vec4(transformed, 1.0)).xyz;')
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+        varying vec3 vSkW; uniform sampler2D skyPano;
+        vec3 skyBehind(vec3 dir) {
+          float el = asin(clamp(dir.y, -1.0, 1.0));
+          return texture2D(skyPano, vec2(atan(dir.z, dir.x) / 6.2831853 + 0.5, clamp(0.01 + max(el, 0.0) / 1.45, 0.0, 1.0))).rgb;
+        }`)
+        .replace('#include <fog_fragment>', `
+        vec3 sv = vSkW - cameraPosition;
+        float sd = length(sv);
+        vec3 sdir = sv / sd;
+        float hz = (1.0 - exp(-max(sd - 60.0, 0.0) / 380.0)) * mix(1.0, 0.75, clamp(vSkW.y / 160.0, 0.0, 1.0));
+        vec3 skyC = skyBehind(sdir);
+        ${lit ? `float rim = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 4.0);
+        gl_FragColor.rgb += skyC * rim * 0.3 * (1.0 - hz);` : 'hz *= 0.55;'}
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, skyC * 0.8, clamp(hz, 0.0, 0.8));
+        #include <fog_fragment>`)
+      if (key === 'facade') sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        { float wd = length(vSkW - cameraPosition); totalEmissiveRadiance *= exp(-wd / 140.0) * 1.6; }`)
+    }
+    m.customProgramCacheKey = () => `skyline-${key}`
+    out[key] = m
+  }
+  return out
 }
 
 // ---------------------------------------------------------------- scatter
@@ -350,8 +470,9 @@ function ground(T: Theme, R: number): THREE.Mesh {
   const map = tex(T.ground)
   map.repeat.set(1, 1)
   const macro = macroNoise()
-  const mat = new THREE.MeshStandardMaterial({ map, normalMap: tex(`${T.ground}_n`, false), normalScale: new THREE.Vector2(0.8, 0.8), color: T.groundTint, roughness: T.id === 'hive' ? 0.6 : 0.9, metalness: T.id === 'foundry' ? 0.35 : 0.05 })
-  if (T.id === 'hive') { mat.emissiveMap = tex('ground-creep_e'); mat.emissive.set(0x5ff3e0); mat.emissiveIntensity = 0.32 }
+  const mat = new THREE.MeshStandardMaterial({ map, normalMap: tex(`${T.ground}_n`, false), normalScale: new THREE.Vector2(0.8, 0.8), color: T.groundTint, roughness: 0.9, metalness: T.id === 'foundry' ? 0.35 : 0.05 })
+  const hive = T.id === 'hive'
+  if (hive) { mat.emissiveMap = tex('ground-creep_e'); mat.emissive.set(0x5ff3e0); mat.emissiveIntensity = 0.42; mat.color.set(0xffffff) }
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.macro = { value: macro }
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vWorldXZ;')
@@ -360,7 +481,17 @@ function ground(T: Theme, R: number): THREE.Mesh {
       .replace('#include <map_fragment>', `#include <map_fragment>
         float mA = texture2D(macro, vWorldXZ / 150.0).r;
         float mB = texture2D(macro, vWorldXZ / 41.0 + 0.37).g;
-        diffuseColor.rgb *= mix(0.62, 1.15, mA) * mix(0.85, 1.08, mB);`)
+        ${hive ? `// [ART-9] the membrane: stretch the pale texture's narrow range between a deep wet base and a dull skin,
+        // break the repeat with the same texture turned and scaled, sink the veins into dark grooves
+        float tl = dot(sampledDiffuseColor.rgb, vec3(0.3333));
+        float dl = dot(texture2D(map, mat2(0.8, -0.6, 0.6, 0.8) * vWorldXZ / 3.3).rgb, vec3(0.3333));
+        float tt = smoothstep(0.30, 0.62, tl * 0.6 + dl * 0.4);
+        diffuseColor.rgb = mix(vec3(0.006, 0.014, 0.016), vec3(0.062, 0.088, 0.082), tt);
+        float vein = texture2D(emissiveMap, vEmissiveMapUv).r;
+        diffuseColor.rgb *= 1.0 - 0.8 * smoothstep(0.04, 0.45, vein);
+        diffuseColor.rgb *= mix(0.45, 1.3, mA) * mix(0.72, 1.15, mB);` : 'diffuseColor.rgb *= mix(0.62, 1.15, mA) * mix(0.85, 1.08, mB);'}`)
+    if (hive) sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        roughnessFactor = mix(0.5, 0.96, smoothstep(0.36, 0.5, mB * 0.6 + mA * 0.4)); // a few wet patches, dry skin elsewhere (no sun glare)`)
   }
   const geo = new THREE.CircleGeometry(R + 330, 96)
   const uv = geo.attributes.uv as THREE.BufferAttribute
@@ -454,11 +585,12 @@ function groundDecals(T: Theme, mission: MissionData, seed: number): THREE.Mesh 
     }
     for (let i = 0; i < 30; i++) blot(g, (rnd() - 0.5) * size, (rnd() - 0.5) * size, 2 + rnd() * 5, 'rgba(8,6,4,0.45)')
   } else {
-    for (let i = 0; i < 40; i++) blot(g, (rnd() - 0.5) * size, (rnd() - 0.5) * size, 3 + rnd() * 8, 'rgba(230,236,226,0.18)')
+    // [ART-9] wet dark pools and a few dull skin patches, not pale ones
+    for (let i = 0; i < 40; i++) blot(g, (rnd() - 0.5) * size, (rnd() - 0.5) * size, 3 + rnd() * 8, rnd() < 0.7 ? 'rgba(4,12,12,0.32)' : 'rgba(70,104,96,0.14)')
   }
   // creep spreading from every vent: pale membrane with branching cyan veins (glow in the emissive layer)
   for (const v of mission.arena.vents) {
-    blot(g, v.x, v.z, 15, 'rgba(206,214,204,0.55)')
+    blot(g, v.x, v.z, 15, T.id === 'hive' ? 'rgba(26,44,42,0.5)' : 'rgba(206,214,204,0.55)')
     for (let r = 0; r < 14; r++) {
       let x = v.x, z = v.z, h = rnd() * 6.28
       e.beginPath(); e.moveTo(px(x), pz(z))
