@@ -25,8 +25,9 @@ export interface FrameFxShape { url: string; height: number; headTop: number; mu
 export const FRAME_FX: Record<KitId, FrameFxShape> = {
   vanguard: {
     url: FRAME_GLB, height: 6.2, headTop: 0.945,
-    muzzle: [-0.23, -0.02, 0.99], blade: [0.3, -0.04, 0.44], back: [[-0.05, 0.16, 0.6], [0.165, 0.16, 0.6]],
-    tips: [[-0.045, -0.38, 0.97], [0.175, -0.38, 0.97]], cells: [[-0.13, -0.17, 0.81], [0.245, -0.17, 0.81]], vents: [[-0.016, -0.15, 0.735], [0.133, -0.15, 0.735]],
+    // measured on the rigid-parts build (D21): the back cannons stand upright behind the head
+    muzzle: [-0.242, -0.018, 1.0], blade: [0.29, -0.03, 0.42], back: [[-0.076, 0.15, 0.625], [0.218, 0.15, 0.625]],
+    tips: [[0.015, 0.18, 0.99], [0.125, 0.18, 0.99]], cells: [[-0.103, -0.125, 0.833], [0.232, -0.125, 0.833]], vents: [[-0.016, -0.175, 0.735], [0.133, -0.175, 0.735]],
     qbBack: [[-0.03, 0.2, 0.66], [0.15, 0.2, 0.66]], qbFront: [[0.0, -0.1, 0.5], [0.12, -0.1, 0.5]], qbL: [0.33, 0.0, 0.72], qbR: [-0.21, 0.0, 0.72],
     heelL: [0.211, 0.07, 0.07], heelR: [-0.089, 0.07, 0.07],
   },
@@ -448,7 +449,7 @@ export class VanguardModel {
     // thrusters under the back pack
     const back = fx.back.map((p) => holder('chest', p))
     this.flames.forEach((fl, i) => { fl.position.set(0, -1.1, 0); back[i].add(fl) })
-    // beam cannon muzzles (the cannons point forward over the shoulders), the missile grids and the chest vents
+    // beam cannon muzzles (the VANGUARD's stand upright behind the head), the missile grids and the chest vents
     for (const p of fx.tips) holder('chest', p).add(new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), this.tipGlow))
     for (const p of fx.cells) holder('chest', p).add(new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.75), this.cellGlow))
     for (const p of fx.vents) holder('chest', p).add(new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.22), this.ventGlow))

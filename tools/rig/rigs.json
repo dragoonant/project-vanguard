@@ -257,7 +257,377 @@
      ]
     ]
    }
-  ]
+  ],
+  "parts": [
+   {
+    "src": "head",
+    "bone": "head",
+    "region": {
+     "bones": [
+      "head"
+     ]
+    },
+    "sym": true
+   },
+   {
+    "src": "torso",
+    "bone": "chest",
+    "region": {
+     "bones": [
+      "chest"
+     ],
+     "box": [
+      [
+       -0.11,
+       -0.3,
+       0.55
+      ],
+      [
+       0.24,
+       0.08,
+       0.84
+      ]
+     ],
+     "not": [
+      [
+       [
+        -0.24,
+        -0.18,
+        0.745
+       ],
+       [
+        -0.02,
+        0.12,
+        0.92
+       ]
+      ],
+      [
+       [
+        0.14,
+        -0.18,
+        0.745
+       ],
+       [
+        0.37,
+        0.12,
+        0.92
+       ]
+      ]
+     ]
+    },
+    "sym": true,
+    "flip": true
+   },
+   {
+    "src": "backpack",
+    "bone": "chest",
+    "region": {
+     "bones": [
+      "chest"
+     ],
+     "box": [
+      [
+       -0.3,
+       0.02,
+       0.5
+      ],
+      [
+       0.42,
+       0.45,
+       1.1
+      ]
+     ],
+     "not": [
+      [
+       [
+        -0.11,
+        -0.3,
+        0.55
+       ],
+       [
+        0.24,
+        0.08,
+        0.84
+       ]
+      ],
+      [
+       [
+        -0.24,
+        -0.18,
+        0.745
+       ],
+       [
+        -0.02,
+        0.12,
+        0.92
+       ]
+      ],
+      [
+       [
+        0.14,
+        -0.18,
+        0.745
+       ],
+       [
+        0.37,
+        0.12,
+        0.92
+       ]
+      ]
+     ]
+    },
+    "sym": true
+   },
+   {
+    "src": "pelvis",
+    "bone": "pelvis",
+    "region": {
+     "bones": [
+      "pelvis"
+     ],
+     "box": [
+      [
+       -0.3,
+       -0.4,
+       0.41
+      ],
+      [
+       0.45,
+       0.4,
+       0.62
+      ]
+     ]
+    }
+   },
+   {
+    "src": "pod",
+    "bone": "chest",
+    "region": {
+     "bones": [
+      "chest"
+     ],
+     "box": [
+      [
+       -0.24,
+       -0.18,
+       0.745
+      ],
+      [
+       -0.02,
+       0.12,
+       0.92
+      ]
+     ]
+    }
+   },
+   {
+    "src": "pod",
+    "bone": "chest",
+    "mirror": true,
+    "region": {
+     "bones": [
+      "chest"
+     ],
+     "box": [
+      [
+       0.14,
+       -0.18,
+       0.745
+      ],
+      [
+       0.37,
+       0.12,
+       0.92
+      ]
+     ]
+    }
+   },
+   {
+    "src": "upperarm",
+    "bone": "upperarm_R",
+    "mirror": false,
+    "region": {
+     "bones": [
+      "upperarm_R"
+     ]
+    },
+    "align": true,
+    "pad": 1.5,
+    "centre": "bone"
+   },
+   {
+    "src": "forearm",
+    "bone": "forearm_R",
+    "mirror": false,
+    "region": {
+     "bones": [
+      "forearm_R",
+      "hand_R"
+     ]
+    },
+    "split": {
+     "bone": "hand_R",
+     "from": "elbow_R",
+     "to": "wrist_R"
+    },
+    "align": true,
+    "centre": "bone"
+   },
+   {
+    "src": "thigh",
+    "bone": "thigh_R",
+    "mirror": false,
+    "region": {
+     "bones": [
+      "thigh_R"
+     ]
+    },
+    "align": true,
+    "centre": "bone"
+   },
+   {
+    "src": "shin",
+    "bone": "shin_R",
+    "mirror": false,
+    "region": {
+     "bones": [
+      "shin_R"
+     ]
+    },
+    "align": true,
+    "yaw": 90,
+    "centre": "bone"
+   },
+   {
+    "src": "foot",
+    "bone": "foot_R",
+    "mirror": false,
+    "region": {
+     "bones": [
+      "foot_R"
+     ]
+    }
+   },
+   {
+    "src": "upperarm",
+    "bone": "upperarm_L",
+    "mirror": true,
+    "region": {
+     "bones": [
+      "upperarm_L"
+     ]
+    },
+    "align": true,
+    "pad": 1.5,
+    "centre": "bone"
+   },
+   {
+    "src": "forearm",
+    "bone": "forearm_L",
+    "mirror": true,
+    "region": {
+     "bones": [
+      "forearm_L",
+      "hand_L"
+     ],
+     "not": [
+      [
+       [
+        0.305,
+        -0.25,
+        0.28
+       ],
+       [
+        0.45,
+        0.2,
+        0.68
+       ]
+      ]
+     ]
+    },
+    "split": {
+     "bone": "hand_L",
+     "from": "elbow_L",
+     "to": "wrist_L"
+    },
+    "align": true,
+    "centre": "bone"
+   },
+   {
+    "src": "thigh",
+    "bone": "thigh_L",
+    "mirror": true,
+    "region": {
+     "bones": [
+      "thigh_L"
+     ]
+    },
+    "align": true,
+    "centre": "bone"
+   },
+   {
+    "src": "shin",
+    "bone": "shin_L",
+    "mirror": true,
+    "region": {
+     "bones": [
+      "shin_L"
+     ]
+    },
+    "align": true,
+    "yaw": 90,
+    "centre": "bone"
+   },
+   {
+    "src": "foot",
+    "bone": "foot_L",
+    "mirror": true,
+    "region": {
+     "bones": [
+      "foot_L"
+     ]
+    }
+   },
+   {
+    "src": "rifle",
+    "bone": "weapon_R",
+    "region": {
+     "bones": [
+      "weapon_R"
+     ]
+    },
+    "align": true,
+    "centre": "bone"
+   },
+   {
+    "src": "gatling",
+    "bone": "forearm_L",
+    "region": {
+     "bones": [
+      "forearm_L"
+     ],
+     "box": [
+      [
+       0.285,
+       -0.25,
+       0.28
+      ],
+      [
+       0.43,
+       0.2,
+       0.68
+      ]
+     ]
+    },
+    "align": true
+   }
+  ],
+  "atlas": {
+   "size": 2048,
+   "big": [
+    "torso"
+   ]
+  }
  },
  "skirmisher": {
   "main_hand": "L",

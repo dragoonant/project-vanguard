@@ -1,4 +1,4 @@
-// Optimises public/models/*.glb in place: dedup + prune + weld, textures to WebP (<= 1024 px), meshopt geometry.
+// Optimises public/models/*.glb in place: dedup + prune + weld, textures to WebP (<= 1024 px; see SIZES), meshopt geometry.
 // Skins and animation clips are kept (weld only merges identical vertices). The client's GLTFLoader sets the meshopt
 // decoder; without it every GLB silently falls back to the stand-in (KB gotcha).
 // The raw export is copied to tools/out/models/raw first (gitignored), and a file already meshopt-compressed is skipped,
@@ -18,6 +18,8 @@ import sharp from 'sharp'
 const args = process.argv.slice(2)
 const opt = (name, dflt) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : dflt }
 const SIZE = Number(opt('size', 1024))
+// the VANGUARD is built from 12 rigid parts whose textures share one 2048 atlas (tools/rig/parts_fit.py, D21)
+const SIZES = { 'vanguard.glb': 2048 }
 const QUALITY = Number(opt('quality', 80))
 const FORCE = args.includes('--force')
 const DIR = resolve('public/models')
@@ -55,7 +57,7 @@ for (const f of (await readdir(DIR)).filter((f) => f.endsWith('.glb')).sort()) {
     dedup(),
     prune({ keepAttributes: true }),
     weld(),
-    textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [SIZE, SIZE], quality: QUALITY }),
+    textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [SIZES[f] ?? SIZE, SIZES[f] ?? SIZE], quality: QUALITY }),
     meshopt({ encoder: MeshoptEncoder, level: 'medium' }),
   )
   const out = await io.writeBinary(doc)

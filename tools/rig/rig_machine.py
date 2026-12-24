@@ -41,9 +41,9 @@ args = [a for a in sys.argv[1:]]
 uid = args[0]
 inspect = '--inspect' in args
 out_glb = args[args.index('--out') + 1] if '--out' in args else os.path.join(REPO, 'public', 'models', uid + '.glb')
-work = os.path.join(HY, 'pv_' + uid)
 table = json.load(open(os.path.join(HERE, 'rigs.json')))
 spec = table.get(uid, {})
+work = os.path.join(HY, 'pv_' + spec.get('body', uid))   # `body`: measure on another machine's mesh
 
 
 # ---------------------------------------------------------------- load and normalise
@@ -260,6 +260,12 @@ if inspect:
     body.data.color_attributes.active_color = ca
     render_views('weights', colours=True)
     body.data.color_attributes.remove(ca)
+
+if spec.get('parts'):
+    # rigid part meshes replace the weighted body (tools/rig/parts_fit.py)
+    sys.path.insert(0, HERE)
+    import parts_fit  # noqa: E402
+    body = parts_fit.build(body, arm, names, weights, v, spec, HY, spec['joints'])
 
 
 # ---------------------------------------------------------------- clips
@@ -690,7 +696,7 @@ if inspect:
 # ---------------------------------------------------------------- export at game scale
 k = HEAD_TOP / spec['joints']['head_top'][2]
 arm.scale = (k, k, k)
-for m in body.data.materials:
+for m in bpy.data.materials:
     if m and m.use_nodes:
         bsdf = m.node_tree.nodes.get('Principled BSDF')
         if bsdf:

@@ -26,6 +26,7 @@ Codename; the title is open (Q4). Credited to **evilgouki**. Owner decisions car
 | D18 | M5 second frame: the A2 skirmisher | Lighter and faster: more boost and quick-boost charges, less armour, fewer heavies. | owner, 2026-12-22 | |
 | D19 | Challenge target | On Pilot difficulty a kite-only pilot loses most sorties; one that boosts, flanks, dodges tells and uses the blade wins about 80% (sim: kite and fight autopilots). | owner, 2026-12-22 | |
 | D20 | Overnight defaults (owner D19: pick and log): parts are bought with salvage on their first fit (no separate shop); the SKIRMISHER kit comes aboard with the first won sortie and flies the VANGUARD rig, slimmed and refinished, until its own model is built; skill points come from pilot xp (one per 250); Story / Pilot / Ace sit on the sortie card; the third sortie is the boss and the new second sortie is the Foundry Line (nests). Overturn any of these. | default, 2026-12-23 | |
+| D21 | The VANGUARD built from rigid parts | The frame model is 12 separately generated parts (one Gemini concept and one Hunyuan High job each) fitted rigidly to the 17-bone rig, one skinned mesh, one 2048 atlas, the same 31 clips; it replaces the single-mesh model, whose edges stayed soft at three times the faces (`docs/detail-test.md`, `docs/parts-test.md`). | owner, 2026-12-23 | |
 | D8 | Save key (rule 22) | `pv-save`; real-time autosave every 5 s, on surge start, pause and page hide (spec SAV-2). | default | spec SAV |
 
 ## 2. Open questions (each with a default; never blocks work)
