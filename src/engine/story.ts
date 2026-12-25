@@ -324,8 +324,10 @@ export function storyStage(c: StoryCtx, api: StoryApi) {
     if (st && st.limit !== undefined && lv.stepT > st.limit && !lv.failed) lv.failed = st.failText ?? 'Out of time' // [OBJ-11]
     if (st && !lv.failed && stepTick(c, api, st)) {
       lv.step++
-      if (lv.step < L.zones[lv.zone].steps.length) startStep(c, api)
-      else finishZone(c)
+      if (lv.step < L.zones[lv.zone].steps.length) {
+        startStep(c, api)
+        if (curStep(L, lv)?.checkpoint) { lv.checkpoints++; c.ev.push({ type: 'checkpoint', why: 'step' }) } // [CHK-3]
+      } else finishZone(c)
     }
   }
   allyPush(c)

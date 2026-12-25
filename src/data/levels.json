@@ -1809,7 +1809,27 @@
             "part": "lb3"
           }
         }
-      ]
+      ],
+      "damageMul": 0.6,
+      "tuning": {
+        "hive": {
+          "barrageShells": 3,
+          "barrageEvery": 7,
+          "barrageFlight": 2.3,
+          "shellRadius": 4.5,
+          "shellDamage": 20,
+          "sacMaxSpores": 6,
+          "escort2": [
+            "stalker",
+            "skimmer"
+          ],
+          "escort3": [
+            "stalker",
+            "stalker",
+            "skimmer"
+          ]
+        }
+      }
     },
     {
       "id": "s06-reservoir",
@@ -2889,7 +2909,8 @@
                     "name": "Thunderhead"
                   }
                 }
-              ]
+              ],
+              "checkpoint": true
             }
           ]
         }
@@ -3228,7 +3249,21 @@
             "salvage": 60
           }
         }
-      ]
+      ],
+      "damageMul": 0.65,
+      "tuning": {
+        "hive": {
+          "barrageShells": 3,
+          "barrageEvery": 7,
+          "barrageFlight": 2.3,
+          "shellRadius": 4.5,
+          "shellDamage": 12,
+          "sweepDamage": 16,
+          "waveDamage": 14,
+          "chargeDamage": 20,
+          "checkpointEvery": 0.08
+        }
+      }
     }
   ]
 }

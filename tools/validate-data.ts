@@ -7,6 +7,7 @@ import audioJson from '../src/data/audio.json' with { type: 'json' }
 import levelsJson from '../src/data/levels.json' with { type: 'json' }
 import { buildNav, depth, inner } from '../src/engine/nav.ts'
 import type { LevelDef } from '../src/engine/types.ts'
+import { ENEMY_KINDS } from '../src/engine/types.ts'
 import { existsSync } from 'node:fs'
 import { KITS, SLOTS, loadoutProblem, stockLoadout } from '../src/engine/loadout.ts'
 
@@ -25,7 +26,19 @@ for (const [k, v] of Object.entries(t)) {
     if (kk === '$comment') continue
     if (isNum(vv)) continue
     if (Array.isArray(vv) && vv.every(isNum)) continue
-    fail(`tuning.${k}.${kk}: expected a finite number or an array of finite numbers, got ${JSON.stringify(vv)}`)
+    if (Array.isArray(vv) && vv.every((x) => (ENEMY_KINDS as readonly unknown[]).includes(x))) continue // [HIV-6] the phase escorts
+    fail(`tuning.${k}.${kk}: expected a finite number, an array of finite numbers or of enemy kinds, got ${JSON.stringify(vv)}`)
+  }
+}
+// [OBJ-16] a level's own tuning: known groups and keys only, each the same kind of value as the base
+for (const L of (levelsJson as unknown as { levels: { id: string; tuning?: Record<string, Record<string, unknown>> }[] }).levels) {
+  for (const [g, over] of Object.entries(L.tuning ?? {})) {
+    const base = t[g] as Record<string, unknown> | undefined
+    if (!base || typeof base !== 'object') { fail(`${L.id}.tuning.${g}: no such tuning group`); continue }
+    for (const [kk, vv] of Object.entries(over)) {
+      if (!(kk in base)) fail(`${L.id}.tuning.${g}.${kk}: no such tuning key`)
+      else if (Array.isArray(base[kk]) !== Array.isArray(vv) || (!Array.isArray(vv) && !isNum(vv))) fail(`${L.id}.tuning.${g}.${kk}: not the same kind of value as the base (${JSON.stringify(vv)})`)
+    }
   }
 }
 const melee = (t.melee ?? {}) as Record<string, unknown>

@@ -1446,8 +1446,8 @@ function mortarAi(c: Ctx, e: Enemy, d: number, ux: number, uz: number, move: (v:
 
 function shellBlast(c: Ctx, p: Projectile, at: Vec3) {
   const f = c.s.frame
-  c.ev.push({ type: 'shellLand', pos: { ...at }, radius: c.T.mortar.blastRadius })
-  if (Math.hypot(f.pos.x - at.x, f.pos.z - at.z) <= c.T.mortar.blastRadius + c.T.frame.radius && f.pos.y < 6) {
+  c.ev.push({ type: 'shellLand', pos: { ...at }, radius: p.radius })
+  if (Math.hypot(f.pos.x - at.x, f.pos.z - at.z) <= p.radius + c.T.frame.radius && f.pos.y < 6) {
     hitFrame(c, 'shell', p.damage, findEnemyAny(c.s, p.sourceId), { x: at.x, y: at.y + 1, z: at.z }, c.T.mortar.poise)
   }
 }
@@ -1613,6 +1613,14 @@ function hivePhase(c: Ctx, h: Enemy) {
   const plates = partsOf(c.s, h, 'plate').length
   const cur = h.phase ?? 1
   h.phaseT = (h.phaseT ?? 0) + c.wdt
+  if (c.s.level && T.checkpointEvery > 0) { // [CHK-3] a story boss also saves a checkpoint at every share of its armour lost
+    h.cpNext ??= 1 - T.checkpointEvery
+    if (frac <= h.cpNext && frac > 0) {
+      while (h.cpNext >= frac) h.cpNext -= T.checkpointEvery
+      c.s.level.checkpoints++
+      c.ev.push({ type: 'checkpoint', why: 'phase' })
+    }
+  }
   // one phase at a time; phase 2 lasts at least phase2MinSec
   const want = frac <= T.phase3At || plates === 0 ? 3 : frac <= T.phase2At || plates <= 2 ? 2 : 1
   const next = cur === 1 && want >= 2 ? 2 : cur === 2 && want === 3 && h.phaseT >= T.phase2MinSec ? 3 : cur
@@ -1625,8 +1633,9 @@ function hivePhase(c: Ctx, h: Enemy) {
     // the brood answers: escorts from the vents farthest from the frame
     const f = c.s.frame
     const vents = [...c.M.arena.vents].sort((a, b) => Math.hypot(b.x - f.pos.x, b.z - f.pos.z) - Math.hypot(a.x - f.pos.x, a.z - f.pos.z))
-    const esc: EnemyKind[] = want === 2 ? ['stalker', 'stalker', 'skimmer', 'skimmer'] : ['stalker', 'stalker', 'stalker', 'mortar', 'skimmer']
+    const esc = (want === 2 ? T.escort2 : T.escort3) as EnemyKind[]
     esc.forEach((k, i) => { if (c.s.enemies.length < c.T.caps.enemies) spawnEnemy(c, k, vents[i % vents.length]) })
+    if (c.s.level) { c.s.level.checkpoints++; c.ev.push({ type: 'checkpoint', why: 'phase' }) } // [CHK-3] a retry starts at this phase
   }
 }
 
@@ -1649,7 +1658,7 @@ function hiveAi(c: Ctx, e: Enemy, d: number, ux: number, uz: number, move: (v: {
       e.barrageIn = H.barrageEvery * (ph === 1 ? H.barragePhase1 : 1)
       for (let i = 0; i < H.barrageShells; i++) {
         const a = (i / H.barrageShells) * PI * 2 + rand(s) * 0.6
-        const p = predict(c, T.mortar.flightSec, 0.8)
+        const p = predict(c, H.barrageFlight, 0.8)
         const rr = i === 0 ? 0 : H.barrageSpread * (0.5 + rand(s) * 0.5)
         lobShell(c, e, { x: p.x + Math.sin(a) * rr, y: 0, z: p.z + Math.cos(a) * rr }, e.radius * 1.6)
       }
@@ -1717,12 +1726,12 @@ function lobShell(c: Ctx, e: Enemy, aim0: Vec3, up: number) {
   const { s, T, M } = c
   const from: Vec3 = { x: e.pos.x, y: e.pos.y + up, z: e.pos.z }
   const aim: Vec3 = aimInside(c, aim0)
-  const g = T.frame.gravity, tf = T.mortar.flightSec
+  const g = T.frame.gravity, tf = T.hive.barrageFlight // [HIV-6] the barrage's own flight (its warning), blast and damage
   const id = s.nextId++
   s.projectiles.push({
     id, kind: 'shell', targetId: null, owner: 'enemy', sourceId: e.id, pos: from,
     vel: { x: (aim.x - from.x) / tf, y: (aim.y - from.y + 0.5 * g * tf * tf) / tf, z: (aim.z - from.z) / tf },
-    life: tf + 1, radius: T.mortar.blastRadius, damage: T.mortar.damage, aim,
+    life: tf + 1, radius: T.hive.shellRadius, damage: T.hive.shellDamage, aim,
   })
   capProjectiles(c)
   telegraph(c, e, 'shell', aim, tf)

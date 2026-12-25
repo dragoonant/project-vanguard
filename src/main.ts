@@ -772,6 +772,7 @@ function present(events: GameEvent[]): void {
       case 'missionComplete': hud.say(LEVEL ? 'LEVEL COMPLETE' : 'SWARM BURNED OUT', true); endTimer = 2.2; break
       case 'gate': (arena as LevelArena).userData.openGate?.(e.link); hud.alert('ROUTE OPEN', 1.4); break // [LVL-8]
       case 'zoneDone': // [CHK-1] the checkpoint: kept for a retry and saved
+      case 'checkpoint': // [CHK-3] inside a zone: a boss phase or a marked step
         checkpoint = structuredClone(state)
         save()
         hud.say('CHECKPOINT')

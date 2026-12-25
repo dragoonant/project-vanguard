@@ -163,6 +163,7 @@ export interface Enemy {
   chargeIn?: number // the hive's seconds to its next charge (phase 2) or shockwave (phase 3)
   barrageIn?: number // the hive's seconds to its next barrage
   phaseT?: number // the hive's seconds in its current phase
+  cpNext?: number // [CHK-3] the armour fraction of the boss's next in-fight checkpoint (hive.checkpointEvery)
   // D30 story mode; absent in Survival
   tag?: string // [OBJ-5] a destroy target's name ('tower', 'pump', 'node', ...); the client dresses it by this
   elite?: string // [ELT-1] a named elite's name
@@ -246,7 +247,7 @@ export type AllyKind = 'relay' | 'carrier' | 'shelter' | 'lifter' | 'walker' | '
 export interface AllyDef { kind: AllyKind; name: string; x: number; z: number; hp: number; radius?: number; speed?: number }
 export interface TargetDef { tag: string; x: number; z: number; kind?: 'nest' }
 /** [OBJ-11] Any step may have a time limit; past it the level is lost with failText. */
-export interface StepLimit { limit?: number; failText?: string }
+export interface StepLimit { limit?: number; failText?: string; checkpoint?: boolean } // checkpoint: [CHK-3] a checkpoint as the step starts
 export type StepDef = StepLimit & (
   | { do: 'reach'; text: string; x: number; z: number; r: number; waves?: WaveDef[] }
   | { do: 'clear'; text: string; waves: WaveDef[] }
@@ -279,6 +280,7 @@ export interface LevelDef {
   par: number // seconds for rank S time [RNK-1]
   waveMul?: number // [OBJ-2] this level's own scale on story.countMul (missing = 1), set by the sim (SIM-3)
   damageMul?: number // [OBJ-15] every hit on the frame is scaled by it (missing = 1): the on-ramp levels
+  tuning?: Record<string, Record<string, unknown>> // [OBJ-16] this level's own tuning, group by group, under the setup's
   start: { x: number; z: number; yaw: number }
   zones: ZoneDef[]
   links: LinkDef[]
@@ -360,6 +362,7 @@ export type GameEvent =
   | { type: 'burst'; id: number; pos: Vec3 }
   | { type: 'step'; zone: number; step: number; text: string } // [OBJ-1] a new objective step starts
   | { type: 'zoneDone'; zone: number; id: string } // [CHK-1] a checkpoint: the client saves here
+  | { type: 'checkpoint'; why: 'phase' | 'step' } // [CHK-3] a checkpoint inside a zone: a boss phase, or a marked step
   | { type: 'gate'; link: number } // [LVL-3] a gated link opens
   | { type: 'sideDone'; id: string } // [OBJ-9]
   | { type: 'sideFailed'; id: string }

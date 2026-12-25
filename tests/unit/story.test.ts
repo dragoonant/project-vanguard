@@ -313,3 +313,54 @@ describe('OBJ-14 the on-ramp, SIM-5 the person-like pilot (owner 2026-12-25: "I 
     }
   }, 300000)
 })
+
+describe('D30 boss levels eased (owner 2026-12-25: "Do it")', () => {
+  it('OBJ-16 a level\'s own tuning applies to that level only, and a setup override still wins over it', () => {
+    const story = resolveTuning(createGame({ missionId: 's05-brood-mound', seed: 1 }).setup)
+    const arena = resolveTuning(createGame({ missionId: 'm2-hive', seed: 1 }).setup)
+    expect(story.hive.barrageShells).toBe(3)
+    expect(arena.hive.barrageShells).toBe(8) // Survival's Brood Mound is untouched
+    expect(arena.hive.shellDamage).toBe(arena.mortar.damage)
+    expect(arena.hive.barrageFlight).toBe(arena.mortar.flightSec)
+    expect(story.hive.hp).toBe(arena.hive.hp) // the boss's armour is not cut
+    const over = resolveTuning(createGame({ missionId: 's05-brood-mound', seed: 1, tuning: { hive: { barrageShells: 5 } } }).setup)
+    expect(over.hive.barrageShells).toBe(5)
+    expect(over.hive.barrageFlight).toBe(2.3) // the level's other keys stay
+  })
+
+  it('CHK-3 a story boss saves a checkpoint at each phase change and at every hive.checkpointEvery of armour lost; a retry starts there', () => {
+    const s = createGame({ missionId: 's10-hive-heart', seed: 1 })
+    const L = getLevel('s10-hive-heart')!
+    s.level!.zone = L.zones.length - 1 // straight to the heart
+    const bz = L.zones[s.level!.zone]
+    s.frame.pos = { x: bz.steps[0].do === 'boss' ? (bz.steps[0] as { x: number }).x : 0, y: 0, z: (bz.steps[0] as { z: number }).z - 30 }
+    let cps = 0, last: GameState | null = null, phaseCp = 0
+    for (let t = 0; t < 60 * 60 && s.status === 'playing'; t++) {
+      const h = s.enemies.find((e) => e.kind === 'hive')
+      if (h) { h.hp = Math.max(1, h.hp - h.hpMax * 0.0012); for (const p of s.enemies) if (p.parent === h.id && p.kind === 'plate') p.hp = 0 }
+      s.frame.hp = 100
+      const ev = stepInPlace(s, idleInput(s.frame.yaw))
+      for (const e of ev) if (e.type === 'checkpoint') { cps++; last = structuredClone(s); if (e.why === 'phase') phaseCp++ }
+      if (h && h.hp <= h.hpMax * 0.2) break
+    }
+    expect(cps).toBeGreaterThanOrEqual(8) // 8% shares down to 20%, and the two phase changes
+    expect(phaseCp).toBe(cps)
+    const h0 = last!.enemies.find((e) => e.kind === 'hive')!
+    const failed = structuredClone(s); failed.status = 'lost'
+    const again = retryFrom(last!, failed)
+    expect(again.enemies.find((e) => e.kind === 'hive')!.hp).toBe(h0.hp) // the retry keeps the boss where the checkpoint was
+    expect(again.frame.hp).toBe(resolveTuning(again.setup).frame.hpMax)
+  })
+
+  it('CHK-3 a step marked checkpoint saves one as it starts (the Scar: before the bore\'s last hold)', () => {
+    const L = getLevel('s09-the-scar')!
+    const th = L.zones.findIndex((z) => z.id === 'throat')
+    expect(L.zones[th].steps[1].checkpoint).toBe(true)
+    const s = createGame({ missionId: 's09-the-scar', seed: 1 })
+    const ev = run(s, 60 * 12, (x, e) => e.some((k) => k.type === 'checkpoint'))
+    const cp = ev.find((e) => e.type === 'checkpoint')
+    expect(cp).toEqual({ type: 'checkpoint', why: 'step' })
+    expect(s.level!.zone).toBe(th)
+    expect(s.level!.step).toBe(1)
+  }, 300000)
+})
