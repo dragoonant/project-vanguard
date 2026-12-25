@@ -367,3 +367,27 @@ function tellDodge(s: GameState, T: ReturnType<typeof resolveTuning>, fcY: numbe
   }
   return null
 }
+
+/** [SIM-5] A person-like pilot for the balance gate: the fighting pilot's choices, acted on `REACT_TICKS` late (about
+ * 400 ms, so it also aims where things were), with a slow aim wobble; it keeps only one dodge in four, never cancels a
+ * boost or a blade step and never chains a boost into a lunge, and does not use Wing Storm or Blade Rush.
+ * Stateful (it keeps its own queue), so make one per run. Deterministic: its noise comes from the tick. */
+export const REACT_TICKS = 24
+export function personPilot(): (s: GameState) => PilotInput {
+  const q: PilotInput[] = []
+  const coin = (n: number) => { const x = Math.sin(n * 12.9898) * 43758.5453; return x - Math.floor(x) }
+  return (s) => {
+    const raw = autopilot(s, 'fight')
+    if (raw.dash && coin(s.tick + 0.5) > 0.25) raw.dash = false // rarely dodges
+    raw.dashHeld = false
+    raw.skill1 = false
+    raw.skill2 = false
+    q.push(raw)
+    const out = q.length > REACT_TICKS ? q.shift()! : idleInput(s.frame.yaw)
+    if (s.frame.dash || s.frame.melee) { out.dash = false; out.melee = false } // no cancels, no lunge chains
+    const t = s.tick
+    out.camYaw += 0.06 * Math.sin(t / 37) + 0.035 * Math.sin(t / 11.3 + 1.7) // poor aim
+    out.camPitch += 0.03 * Math.sin(t / 23 + 0.4)
+    return out
+  }
+}

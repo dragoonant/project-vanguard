@@ -48,7 +48,7 @@ frame into the hive heart under the Scar and kill the thing that thinks for it.
 
 | # | Level | Theme | Main line | Side objectives | Boss / elites |
 |---|---|---|---|---|---|
-| 1 | **Landfall** (Kessler Yard) | yard | Drop in; clear the landing bays; reach the relay mast; defend the relay while it calls the carrier down | Rescue the dockworkers in a container stack; burn two nests | elite Stalker *Razorback* |
+| 1 | **Landfall** (Kessler Yard) | yard | Drop in; clear the landing bays; reach the relay mast; defend the relay while it calls the carrier down | Rescue the dockworkers in a container stack; burn two nests by the dock | none: the bays are a quiet start with Spores only (OBJ-14) |
 | 2 | **Evacuation Road** | highway | Escort three evac carriers down the transit road through four zones; clear the blocked overpass | Save the bus-depot survivors; keep every carrier above half armour | elite Bulwark *Ironjaw* |
 | 3 | **The Foundry Line** | foundry | Burn the four nests on the line; plant charges at the furnace vents and get out before it blows | Recover the foreman's data core; par time | elite Mortar *Thunderhead* |
 | 4 | **Lumen Spaceport** | spaceport | Reach two downed dropship crews; hold each crash site until the rescue lifter takes them | Recover three flight recorders; no crew lost | elite Skimmer *Kitewing* |
@@ -63,7 +63,7 @@ frame into the hive heart under the Scar and kill the thing that thinks for it.
 
 **Where it stands (2026-12-25):** S1 and S2 are done, and the ten levels are in with their themes dressed from the
 three scenery kits, procedural ally models, elites that rage (ELT-2), 47 radio lines and the per-level balance
-(SIM-4: fight 95%, kite 15%). Still to come: Gemini concepts and Hunyuan models for the allies and the destroy
+(SIM-4, SIM-5: person-like pilot 50% and every first zone, fight 96%, kite 50%; tuned after the owner died in seconds, OBJ-14). Still to come: Gemini concepts and Hunyuan models for the allies and the destroy
 targets, a Sovereign model of its own (it is the Brood Mound's model, larger and lit violet), cover and flank
 behaviour beyond the director's (S5), and every level end to end in the e2e (level 1 is).
 

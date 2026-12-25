@@ -45,7 +45,7 @@ test('D30 (LVL-6..10, OBJ-13, CMP-8): STORY flies level 1 with its own scenery, 
   expect(ri.contacts).toBeGreaterThan(100)
   await page.evaluate(() => window.__pv.advance(1))
   await expect(page.locator('[data-testid="story"]')).toBeVisible()
-  await expect(page.locator('.hud-story-text')).toHaveText('Clear the landing bays')
+  await expect(page.locator('.hud-story-text')).toHaveText('Walk to the marker on the landing pad') // [OBJ-14]
   await expect(page.locator('.hud-top')).toContainText('ZONE 1 OF 3')
   await page.screenshot({ path: 'test-results/d30-level1.png' })
   // the first zone done: a checkpoint, and the gate out of it opens
@@ -94,5 +94,23 @@ test('D30 (CHK-1, CHK-2, CMP-8): a lost level offers RETRY FROM CHECKPOINT and r
   expect(s.hp).toBeGreaterThan(50)
   expect(s.status).toBe('playing')
   expect(s.gates[0]).toBe(false) // the finished zone's gate stands open
+  expect(errors).toEqual([])
+})
+
+test('OBJ-14 (owner bug "killed in seconds"): a fresh STORY run on the real clock with no input is not attacked; walking wakes Spores, not Lancers', async ({ page }) => {
+  const errors = errorsOf(page)
+  await fresh(page)
+  await page.getByRole('button', { name: /^STORY/ }).click()
+  await expect.poll(() => page.evaluate(() => window.__pv.screen())).toBe('play')
+  // the fly-in, then 2.5 s of play on the page's own clock with nobody at the controls (a level renders slowly headless)
+  await expect.poll(() => page.evaluate(() => window.__pv.state().tick), { timeout: 120000 }).toBeGreaterThanOrEqual(150)
+  const idle = await page.evaluate(() => { const s = window.__pv.state(); return { hp: s.frame.hp, hpMax: window.__pv.hud().hpMax, enemies: s.enemies.length, t: s.tick / 60 } })
+  expect(idle.t).toBeGreaterThan(2)
+  expect(idle.hp).toBe(idle.hpMax)
+  expect(idle.enemies).toBe(0)
+  await page.evaluate(() => { window.__pv.drive({ moveY: 1 }); window.__pv.advance(4); window.__pv.drive(null) })
+  const woke = await page.evaluate(() => window.__pv.state().enemies.map((e) => e.kind))
+  expect(woke.length).toBeGreaterThan(0)
+  expect(woke.filter((k) => k === 'lancer' || k === 'mortar' || k === 'skimmer')).toEqual([])
   expect(errors).toEqual([])
 })

@@ -3,11 +3,13 @@
   "levels": [
     {
       "id": "s01-landfall",
+      "waveMul": 0.65,
+      "damageMul": 0.6,
       "num": 1,
       "name": "01 Landfall",
       "theme": "yard",
       "brief": "The Meridian cannot land while the Bloom holds Kessler Yard. Clear the landing bays, push through the container stacks and get the old relay mast talking so Vale can bring the carrier down.",
-      "threats": "Spores, Lancers and Stalkers; a Mortar at the mast; the elite Stalker Razorback.",
+      "threats": "Spores and Stalkers in the bays; Lancers and a Bulwark at the mast.",
       "par": 540,
       "start": {
         "x": 0,
@@ -66,17 +68,22 @@
           "radio": "bays",
           "steps": [
             {
+              "do": "reach",
+              "text": "Walk to the marker on the landing pad",
+              "x": 0,
+              "z": 0,
+              "r": 4
+            },
+            {
               "do": "clear",
               "text": "Clear the landing bays",
               "waves": [
                 {
-                  "spores": 8,
-                  "lancers": 1
+                  "spores": 3
                 },
                 {
-                  "spores": 10,
-                  "stalkers": 2,
-                  "lancers": 1
+                  "spores": 4,
+                  "stalkers": 1
                 }
               ]
             }
@@ -244,7 +251,6 @@
                 {
                   "spores": 8,
                   "stalkers": 2,
-                  "mortars": 1,
                   "allyShare": 0.4,
                   "next": 20
                 },
@@ -252,11 +258,7 @@
                   "spores": 10,
                   "lancers": 2,
                   "bulwarks": 1,
-                  "allyShare": 0.3,
-                  "elite": {
-                    "kind": "stalker",
-                    "name": "Razorback"
-                  }
+                  "allyShare": 0.3
                 }
               ]
             }
@@ -309,19 +311,19 @@
         },
         {
           "id": "baynests",
-          "text": "Burn the two brood nests in the bays",
+          "text": "Burn the two brood nests by the dock",
           "do": "destroy",
-          "zone": "bays",
+          "zone": "stacks",
           "targets": [
             {
               "tag": "nest",
-              "x": -24,
-              "z": 4
+              "x": 24,
+              "z": 92
             },
             {
               "tag": "nest",
-              "x": 24,
-              "z": 8
+              "x": -4,
+              "z": 62
             }
           ],
           "reward": {
@@ -342,6 +344,8 @@
     },
     {
       "id": "s02-evac-road",
+      "waveMul": 0.7,
+      "damageMul": 0.8,
       "num": 2,
       "name": "02 Evacuation Road",
       "theme": "highway",
@@ -409,13 +413,12 @@
               "text": "Clear the depot so the convoy can roll",
               "waves": [
                 {
-                  "spores": 10,
-                  "lancers": 2
+                  "spores": 4,
+                  "stalkers": 1
                 },
                 {
-                  "spores": 8,
-                  "stalkers": 2,
-                  "skimmers": 1
+                  "spores": 5,
+                  "stalkers": 2
                 }
               ]
             }

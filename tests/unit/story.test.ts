@@ -1,7 +1,7 @@
 // D30 story mode (owner 2026-12-25): levels of linked zones with objective chains, allies, side objectives,
 // checkpoints and a rank. Rule ids: docs/spec/10-rules.md section 24.
 import { describe, expect, it } from 'vitest'
-import { autopilot, buildNav, createGame, getLevel, idleInput, inside, levelIds, query, resolveTuning, retryFrom, route, stepInPlace } from '../../src/engine/index.ts'
+import { autopilot, personPilot, buildNav, createGame, getLevel, idleInput, inside, levelIds, query, resolveTuning, retryFrom, route, stepInPlace } from '../../src/engine/index.ts'
 import type { GameEvent, GameState, LevelDef, PilotInput } from '../../src/engine/index.ts'
 import { checkInvariants } from '../../src/engine/invariants.ts'
 
@@ -60,15 +60,21 @@ describe('OBJ the objective chain', () => {
     const ev = run(s, 360)
     expect(s.status).toBe('won')
     expect(ev.filter((e) => e.type === 'zoneDone').map((e) => (e as { id: string }).id)).toEqual(['bays', 'stacks', 'mast'])
-    expect(ev.filter((e) => e.type === 'step').length).toBe(4)
+    expect(ev.filter((e) => e.type === 'step').length).toBe(5)
     expect(ev.some((e) => e.type === 'gate')).toBe(true)
-    expect(ev.some((e) => e.type === 'elite')).toBe(true) // [ELT-1] Razorback
+    expect(ev.filter((e) => e.type === 'wake')).toHaveLength(1) // [OBJ-14]
+    expect(ev.some((e) => e.type === 'elite')).toBe(false) // level 1 is the on-ramp: no elite
   })
 
   it('OBJ-10 the HUD names the step, its progress and where to go', () => {
     const s = createGame({ missionId: L1, seed: 1 })
     stepInPlace(s, idleInput(0))
-    const h = query.hud(s)
+    let h = query.hud(s)
+    expect(h.story?.text).toBe('Walk to the marker on the landing pad')
+    expect(h.story?.marker).toMatchObject({ x: 0, z: 0 })
+    s.frame.pos.x = 0; s.frame.pos.z = 0 // reach the pad
+    stepInPlace(s, idleInput(0)); stepInPlace(s, idleInput(0))
+    h = query.hud(s)
     expect(h.story?.text).toBe('Clear the landing bays')
     expect(h.story?.progress).toMatch(/^WAVE 1 \/ 2$/)
     expect(h.story?.marker).not.toBeNull()
@@ -141,13 +147,19 @@ describe('CHK, RNK checkpoints and rank', () => {
 describe('OBJ step kinds on the later levels', () => {
   it('OBJ-5 the convoy walks its path, waits while threatened, and the road zone finishes when it arrives', () => {
     const s = createGame({ missionId: 's02-evac-road', seed: 1 })
-    let held = false, moved = 0
+    let held = false, moved = 0, tested = false
     const ev = run(s, 360, (x) => {
       const a = x.level!.allies.find((k) => k.id === x.level!.ally)
       if (a?.state === 'blocked') held = true
       if (a) moved = Math.max(moved, a.pathI)
+      const e = x.enemies.find((k) => k.hp > 0 && k.kind === 'spore' && k.mode !== 'emerge')
+      if (a && a.state === 'moving' && e && !tested) { // a Spore at the convoy's side: it stops [OBJ-5]
+        tested = true
+        e.pos.x = a.pos.x + 3; e.pos.z = a.pos.z
+      }
       return x.level!.done.includes('road')
     })
+    expect(tested).toBe(true)
     expect(held).toBe(true)
     expect(moved).toBeGreaterThanOrEqual(1)
     expect(ev.some((e) => e.type === 'zoneDone' && e.id === 'road')).toBe(true)
@@ -198,7 +210,7 @@ describe('OBJ step kinds on the later levels', () => {
   }, 240000)
 
   it('ELT-2 a named elite at half armour rages once: faster, with a pack of Spores round it on the ground', () => {
-    const s = createGame({ missionId: L1, seed: 1 })
+    const s = createGame({ missionId: 's08-burrows', seed: 1 }) // Kesh comes early here
     run(s, 600, (x) => x.enemies.some((e) => e.elite && e.mode !== 'emerge'))
     const e = s.enemies.find((x) => x.elite)
     expect(e).toBeDefined()
@@ -215,13 +227,89 @@ describe('OBJ step kinds on the later levels', () => {
   })
 
   it('OBJ-12 a wave is the level data times story.countMul times the level waveMul', () => {
-    const s = createGame({ missionId: L1, seed: 1 })
+    const id = 's02-evac-road'
+    const s = createGame({ missionId: id, seed: 1 })
     const T = resolveTuning(s.setup)
-    const wave = getLevel(L1)!.zones[0].steps[0] as { waves?: Record<string, unknown>[] }
-    const want = Object.entries(wave.waves![0]).filter(([k, v]) => typeof v === 'number' && k !== 'next' && k !== 'allyShare').reduce((n, [, v]) => n + Math.round((v as number) * T.story.countMul), 0)
+    const wave = getLevel(id)!.zones[0].steps[0] as { waves?: Record<string, unknown>[] }
+    const mul = T.story.countMul * (getLevel(id)!.waveMul ?? 1)
+    const want = Object.entries(wave.waves![0]).filter(([k, v]) => typeof v === 'number' && k !== 'next' && k !== 'allyShare').reduce((n, [, v]) => n + Math.round((v as number) * mul), 0)
+    s.level!.awake = true
     stepInPlace(s, idleInput())
     const w = s.level!.waves
     expect(w.index).toBe(0)
     expect(w.queue.length + w.ids.length).toBe(want)
   })
+})
+
+describe('OBJ-14 the on-ramp, SIM-5 the person-like pilot (owner 2026-12-25: "I get killed in seconds")', () => {
+  it('OBJ-14 a level sleeps until the pilot moves or fires: standing still, nothing spawns for story.wakeSec', () => {
+    for (const id of levelIds()) {
+      const s = createGame({ missionId: id, seed: 1 })
+      const T = resolveTuning(s.setup)
+      let spawned = 0
+      for (let t = 0; t < 60 * (T.story.wakeSec - 1); t++) spawned += stepInPlace(s, idleInput(0)).filter((e) => e.type === 'spawn').length
+      expect(spawned, id).toBe(0)
+      expect(s.frame.hp, id).toBe(T.frame.hpMax)
+      let woke = false
+      for (let t = 0; t < 120 && !woke; t++) woke = stepInPlace(s, idleInput(0)).some((e) => e.type === 'wake')
+      expect(woke, id).toBe(true)
+    }
+  })
+
+  it('OBJ-14 firing wakes it, and so does walking story.wakeDist', () => {
+    const a = createGame({ missionId: 's02-evac-road', seed: 1 })
+    expect(stepInPlace(a, { ...idleInput(0), fire: true }).concat(stepInPlace(a, idleInput(0))).some((e) => e.type === 'wake')).toBe(true)
+    const b = createGame({ missionId: 's02-evac-road', seed: 1 })
+    let woke = false
+    for (let t = 0; t < 240 && !woke; t++) woke = stepInPlace(b, { ...idleInput(0), moveY: 1 }).some((e) => e.type === 'wake')
+    expect(woke).toBe(true)
+    expect(Math.hypot(b.frame.pos.x - getLevel('s02-evac-road')!.start.x, b.frame.pos.z - getLevel('s02-evac-road')!.start.z)).toBeGreaterThanOrEqual(resolveTuning(b.setup).story.wakeDist)
+  })
+
+  it('OBJ-14 the first area of levels 1 and 2 has nothing that shoots', () => {
+    for (const id of ['s01-landfall', 's02-evac-road']) {
+      for (const st of getLevel(id)!.zones[0].steps) for (const w of ('waves' in st && st.waves) || []) {
+        expect((w as Record<string, number>).lancers ?? 0, id).toBe(0)
+        expect((w as Record<string, number>).mortars ?? 0, id).toBe(0)
+        expect((w as Record<string, number>).skimmers ?? 0, id).toBe(0)
+      }
+    }
+  })
+
+  it('OBJ-14 a Lancer comes out of a vent at least story.rangedVentMin away when the zone has one', () => {
+    const s = createGame({ missionId: 's01-landfall', seed: 2 })
+    const T = resolveTuning(s.setup)
+    const far: number[] = []
+    run(s, 300, (x, ev) => {
+      for (const e of ev) if (e.type === 'spawn') {
+        const en = x.enemies.find((k) => k.id === (e as { id: number }).id)
+        if (en?.kind === 'lancer') far.push(Math.hypot(en.pos.x - x.frame.pos.x, en.pos.z - x.frame.pos.z))
+      }
+      return x.level!.done.includes('stacks')
+    })
+    expect(far.length).toBeGreaterThan(0)
+    expect(Math.min(...far)).toBeGreaterThanOrEqual(T.story.rangedVentMin - 3) // the vent, give or take the spawn jitter
+  })
+
+  it('SIM-5 the person-like pilot (400 ms late, poor aim, few dodges, no cancels) lives through the first area of every level', () => {
+    const lost: string[] = []
+    for (const id of levelIds()) {
+      const s = createGame({ missionId: id, seed: 1 })
+      run(s, 480, (x) => x.level!.done.length >= 1, personPilot())
+      if (s.level!.done.length < 1) lost.push(`${id}: ${s.status}`)
+    }
+    expect(lost).toEqual([])
+  }, 240000)
+
+  it('SIM-5 the person-like pilot wins levels 1-3 most of the time (seeds 1-4)', () => {
+    for (const id of ['s01-landfall', 's02-evac-road', 's03-foundry-line']) {
+      let wins = 0
+      for (let seed = 1; seed <= 4; seed++) {
+        const s = createGame({ missionId: id, seed })
+        run(s, 900, undefined, personPilot())
+        if (s.status === 'won') wins++
+      }
+      expect(wins, id).toBeGreaterThanOrEqual(3)
+    }
+  }, 300000)
 })

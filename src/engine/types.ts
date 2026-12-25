@@ -278,6 +278,7 @@ export interface LevelDef {
   threats: string
   par: number // seconds for rank S time [RNK-1]
   waveMul?: number // [OBJ-2] this level's own scale on story.countMul (missing = 1), set by the sim (SIM-3)
+  damageMul?: number // [OBJ-15] every hit on the frame is scaled by it (missing = 1): the on-ramp levels
   start: { x: number; z: number; yaw: number }
   zones: ZoneDef[]
   links: LinkDef[]
@@ -304,6 +305,8 @@ export interface WaveRun { list: WaveDef[]; index: number; queue: EnemyKind[]; t
 export interface LevelState {
   zone: number // the zone whose steps run [LVL-4]
   entered: boolean // the frame has entered it, so its steps run
+  /** [OBJ-14] false until the pilot moves or fires; absent (older saves) = awake */
+  awake?: boolean
   step: number
   stepT: number
   done: string[] // zones finished (their gates are open)
@@ -377,6 +380,7 @@ export type GameEvent =
   | { type: 'lock'; id: number | null }
   | { type: 'missionComplete' }
   | { type: 'missionFailed' }
+  | { type: 'wake' } // [OBJ-14] a story level's swarm stirs
   | { type: 'overdriveStart' }
   | { type: 'overdriveEnd'; broken: boolean }
   | { type: 'overdriveBreak'; pos: Vec3; radius: number; damage: number }

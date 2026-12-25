@@ -1,7 +1,7 @@
 export * from './types.ts'
 export { createGame, step, advance, view, stepInPlace, sanitiseInput, sanitiseLoadout, retryFrom } from './engine.ts'
 export { query } from './query.ts'
-export { autopilot } from './autopilot.ts'
+export { autopilot, personPilot } from './autopilot.ts'
 export { resolveTuning, getMission, getLevel, levelIds } from './tuning.ts'
 export { checkInvariants } from './invariants.ts'
 export { buildNav, inside, route } from './nav.ts'

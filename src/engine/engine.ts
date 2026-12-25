@@ -1142,6 +1142,7 @@ function hitFrame(c: Ctx, source: EnemySource, base: number, attacker: Enemy | n
       return
     }
   }
+  if (s.level) base *= getLevel(s.setup.missionId)?.damageMul ?? 1 // [OBJ-15]
   f.hp = Math.max(0, f.hp - base)
   s.stats.damageTaken += base
   c.ev.push({ type: 'hit', target: 'frame', source, base, final: base, hpAfter: f.hp, pos: { ...pos } })

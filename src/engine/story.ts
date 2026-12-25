@@ -14,12 +14,14 @@ export interface StoryApi {
 
 /** [ALY-3] The kinds that go for allies, in the order of tuning story.allyRange and story.allyDamage. */
 const GROUND_ATTACKERS: readonly EnemyKind[] = ['spore', 'stalker', 'bulwark', 'lancer', 'mortar', 'skimmer', 'weaver']
+/** [OBJ-14] Kinds that hurt from range: they come out of the zone's farthest vents. */
+const RANGED: readonly EnemyKind[] = ['lancer', 'mortar', 'skimmer']
 const RANKS = ['S', 'A', 'B', 'C'] as const
 const alive = (s: GameState, id: number) => s.enemies.some((e) => e.id === id && e.hp > 0)
 
 export function newLevelState(L: LevelDef): LevelState {
   return {
-    zone: 0, entered: false, step: 0, stepT: 0, done: [],
+    zone: 0, entered: false, awake: false, step: 0, stepT: 0, done: [],
     waves: { list: [], index: -1, queue: [], timer: 0, spawnTimer: 0, ids: [] },
     targets: [], allies: [], ally: -1, reached: false, charges: [], fuse: -1, hold: 0,
     sides: L.sides.map((d) => ({ id: d.id, state: 'open' as const, got: 0, ids: [], started: false })),
@@ -90,7 +92,7 @@ function waveStage(c: StoryCtx, api: StoryApi) {
     w.timer = 0
     w.spawnTimer = 0
     if (def.elite) { // [ELT-1]
-      const e = api.spawn(def.elite.kind, pickVent(c, w.index))
+      const e = api.spawn(def.elite.kind, pickVent(c, w.index, def.elite.kind))
       e.hp *= T.story.eliteHp; e.hpMax = e.hp; e.radius *= T.story.eliteRadius
       if (c.nav) clampInto(c.nav, e.pos, e.radius) // its larger body stays on the ground (INV-2)
       e.elite = def.elite.name
@@ -106,7 +108,7 @@ function waveStage(c: StoryCtx, api: StoryApi) {
   const def = w.list[w.index]
   while (w.queue.length && w.spawnTimer <= 0 && s.enemies.length < T.caps.enemies) {
     const kind = w.queue.shift() as EnemyKind
-    const e = api.spawn(kind, pickVent(c, w.ids.length))
+    const e = api.spawn(kind, pickVent(c, w.ids.length, kind))
     if (ally && (def.allyShare ?? 0) > 0 && GROUND_ATTACKERS.includes(kind) && rand(s) < (def.allyShare ?? 0)) e.allyTarget = ally.id // [ALY-3]
     w.ids.push(e.id)
     w.spawnTimer += T.mission.spawnInterval
@@ -114,13 +116,16 @@ function waveStage(c: StoryCtx, api: StoryApi) {
   if (w.queue.length && w.spawnTimer < 0) w.spawnTimer = 0
 }
 
-/** The zone's vents at least ventMin from the frame, taken in turn (all of them if none is that far). */
-function pickVent(c: StoryCtx, n: number): Vec2 {
+/** [OBJ-2, OBJ-14] The zone's vents at least story.ventMin from the frame (story.rangedVentMin for a kind that hurts
+ * from range), taken in turn; if none is that far, the farthest half of them. */
+function pickVent(c: StoryCtx, n: number, kind: EnemyKind): Vec2 {
   const lv = c.s.level as LevelState
   const zone = (c.L as LevelDef).zones[lv.zone]
   const f = c.s.frame
-  const far = zone.vents.filter((v) => Math.hypot(v.x - f.pos.x, v.z - f.pos.z) >= c.T.story.ventMin)
-  const vs = far.length ? far : zone.vents
+  const dist = (v: Vec2) => Math.hypot(v.x - f.pos.x, v.z - f.pos.z)
+  const min = RANGED.includes(kind) ? c.T.story.rangedVentMin : c.T.story.ventMin
+  const far = zone.vents.filter((v) => dist(v) >= min)
+  const vs = far.length ? far : [...zone.vents].sort((a, b) => dist(b) - dist(a)).slice(0, Math.max(1, Math.ceil(zone.vents.length / 2)))
   return vs[n % vs.length]
 }
 
@@ -301,9 +306,18 @@ export function storyStage(c: StoryCtx, api: StoryApi) {
     const zi = c.nav ? zoneAt(c.nav, s.frame.pos.x, s.frame.pos.z) : lv.zone
     if (zi === lv.zone) { lv.entered = true; lv.step = 0; startStep(c, api) }
   }
-  sideStage(c, api)
+  // [OBJ-14] the level sleeps until the pilot moves story.wakeDist from the start or uses a weapon (or story.wakeSec
+  // passes): no wave spawns and no side target is planted, so the first seconds are the pilot's own
+  if (lv.awake === false) {
+    const st0 = L.start
+    const moved = Math.hypot(s.frame.pos.x - st0.x, s.frame.pos.z - st0.z) >= c.T.story.wakeDist
+    const used = s.stats.shots + s.stats.swings + s.stats.beams + s.stats.missiles > 0
+    if (moved || used || lv.time >= c.T.story.wakeSec) { lv.awake = true; c.ev.push({ type: 'wake' }) }
+  }
+  const awake = lv.awake !== false
+  if (awake) sideStage(c, api)
   eliteStage(c, api)
-  if (lv.entered) {
+  if (lv.entered && awake) {
     waveStage(c, api)
     lv.stepT += c.wdt
     const st = curStep(L, lv)

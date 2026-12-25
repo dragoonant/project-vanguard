@@ -192,6 +192,13 @@ for (const L of levels) {
     if (sd.reward.part && !partIds.has(sd.reward.part)) fail(at(`side ${sd.id} rewards an unknown part ${sd.reward.part}`))
     if ('zone' in sd && !zid.has(sd.zone)) fail(at(`side ${sd.id} names a missing zone`))
     if (sd.do === 'collect') for (const it of sd.items) if (depth(nav, it.x, it.z, 2) < 0) fail(at(`side ${sd.id} item ${it.x},${it.z} is off the ground`))
+    if (sd.do === 'destroy') { // a side's nests stand in their zone, clear of its pillars (a nest cannot be pushed out of one)
+      const z = L.zones.find((q) => q.id === sd.zone)
+      if (z) for (const t of sd.targets) {
+        if (!inZone(z.id, t.x, t.z, 2.5)) fail(at(`side ${sd.id} target ${t.x},${t.z} is not 2.5 m inside ${z.id}`))
+        for (const p of z.pillars) if (Math.hypot(t.x - p.x, t.z - p.z) < p.r + tuning.nest.radius + 1) fail(at(`side ${sd.id} target ${t.x},${t.z} is inside pillar ${p.x},${p.z}`))
+      }
+    }
   }
 }
 
