@@ -729,7 +729,7 @@
           "frac": 0.5,
           "reward": {
             "salvage": 70,
-            "part": "convoy-plating"
+            "part": "ap3"
           }
         },
         {
@@ -1125,7 +1125,7 @@
           ],
           "reward": {
             "salvage": 60,
-            "part": "foundry-heatsink"
+            "part": "hx"
           }
         },
         {
@@ -1141,6 +1141,7 @@
     },
     {
       "id": "s04-lumen",
+      "waveMul": 0.6,
       "num": 4,
       "name": "04 Lumen Spaceport",
       "theme": "spaceport",
@@ -1502,7 +1503,7 @@
           ],
           "reward": {
             "salvage": 70,
-            "part": "lumen-optics"
+            "part": "rr2s"
           }
         },
         {
@@ -1696,14 +1697,14 @@
           },
           "pillars": [
             {
-              "x": -24,
-              "z": 170,
+              "x": -17,
+              "z": 173,
               "r": 4,
               "h": 10
             },
             {
-              "x": 24,
-              "z": 192,
+              "x": 17,
+              "z": 188,
               "r": 4,
               "h": 10
             }
@@ -1802,13 +1803,14 @@
           "frac": 0.5,
           "reward": {
             "salvage": 60,
-            "part": "mound-carapace"
+            "part": "lb3"
           }
         }
       ]
     },
     {
       "id": "s06-reservoir",
+      "waveMul": 1.25,
       "num": 6,
       "name": "06 The Reservoir",
       "theme": "pumps",
@@ -2079,7 +2081,7 @@
           "frac": 0.6,
           "reward": {
             "salvage": 70,
-            "part": "rook-servos"
+            "part": "qbx"
           }
         },
         {
@@ -2095,6 +2097,7 @@
     },
     {
       "id": "s07-signal-hill",
+      "waveMul": 0.7,
       "num": 7,
       "name": "07 Signal Hill",
       "theme": "ridge",
@@ -2314,7 +2317,7 @@
           "frac": 0.75,
           "reward": {
             "salvage": 80,
-            "part": "ridge-antenna"
+            "part": "ms12"
           }
         }
       ]
@@ -2617,13 +2620,14 @@
           "frac": 0.5,
           "reward": {
             "salvage": 70,
-            "part": "burrow-lamps"
+            "part": "bc3l"
           }
         }
       ]
     },
     {
       "id": "s09-the-scar",
+      "waveMul": 1.25,
       "num": 9,
       "name": "09 The Scar",
       "theme": "scar",
@@ -2946,13 +2950,14 @@
           "sec": 900,
           "reward": {
             "salvage": 50,
-            "part": "scar-plating"
+            "part": "pxl"
           }
         }
       ]
     },
     {
       "id": "s10-hive-heart",
+      "waveMul": 0.75,
       "num": 10,
       "name": "10 The Hive Heart",
       "theme": "heart",
@@ -3127,14 +3132,14 @@
           },
           "pillars": [
             {
-              "x": -26,
-              "z": 176,
+              "x": -18,
+              "z": 178,
               "r": 4,
               "h": 10
             },
             {
-              "x": 26,
-              "z": 196,
+              "x": 18,
+              "z": 193,
               "r": 4,
               "h": 10
             }
@@ -3208,7 +3213,7 @@
           "do": "noRetry",
           "reward": {
             "salvage": 100,
-            "part": "sovereign-core"
+            "part": "od2"
           }
         },
         {

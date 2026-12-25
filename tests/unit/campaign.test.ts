@@ -2,9 +2,10 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { advance, createGame } from '../../src/engine/index.ts'
 import { autopilot } from '../../src/engine/autopilot.ts'
-import { CAMPAIGN_KEY, CAMPAIGN_ORDER, applySortie, fitPart, frameLoadout, freshCampaign, isOpen, kitOpen, pointsLeft, readCampaign, toggleSkill, writeCampaign } from '../../src/client/campaign.ts'
+import { CAMPAIGN_KEY, CAMPAIGN_ORDER, CAMPAIGN_VERSION, STORY_ORDER, applySortie, fitPart, frameLoadout, freshCampaign, isOpen, kitOpen, pointsLeft, readCampaign, toggleSkill, writeCampaign } from '../../src/client/campaign.ts'
 import { loadoutStats } from '../../src/engine/loadout.ts'
 import tuning from '../../src/data/tuning.json' with { type: 'json' }
+import levelsJson from '../../src/data/levels.json' with { type: 'json' }
 
 const store = new Map<string, string>()
 beforeEach(() => {
@@ -100,7 +101,64 @@ describe('M4 campaign', () => {
     const r = readCampaign()
     expect(r.ok).toBe(true)
     if (!r.ok) return
-    expect(r.c).toMatchObject({ v: 2, done: ['m1-yard'], salvage: 700, loadout: { drones: ['aegis'] }, kit: 'vanguard', kits: ['vanguard', 'skirmisher'], difficulty: 'pilot' })
+    expect(r.c).toMatchObject({ v: CAMPAIGN_VERSION, done: ['m1-yard'], salvage: 700, loadout: { drones: ['aegis'] }, kit: 'vanguard', kits: ['vanguard', 'skirmisher'], difficulty: 'pilot' })
     expect(r.c.xp).toBeGreaterThan(0)
+  })
+
+  // D30 story mode (spec CMP-8)
+  const wonLevel = (id: string, sidesDone: number[]) => {
+    const s = createGame({ missionId: id, seed: 1 })
+    s.status = 'won'
+    s.level!.time = 100
+    for (const i of sidesDone) s.level!.sides[i].state = 'done'
+    return s
+  }
+
+  it('CMP-8 the ten story levels open one after another; Survival opens by its own order or with its story level', () => {
+    const c = freshCampaign()
+    expect(STORY_ORDER.length).toBe(10)
+    expect(STORY_ORDER[0]).toBe('s01-landfall')
+    expect(STORY_ORDER.map((id) => isOpen(c, id))).toEqual([true, false, false, false, false, false, false, false, false, false])
+    c.done.push('s01-landfall', 's02-evac-road')
+    expect(isOpen(c, 's03-foundry-line')).toBe(true)
+    expect(isOpen(c, 's04-lumen')).toBe(false)
+    expect(isOpen(c, 'm3-foundry')).toBe(false)
+    c.done.push('s03-foundry-line')
+    expect(isOpen(c, 'm3-foundry')).toBe(true) // the story visited the Foundry Line
+    expect(isOpen(c, 'm2-hive')).toBe(false)
+  })
+
+  it('CMP-8 a won level pays its rank and each side once; a part reward goes into the hangar; it opens the next level', () => {
+    const c = freshCampaign()
+    const L = 's02-evac-road'
+    const r = applySortie(c, wonLevel(L, [0, 1]))
+    expect(r.rank).toBeDefined()
+    expect(r.opened).toBe('s03-foundry-line')
+    expect(r.sidesNew).toBe(2)
+    expect(c.done).toContain(L)
+    expect(c.ranks[L]).toBe(r.rank)
+    const lv = (levelsJson.levels as { id: string; sides: { id: string; reward: { salvage: number; part?: string } }[] }[]).find((x) => x.id === L)!
+    const part = lv.sides.slice(0, 2).map((d) => d.reward.part).find(Boolean)
+    if (part) { expect(c.owned).toContain(part); expect(r.parts).toContain(part) }
+    expect(r.paid).toBeGreaterThan(tuning.story.baseSalvage)
+    const salvage = c.salvage
+    const again = applySortie(c, wonLevel(L, [0, 1])) // a replay: no side pays twice, nothing new opens
+    expect(again.sidesNew).toBe(0)
+    expect(again.opened).toBeNull()
+    expect(again.paid).toBeLessThan(r.paid)
+    expect(c.salvage).toBe(salvage + again.paid)
+  })
+
+  it('CMP-8 the sides paid and the best rank survive a save and a reload', () => {
+    const c = freshCampaign()
+    applySortie(c, wonLevel('s01-landfall', [1]))
+    writeCampaign(c)
+    const r = readCampaign()
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    expect(r.c.v).toBe(CAMPAIGN_VERSION)
+    expect(r.c.sides['s01-landfall']).toEqual(c.sides['s01-landfall'])
+    expect(r.c.ranks['s01-landfall']).toBe(c.ranks['s01-landfall'])
+    expect(r.c.done).toContain('s01-landfall')
   })
 })

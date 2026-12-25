@@ -19,8 +19,9 @@
           <p class="brief" data-brief></p>
           <nav class="menu">
             <button data-action="continue" hidden>CONTINUE SORTIE<span class="sub" data-sub></span></button>
-            <button data-action="carrier">CARRIER<span class="sub" data-carrier-sub>The campaign: sorties, briefings, refit</span></button>
-            <button data-action="new">NEW SORTIE<span class="sub">Quick sortie · Kessler Yard</span></button>
+            <button data-action="story">STORY<span class="sub" data-story-sub></span></button>
+            <button data-action="carrier">CARRIER<span class="sub" data-carrier-sub>The story, Survival, briefings and refit</span></button>
+            <button data-action="new">NEW SORTIE<span class="sub">Survival · Kessler Yard</span></button>
             <button data-action="controls">CONTROLS</button>
             <button data-action="discard" hidden>DISCARD SAVE</button>
           </nav>
@@ -88,11 +89,13 @@
       <section id="end" class="layer glass" hidden>
         <div class="col">
           <div class="kicker">AFTER-ACTION</div>
+          <div class="end-rank" data-rank hidden></div>
           <h2 data-result></h2>
           <p class="brief" data-sub></p>
           <p class="paid" data-paid></p>
           <div class="stats" data-stats></div>
           <nav class="menu">
+            <button data-action="retry" hidden>RETRY FROM CHECKPOINT</button>
             <button data-action="carrier" data-end-carrier>RETURN TO CARRIER</button>
             <button data-action="new">NEW SORTIE</button>
             <button data-action="copy">COPY REPORT</button>

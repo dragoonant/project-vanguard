@@ -3,14 +3,21 @@
 import type { DroneKind, GameState } from '../engine/types.ts'
 import { query } from '../engine/index.ts'
 import missions from '../data/missions.json' with { type: 'json' }
+import levelsJson from '../data/levels.json' with { type: 'json' }
 import { KITS, PARTS, PILOT, RARITY_COST, SKILLS, SLOTS, kitById, loadoutProblem, partById, skillById, stockLoadout } from '../engine/loadout.ts'
 import type { DifficultyId, FrameLoadout, KitId, Slot } from '../engine/loadout.ts'
 import tuning from '../data/tuning.json' with { type: 'json' }
 
 export const CAMPAIGN_KEY = 'pv-campaign'
-export const CAMPAIGN_VERSION = 2 // v2 (M5): the hangar; a v1 campaign upgrades
-/** [CMP-1] The campaign order. */
+export const CAMPAIGN_VERSION = 3 // v2 (M5): the hangar; v3 (D30): story levels, ranks and side rewards; older campaigns upgrade
+/** [CMP-1] The Survival sorties (the M1-M3 arenas), in order. */
 export const CAMPAIGN_ORDER = ['m1-yard', 'm3-foundry', 'm2-hive'] as const
+/** [CMP-8] The story levels, in order. */
+export const STORY_ORDER: readonly string[] = [...(levelsJson.levels as { id: string; num: number }[])].sort((a, b) => a.num - b.num).map((l) => l.id)
+type Rank = 'S' | 'A' | 'B' | 'C'
+const RANK_ORDER: Rank[] = ['S', 'A', 'B', 'C']
+/** [CMP-8] A Survival sortie opens with the story level that visits its place, or by the old order. */
+const SURVIVAL_GATE: Record<string, string> = { 'm3-foundry': 's03-foundry-line', 'm2-hive': 's05-brood-mound' }
 
 export interface Best { timeSec: number; armourPct: number }
 export interface Campaign {
@@ -28,6 +35,9 @@ export interface Campaign {
   skills: string[]
   xp: number
   difficulty: DifficultyId
+  // D30 story mode [CMP-8]
+  sides: Record<string, string[]> // per level, the side objectives already paid
+  ranks: Record<string, Rank> // per level, the best rank
 }
 
 export type CampaignRead = { ok: true; c: Campaign } | { ok: false; reason: string }
@@ -35,7 +45,7 @@ export type CampaignRead = { ok: true; c: Campaign } | { ok: false; reason: stri
 export const freshCampaign = (): Campaign => ({
   v: CAMPAIGN_VERSION, done: [], salvage: 0, loadout: { drones: ['pike', 'aegis'] }, best: {}, savedAt: 0,
   kit: 'vanguard', kits: ['vanguard'], fits: { vanguard: { ...kitById('vanguard').stock }, skirmisher: { ...kitById('skirmisher').stock } },
-  owned: [], skills: [], xp: 0, difficulty: 'pilot',
+  owned: [], skills: [], xp: 0, difficulty: 'pilot', sides: {}, ranks: {},
 })
 
 /** [HNG-1] The loadout the next sortie flies. */
@@ -87,11 +97,14 @@ export function toggleSkill(c: Campaign, id: string): string | null {
 /** [HNG-4] The SKIRMISHER kit opens with the first cleared sortie. */
 export const kitOpen = (c: Campaign, kit: KitId) => kit === 'vanguard' || c.kits.includes(kit)
 
-/** [CMP-1] Open when it is the first, or the one before it is done. */
+/** [CMP-1, CMP-8] A story level is open when it is the first or the one before it is done; a Survival sortie is
+ * open when it is the first, the one before it is done, or its story level is done. */
 export function isOpen(c: Campaign, id: string): boolean {
+  const k = STORY_ORDER.indexOf(id)
+  if (k >= 0) return k === 0 || c.done.includes(STORY_ORDER[k - 1])
   const i = CAMPAIGN_ORDER.indexOf(id as (typeof CAMPAIGN_ORDER)[number])
   if (i < 0) return false
-  return i === 0 || c.done.includes(CAMPAIGN_ORDER[i - 1])
+  return i === 0 || c.done.includes(CAMPAIGN_ORDER[i - 1]) || (SURVIVAL_GATE[id] !== undefined && c.done.includes(SURVIVAL_GATE[id]))
 }
 
 export function readCampaign(): CampaignRead {
@@ -102,14 +115,19 @@ export function readCampaign(): CampaignRead {
   try { raw = JSON.parse(text) } catch { return { ok: false, reason: 'The campaign save is damaged (it is not valid JSON).' } }
   const c = raw as Partial<Campaign>
   if (!c || typeof c !== 'object') return { ok: false, reason: 'The campaign save is damaged.' }
-  if (c.v !== 1 && c.v !== CAMPAIGN_VERSION) return { ok: false, reason: `The campaign save is version ${String(c.v)}; this build reads versions 1 and ${CAMPAIGN_VERSION}.` }
+  if (c.v !== 1 && c.v !== 2 && c.v !== CAMPAIGN_VERSION) return { ok: false, reason: `The campaign save is version ${String(c.v)}; this build reads versions 1 to ${CAMPAIGN_VERSION}.` }
   if (!Array.isArray(c.done) || typeof c.salvage !== 'number' || !c.loadout || !Array.isArray(c.loadout.drones) || typeof c.best !== 'object') return { ok: false, reason: 'The campaign save is damaged (a field is missing).' }
-  const ids = new Set(missions.missions.map((m) => m.id))
+  const ids = new Set([...missions.missions.map((m) => m.id), ...STORY_ORDER])
   const done = c.done.filter((d) => ids.has(d))
   const drones = c.loadout.drones.filter((d): d is DroneKind => d === 'pike' || d === 'aegis')
   const fresh = freshCampaign()
   const out: Campaign = { ...fresh, done, salvage: Math.max(0, c.salvage), loadout: { drones }, best: c.best ?? {}, savedAt: c.savedAt ?? 0 }
-  if (c.v === CAMPAIGN_VERSION) { // v2 fields, each checked; anything unknown falls back to the stock
+  if (c.v === CAMPAIGN_VERSION) { // v3 fields
+    const lv = new Set(STORY_ORDER)
+    for (const [id, list] of Object.entries((c.sides ?? {}) as Record<string, unknown>)) if (lv.has(id) && Array.isArray(list)) out.sides[id] = list.filter((x): x is string => typeof x === 'string')
+    for (const [id, r] of Object.entries((c.ranks ?? {}) as Record<string, unknown>)) if (lv.has(id) && RANK_ORDER.includes(r as Rank)) out.ranks[id] = r as Rank
+  }
+  if (c.v === 2 || c.v === CAMPAIGN_VERSION) { // v2 fields, each checked; anything unknown falls back to the stock
     out.kits = (Array.isArray(c.kits) ? c.kits : ['vanguard']).filter((k): k is KitId => KITS.some((x) => x.id === k))
     if (!out.kits.includes('vanguard')) out.kits.unshift('vanguard')
     out.kit = out.kits.includes(c.kit as KitId) ? (c.kit as KitId) : 'vanguard'
@@ -143,7 +161,11 @@ export function clearCampaign(): void {
   try { localStorage.removeItem(CAMPAIGN_KEY) } catch { /* storage refused */ }
 }
 
-export interface SortieResult { paid: number; opened: string | null; firstClear: boolean; best: boolean; kitOpened: boolean; xp: number }
+export interface SortieResult {
+  paid: number; opened: string | null; firstClear: boolean; best: boolean; kitOpened: boolean; xp: number
+  // story levels [CMP-8]
+  rank?: Rank; score?: number; bestRank?: boolean; parts: string[]; sidesNew: number; points: number
+}
 
 /** [CMP-4, CMP-7] Apply a finished sortie to the campaign: salvage, done, best. Returns what it paid and opened. */
 export function applySortie(c: Campaign, s: GameState): SortieResult {
@@ -171,5 +193,43 @@ export function applySortie(c: Campaign, s: GameState): SortieResult {
     const prev = c.best[id]
     if (!prev || r.timeSec < prev.timeSec) { c.best[id] = r; best = true }
   }
-  return { paid, opened, firstClear: won && !replay, best, kitOpened, xp: (won ? PILOT.xpWin : 0) + PILOT.xpPerKill * kills }
+  const res: SortieResult = { paid, opened, firstClear: won && !replay, best, kitOpened, xp: (won ? PILOT.xpWin : 0) + PILOT.xpPerKill * kills, parts: [], sidesNew: 0, points: 0 }
+  if (s.level) storyPayout(c, s, res, replay)
+  return res
+}
+
+/** [CMP-8] A story level pays by rank instead of by kills: its rank salvage, each side objective's reward the first
+ * time it is done (a part goes straight into the hangar, a skill reward is a skill point's worth of xp), and opens
+ * the next level. */
+function storyPayout(c: Campaign, s: GameState, res: SortieResult, replay: boolean): void {
+  const id = s.setup.missionId
+  const L = (levelsJson.levels as unknown as { id: string; sides: { id: string; reward: { salvage: number; part?: string; skill?: number } }[] }[]).find((l) => l.id === id)
+  const r = query.rank(s)
+  if (!L || !r) return
+  const won = s.status === 'won'
+  c.salvage -= res.paid // undo the kill pay worked out above
+  const T = tuning.campaign
+  const paidBefore = new Set(c.sides[id] ?? [])
+  const lv = s.level!
+  let sideSalvage = 0
+  L.sides.forEach((d, i) => {
+    if (lv.sides[i]?.state !== 'done') return
+    if (paidBefore.has(d.id)) return
+    res.sidesNew++
+    sideSalvage += d.reward.salvage
+    if (d.reward.part && !c.owned.includes(d.reward.part)) { c.owned.push(d.reward.part); res.parts.push(d.reward.part) }
+    if (d.reward.skill) { c.xp += d.reward.skill * PILOT.xpPerPoint; res.points += d.reward.skill }
+    paidBefore.add(d.id)
+  })
+  c.sides[id] = [...paidBefore]
+  const base = won ? r.salvage - L.sides.reduce((n, d, i) => n + (lv.sides[i]?.state === 'done' ? d.reward.salvage : 0), 0) : T.salvageLoss * s.stats.kills
+  res.paid = Math.round(base * (replay ? T.replayMul : 1)) + sideSalvage
+  c.salvage += res.paid
+  res.rank = r.rank
+  res.score = r.score
+  if (won) {
+    const prev = c.ranks[id]
+    if (!prev || RANK_ORDER.indexOf(r.rank) < RANK_ORDER.indexOf(prev)) { c.ranks[id] = r.rank; res.bestRank = true }
+    if (!replay) { const k = STORY_ORDER.indexOf(id); res.opened = k >= 0 && k + 1 < STORY_ORDER.length ? STORY_ORDER[k + 1] : null }
+  }
 }

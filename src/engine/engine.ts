@@ -1259,7 +1259,8 @@ function enemyStage(c: Ctx) {
     const dx = f.pos.x - e.pos.x, dz = f.pos.z - e.pos.z
     let d = Math.hypot(dx, dz)
     let ux = d > EPS ? dx / d : 0, uz = d > EPS ? dz / d : 0
-    const move = (v: { x: number; z: number }) => { mx = v.x; mz = v.z }
+    const rageK = e.raged ? T.story.eliteRageSpeed : 1 // [ELT-2]
+    const move = (v: { x: number; z: number }) => { mx = v.x * rageK; mz = v.z * rageK }
     // [ALY-3] an enemy sent at an ally goes for it until the frame comes close
     let foe: Ally | null = null
     if (s.level && e.allyTarget !== undefined) {

@@ -4,6 +4,9 @@ import tuning from '../src/data/tuning.json' with { type: 'json' }
 import missionsJson from '../src/data/missions.json' with { type: 'json' }
 import partsJson from '../src/data/parts.json' with { type: 'json' }
 import audioJson from '../src/data/audio.json' with { type: 'json' }
+import levelsJson from '../src/data/levels.json' with { type: 'json' }
+import { buildNav, depth, inner } from '../src/engine/nav.ts'
+import type { LevelDef } from '../src/engine/types.ts'
 import { existsSync } from 'node:fs'
 import { KITS, SLOTS, loadoutProblem, stockLoadout } from '../src/engine/loadout.ts'
 
@@ -138,10 +141,64 @@ for (const k of KITS) { const why = loadoutProblem(stockLoadout(k.id)); if (why)
   if (missing.length) warnings.push(`audio: ${missing.length} file(s) not generated yet (npm run audio:gen on the GPU PC), e.g. ${missing.slice(0, 3).join(', ')}`)
 }
 
+// --- D30 story levels [LVL-1..3]: ids, links, every point on its zone's ground, pillars clear of walls and points
+const levels = levelsJson.levels as unknown as LevelDef[]
+const partIds = new Set(partsJson.parts.map((p) => p.id))
+const levelSeen = new Set<string>()
+for (const L of levels) {
+  const at = (w: string) => `levels ${L.id}: ${w}`
+  if (levelSeen.has(L.id)) fail(at('duplicate id')); levelSeen.add(L.id)
+  if (missionsJson.missions.some((m) => m.id === L.id)) fail(at('clashes with a mission id'))
+  const zid = new Set(L.zones.map((z) => z.id))
+  if (zid.size !== L.zones.length) fail(at('duplicate zone id'))
+  const nav = buildNav(L, L.zones.map((z) => z.id))
+  const zonePiece = (id: string) => nav.pieces.find((pc) => pc.zone === L.zones.findIndex((z) => z.id === id))!
+  const inZone = (id: string, x: number, z: number, m: number) => inner(zonePiece(id), x, z, m) >= 0
+  if (!inZone(L.zones[0].id, L.start.x, L.start.z, 4)) fail(at('start is not 4 m inside the first zone'))
+  for (const k of L.links) {
+    if (!zid.has(k.a) || !zid.has(k.b)) { fail(at(`link ${k.a}-${k.b} names a missing zone`)); continue }
+    if (k.gate && !zid.has(k.gate)) fail(at(`link ${k.a}-${k.b} gate ${k.gate} is not a zone`))
+    if (!inZone(k.a, k.from.x, k.from.z, 3)) fail(at(`link ${k.a}-${k.b} does not start 3 m inside ${k.a}`))
+    if (!inZone(k.b, k.to.x, k.to.z, 3)) fail(at(`link ${k.a}-${k.b} does not end 3 m inside ${k.b}`))
+    if (!(k.w >= 10)) fail(at(`link ${k.a}-${k.b} narrower than 10 m`))
+  }
+  for (let i = 0; i + 1 < L.zones.length; i++) if (!L.links.some((k) => k.a === L.zones[i].id && k.b === L.zones[i + 1].id && k.gate === L.zones[i].id)) fail(at(`no gated link from ${L.zones[i].id} to ${L.zones[i + 1].id}`))
+  for (const z of L.zones) {
+    const zw = (w: string) => at(`${z.id}: ${w}`)
+    if (z.steps.length === 0) fail(zw('no steps'))
+    if (z.vents.length === 0) fail(zw('no vents'))
+    for (const p of z.pillars) if (!inZone(z.id, p.x, p.z, p.r + 8)) fail(zw(`pillar at ${p.x},${p.z} is within 8 m of the wall`))
+    const bossZone = z.steps.some((st) => st.do === 'boss')
+    if (bossZone) for (const p of z.pillars) if (!inZone(z.id, p.x, p.z, p.r + 2 * tuning.hive.radius + 1)) fail(zw(`pillar at ${p.x},${p.z} leaves the boss no room to pass the wall`))
+    const pts: [string, number, number][] = []
+    for (const v of z.vents) pts.push(['vent', v.x, v.z])
+    for (const st of z.steps) {
+      if ('x' in st) pts.push([st.do, st.x, st.z])
+      if ('targets' in st) for (const t of st.targets) pts.push(['target', t.x, t.z])
+      if ('charges' in st) for (const c of st.charges) pts.push(['charge', c.x, c.z])
+      if ('ally' in st) pts.push(['ally', st.ally.x, st.ally.z])
+      if ('exit' in st) pts.push(['exit', st.exit.x, st.exit.z])
+      if ('path' in st) for (const p of st.path) if (depth(nav, p.x, p.z, 3) < 0) fail(zw(`escort path point ${p.x},${p.z} is off the ground`))
+      if ('waves' in st && st.waves) for (const w of st.waves) for (const [k, v] of Object.entries(w)) if (typeof v === 'number' && k !== 'next' && k !== 'allyShare' && !(v >= 0)) fail(zw(`wave ${k} ${v}`))
+    }
+    for (const [what, x, zz] of pts) {
+      if (!inZone(z.id, x, zz, 2.5)) fail(zw(`${what} at ${x},${zz} is not 2.5 m inside the zone`))
+      for (const p of z.pillars) if (Math.hypot(x - p.x, zz - p.z) < p.r + 3.5) fail(zw(`${what} at ${x},${zz} is inside pillar ${p.x},${p.z}`))
+    }
+  }
+  const sideIds = new Set<string>()
+  for (const sd of L.sides) {
+    if (sideIds.has(sd.id)) fail(at(`duplicate side ${sd.id}`)); sideIds.add(sd.id)
+    if (sd.reward.part && !partIds.has(sd.reward.part)) fail(at(`side ${sd.id} rewards an unknown part ${sd.reward.part}`))
+    if ('zone' in sd && !zid.has(sd.zone)) fail(at(`side ${sd.id} names a missing zone`))
+    if (sd.do === 'collect') for (const it of sd.items) if (depth(nav, it.x, it.z, 2) < 0) fail(at(`side ${sd.id} item ${it.x},${it.z} is off the ground`))
+  }
+}
+
 for (const w of warnings) console.log(`warning: ${w}`)
 if (errors.length) {
   for (const e of errors) console.log(`FAIL: ${e}`)
   console.log(`${errors.length} problem(s)`)
   process.exit(1)
 }
-console.log(`ok: tuning values, ${missionsJson.missions.length} mission(s), ${seen.size} spec key references, ${partsJson.parts.length} parts and ${mods} hangar mods checked`)
+console.log(`ok: tuning values, ${missionsJson.missions.length} mission(s), ${levels.length} level(s), ${seen.size} spec key references, ${partsJson.parts.length} parts and ${mods} hangar mods checked`)

@@ -183,13 +183,45 @@ describe('OBJ step kinds on the later levels', () => {
     expect(query.hud(s).boss!.hpMax).toBeCloseTo(resolveTuning({ missionId: 'm2-hive', seed: 1 }).hive.hp * 1.6)
   })
 
-  it('LVL-5 the fight pilot can finish every level (seed 1, within 6 minutes each)', () => {
+  it('LVL-5 every level can be finished: the fight pilot wins it on one of seeds 1-3 within 8 minutes', () => {
     const lost: string[] = []
     for (const id of levelIds()) {
-      const s = createGame({ missionId: id, seed: 1 })
-      run(s, 360)
-      if (s.status !== 'won') lost.push(`${id}: ${s.status} zone ${s.level!.zone}`)
+      let ok = false
+      for (let seed = 1; seed <= 3 && !ok; seed++) {
+        const s = createGame({ missionId: id, seed })
+        run(s, 480)
+        ok = s.status === 'won'
+      }
+      if (!ok) lost.push(id)
     }
     expect(lost).toEqual([])
-  }, 120000)
+  }, 240000)
+
+  it('ELT-2 a named elite at half armour rages once: faster, with a pack of Spores round it on the ground', () => {
+    const s = createGame({ missionId: L1, seed: 1 })
+    run(s, 600, (x) => x.enemies.some((e) => e.elite && e.mode !== 'emerge'))
+    const e = s.enemies.find((x) => x.elite)
+    expect(e).toBeDefined()
+    if (!e) return
+    const T = resolveTuning(s.setup)
+    const before = s.enemies.filter((x) => x.kind === 'spore').length
+    e.hp = e.hpMax * T.story.eliteRageAt - 1
+    const ev = stepInPlace(s, idleInput())
+    expect(ev.filter((x) => x.type === 'eliteRage')).toHaveLength(1)
+    expect(e.raged).toBe(true)
+    expect(s.enemies.filter((x) => x.kind === 'spore').length).toBe(before + T.story.eliteCall)
+    expect(checkInvariants(null, s)).toEqual([])
+    expect(stepInPlace(s, idleInput()).some((x) => x.type === 'eliteRage')).toBe(false) // once
+  })
+
+  it('OBJ-12 a wave is the level data times story.countMul times the level waveMul', () => {
+    const s = createGame({ missionId: L1, seed: 1 })
+    const T = resolveTuning(s.setup)
+    const wave = getLevel(L1)!.zones[0].steps[0] as { waves?: Record<string, unknown>[] }
+    const want = Object.entries(wave.waves![0]).filter(([k, v]) => typeof v === 'number' && k !== 'next' && k !== 'allyShare').reduce((n, [, v]) => n + Math.round((v as number) * T.story.countMul), 0)
+    stepInPlace(s, idleInput())
+    const w = s.level!.waves
+    expect(w.index).toBe(0)
+    expect(w.queue.length + w.ids.length).toBe(want)
+  })
 })

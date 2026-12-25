@@ -14,6 +14,7 @@
     "sim": "node --experimental-strip-types tools/sim.ts",
     "e2e": "playwright test",
     "models:optimize": "node tools/models/optimize.mjs",
+    "sim:story": "node --experimental-strip-types tools/story-sim.ts",
     "audio:gen": "node tools/audio/gen-audio.mjs",
     "audio:measure": "node tools/audio/measure-audio.mjs"
   },

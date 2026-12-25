@@ -166,6 +166,7 @@ export interface Enemy {
   // D30 story mode; absent in Survival
   tag?: string // [OBJ-5] a destroy target's name ('tower', 'pump', 'node', ...); the client dresses it by this
   elite?: string // [ELT-1] a named elite's name
+  raged?: boolean // [ELT-2] it has passed half health: faster, and it has called its pack
   allyTarget?: number // [ALY-3] the ally this enemy goes for instead of the frame
   side?: string // [OBJ-9] the side objective this enemy belongs to
 }
@@ -276,6 +277,7 @@ export interface LevelDef {
   brief: string
   threats: string
   par: number // seconds for rank S time [RNK-1]
+  waveMul?: number // [OBJ-2] this level's own scale on story.countMul (missing = 1), set by the sim (SIM-3)
   start: { x: number; z: number; yaw: number }
   zones: ZoneDef[]
   links: LinkDef[]
@@ -363,6 +365,7 @@ export type GameEvent =
   | { type: 'planted'; index: number; pos: Vec3 } // [OBJ-7]
   | { type: 'blast'; pos: Vec3; radius: number }
   | { type: 'elite'; id: number; name: string; kind: EnemyKind } // [ELT-1]
+  | { type: 'eliteRage'; id: number; name: string; pos: Vec3 } // [ELT-2]
   | { type: 'boltFired'; id: number; from: Vec3 }
   | { type: 'dash'; dir: Vec2; cancel: DashCancel | null; chain: number }
   | { type: 'dodged'; source: EnemySource }

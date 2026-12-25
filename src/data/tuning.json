@@ -469,7 +469,7 @@
     "blastFrac": 0.45,
     "eliteHp": 3.5,
     "eliteRadius": 1.25,
-    "eliteStagger": 2,
+    "eliteStagger": 2, "eliteRageAt": 0.5, "eliteRageSpeed": 1.3, "eliteCall": 3, "countMul": 3.5,
     "rankS": 85,
     "rankA": 70,
     "rankB": 50,

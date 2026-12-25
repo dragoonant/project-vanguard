@@ -41,8 +41,19 @@ export class ChaseCamera {
       const disc = b * b - 4 * a * c
       if (c < 0 && disc >= 0) tMin = Math.min(tMin, (-b + Math.sqrt(disc)) / (2 * a))
     }
+    if (this.inside) { // [CAM-4] a story level: stop the boom where it would leave the walkable ground (plus a margin)
+      const steps = 12
+      for (let i = 1; i <= steps; i++) {
+        const t = i / steps
+        if (t >= tMin) break
+        if (this.inside(from.x + dx * t, from.z + dz * t) < -this.margin) { tMin = Math.max(0, (i - 1) / steps); break }
+      }
+    }
     return tMin < 1 ? from.clone().lerp(to, Math.max(0.15, tMin - 0.02)) : to
   }
+  /** [CAM-4] depth inside the level's walkable ground (negative outside), or null in an arena. */
+  inside: ((x: number, z: number) => number) | null = null
+  margin = 2.5
 
   /** Where the rendered camera sits (no shake): the start of the crosshair ray [GUN-3]. null before the first frame. */
   origin(): { x: number; y: number; z: number } | null {

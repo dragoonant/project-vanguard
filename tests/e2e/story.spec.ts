@@ -1,0 +1,98 @@
+// D30 story mode in the browser (spec sections 24-25): a level's own scenery, the fly-in, the story HUD, gates,
+// checkpoints and retry, the rank and the carrier's story list. Driven through window.__pv.advance (KB recipe 11).
+import { test, expect, type Page } from '@playwright/test'
+
+const errorsOf = (page: Page) => {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(String(e)))
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()) })
+  return errors
+}
+const fresh = async (page: Page, q = '') => {
+  await page.goto(`./?seed=1${q}`)
+  await page.waitForFunction(() => !!window.__pv)
+  await page.evaluate(() => { localStorage.removeItem('pv-save'); localStorage.removeItem('pv-campaign') })
+  await page.reload()
+  await page.waitForFunction(() => !!window.__pv)
+}
+/** Autopilot in 5 s steps until `done` holds or the level ends. */
+const fly = (page: Page, until: string, steps = 60) => page.evaluate(({ until, steps }) => {
+  const pv = window.__pv
+  pv.autopilot(true)
+  const done = new Function('s', `return ${until}`) as (s: unknown) => boolean
+  for (let i = 0; i < steps && pv.state().status === 'playing' && !done(pv.state()); i++) pv.advance(5)
+  return { status: pv.state().status, zone: pv.state().level?.zone ?? -1 }
+}, { until, steps })
+
+test('D30 (LVL-6..10, OBJ-13, CMP-8): STORY flies level 1 with its own scenery, the fly-in and the story HUD; a gate opens; the win pays a rank and opens level 2', async ({ page }) => {
+  const errors = errorsOf(page)
+  await fresh(page)
+  await expect(page.getByRole('button', { name: /^STORY/ })).toContainText('Level 01 · Landfall')
+  await page.getByRole('button', { name: /^STORY/ }).click()
+  await expect.poll(() => page.evaluate(() => window.__pv.screen())).toBe('play')
+  const lv = await page.evaluate(() => window.__pv.level())
+  expect(lv.id).toBe('s01-landfall')
+  expect(lv.card).toBe(true) // [LVL-10]
+  expect(lv.intro).toBeGreaterThan(0)
+  expect(lv.walls).toBeGreaterThan(40) // [LVL-7]
+  expect(lv.gates).toEqual([true, true]) // both gated links shut [LVL-8]
+  expect(lv.checkpoint).toBe(0)
+  const tick0 = await page.evaluate(() => window.__pv.state().tick)
+  await page.waitForTimeout(600)
+  expect(await page.evaluate(() => window.__pv.state().tick)).toBe(tick0) // the sim waits for the fly-in
+  const ri = await page.evaluate(() => window.__pv.renderInfo())
+  expect(ri.theme).toBe('yard')
+  expect(ri.contacts).toBeGreaterThan(100)
+  await page.evaluate(() => window.__pv.advance(1))
+  await expect(page.locator('[data-testid="story"]')).toBeVisible()
+  await expect(page.locator('.hud-story-text')).toHaveText('Clear the landing bays')
+  await expect(page.locator('.hud-top')).toContainText('ZONE 1 OF 3')
+  await page.screenshot({ path: 'test-results/d30-level1.png' })
+  // the first zone done: a checkpoint, and the gate out of it opens
+  expect((await fly(page, 's.level.zone >= 1')).zone).toBe(1)
+  const after = await page.evaluate(() => window.__pv.level())
+  expect(after.checkpoint).toBe(1)
+  await page.evaluate(() => window.__pv.advance(2)) // the membrane withers
+  expect((await page.evaluate(() => window.__pv.level())).gates[0]).toBe(false)
+  await expect(page.locator('.hud-marker')).toBeVisible()
+  // the rest of the level
+  expect((await fly(page, 'false')).status).toBe('won')
+  await page.evaluate(() => window.__pv.advance(3)) // the end screen comes 2.2 s after the result (a level renders slowly headless)
+  await expect.poll(() => page.evaluate(() => window.__pv.screen()), { timeout: 10000 }).toBe('end')
+  await expect(page.locator('[data-rank]')).toBeVisible()
+  await expect(page.locator('[data-stats]')).toContainText('Rank')
+  await expect(page.locator('[data-paid]')).toContainText('opened 02 Evacuation Road')
+  await page.screenshot({ path: 'test-results/d30-end.png' })
+  await page.getByRole('button', { name: 'RETURN TO CARRIER' }).click()
+  await expect(page.locator('[data-action="sortie:s01-landfall"]')).toContainText('RANK')
+  await expect(page.locator('[data-action="sortie:s02-evac-road"]')).toContainText('OPEN')
+  await expect(page.locator('[data-action="sortie:s03-foundry-line"]')).toContainText('LOCKED')
+  await page.locator('[data-action="sortie:s02-evac-road"]').click()
+  await expect(page.locator('[data-brief-obj]')).toContainText('STORY · LEVEL 02')
+  await expect(page.locator('.hub-side')).toHaveCount(3)
+  expect(errors).toEqual([])
+})
+
+test('D30 (CHK-1, CHK-2, CMP-8): a lost level offers RETRY FROM CHECKPOINT and resumes at the last finished zone with full armour; it pays nothing', async ({ page }) => {
+  const errors = errorsOf(page)
+  await fresh(page, '&mission=s01-landfall&nointro')
+  await page.evaluate(() => window.__pv.action('new'))
+  await expect.poll(() => page.evaluate(() => window.__pv.screen())).toBe('play')
+  expect((await fly(page, 's.level.zone >= 1')).zone).toBe(1)
+  const st = await page.evaluate(() => { const pv = window.__pv; pv.autopilot(false); pv.state().frame.hp = 0; pv.advance(0.1); return pv.state().status }) // the frame goes down (LVL-5)
+  expect(st).toBe('lost')
+  await page.evaluate(() => window.__pv.advance(3)) // the end screen comes 2.2 s after the result (a level renders slowly headless)
+  await expect.poll(() => page.evaluate(() => window.__pv.screen()), { timeout: 10000 }).toBe('end')
+  await expect(page.getByRole('button', { name: 'RETRY FROM CHECKPOINT' })).toBeVisible()
+  await expect(page.locator('[data-rank]')).toBeHidden()
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pv-campaign') ?? '{"salvage":0}').salvage ?? 0)).toBe(0)
+  await page.getByRole('button', { name: 'RETRY FROM CHECKPOINT' }).click()
+  await expect.poll(() => page.evaluate(() => window.__pv.screen())).toBe('play')
+  const s = await page.evaluate(() => { const st = window.__pv.state(); return { zone: st.level!.zone, retries: st.level!.retries, hp: st.frame.hp, status: st.status, gates: window.__pv.level().gates } })
+  expect(s.zone).toBe(1)
+  expect(s.retries).toBe(1)
+  expect(s.hp).toBeGreaterThan(50)
+  expect(s.status).toBe('playing')
+  expect(s.gates[0]).toBe(false) // the finished zone's gate stands open
+  expect(errors).toEqual([])
+})

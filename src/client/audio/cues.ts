@@ -83,6 +83,8 @@ export const MISSION_START: Record<string, string> = { 'm1-yard': 'm1-start', 'm
 
 export interface StoryContext {
   missionId: string
+  /** a story level (D30): its own start, zone and win lines [STORY-5] */
+  level?: boolean
   /** nests still alive after this event */
   nestsLeft: number
   hpFrac: number
@@ -98,7 +100,12 @@ export function lineFor(e: GameEvent, c: StoryContext): { id: string; bark: bool
     case 'kill': return e.kind === 'nest' ? { id: c.nestsLeft === 0 ? 'nest-last' : 'nest-down', bark: c.nestsLeft !== 0 } : null
     case 'phase': return { id: e.phase === 2 ? 'boss-enrage' : 'boss-core', bark: false }
     case 'bossDown': return { id: 'boss-down', bark: false }
-    case 'missionComplete': return c.missionId === 'm2-hive' ? null : { id: 'win', bark: false }
+    case 'missionComplete': return c.level ? { id: `${c.missionId}-win`, bark: false } : c.missionId === 'm2-hive' ? null : { id: 'win', bark: false }
+    case 'zoneDone': return c.level ? { id: `${c.missionId}-${e.id}`, bark: false } : null // [STORY-5] the next zone's brief
+    case 'elite': return { id: 'story-elite', bark: false }
+    case 'allyHit': return { id: 'story-ally-hit', bark: true }
+    case 'allyDown': return { id: 'story-ally-down', bark: false }
+    case 'sideDone': return { id: 'story-side', bark: true }
     case 'missionFailed': return { id: 'fail', bark: false }
     case 'overdriveStart': return { id: 'sync-overdrive', bark: true }
     case 'overheat': return { id: 'sync-overheat', bark: true }

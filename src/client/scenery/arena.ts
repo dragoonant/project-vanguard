@@ -87,40 +87,11 @@ export function buildArena(world: ArenaWorld, mission: MissionData): Arena {
 
   root.add(skyDome(T))
   const floor = ground(T, R)
-  const decals = groundDecals(T, mission, seed)
+  const decals = groundDecals(T, { cx: 0, cz: 0, size: (R + 12) * 2, R }, mission.arena.vents, seed)
   root.add(floor, decals)
 
-  // --- the pillars: exactly their collision cylinders, dressed by size
-  mission.arena.pillars.forEach((p, i) => {
-    const s = seed + i * 101
-    if (T.id === 'yard') {
-      if (p.r >= 5) tank(near, p.x, p.z, p.r, p.h, s)
-      else if (p.h / p.r >= 7) controlTower(near, p.x, p.z, p.r, p.h)
-      else {
-        const top = containerStack(near, p.x, p.z, p.r, p.h, s)
-        if (p.h > top + 1) { spire(near, p.x, p.z, top - 1.5, p.h, p.r * 0.62, s); roots(near, p.x, p.z, p.r * 0.9, top - 0.5, 4, s + 1) }
-      }
-    } else if (T.id === 'foundry') {
-      if (p.r >= 5) blastFurnace(near, p.x, p.z, p.r, p.h, s)
-      else smelter(near, p.x, p.z, p.r, p.h, s)
-    } else {
-      spire(near, p.x, p.z, 0, p.h, p.r * 0.95, s)
-      roots(near, p.x, p.z, p.r * 0.85, Math.min(p.h * 0.3, 6), 6, s + 1)
-      for (let k = 0; k < 4; k++) {
-        const a = rnd() * Math.PI * 2, d = p.r + 1.5 + rnd() * 2.5
-        pod(near, p.x + Math.cos(a) * d, 0, p.z + Math.sin(a) * d, 1 + rnd() * 0.8, s + 10 + k)
-      }
-    }
-  })
-
-  // --- the vents: hive mouths in every theme (the swarm comes out of them)
-  mission.arena.vents.forEach((v, i) => {
-    hiveMouth(near, v.x, v.z, seed + 500 + i)
-    for (let k = 0; k < 3; k++) {
-      const a = rnd() * Math.PI * 2, d = 8 + rnd() * 4
-      pod(near, v.x + Math.cos(a) * d, 0, v.z + Math.sin(a) * d, 0.7 + rnd() * 0.6, seed + 600 + i * 7 + k)
-    }
-  })
+  dressPillars(near, T, mission.arena.pillars, seed, rnd)
+  dressVents(near, mission.arena.vents, seed, rnd)
 
   edge(near, T, R, rnd)
   skyline(far, T, R, rnd)
@@ -135,7 +106,7 @@ export function buildArena(world: ArenaWorld, mission: MissionData): Arena {
   const nearG = near.build(mats)
   const farG = far.build(skylineMats(mats, T), false)
   root.add(nearG, farG)
-  const lights = ventLights(mission)
+  const lights = ventLights(mission.arena.vents)
   root.add(lights)
   const motes = makeMotes(T)
   root.add(motes.points)
@@ -160,7 +131,45 @@ export function buildArena(world: ArenaWorld, mission: MissionData): Arena {
   return root
 }
 
-function applyLight(world: ArenaWorld, T: Theme): void {
+
+/** [ART-1] The pillars: exactly their collision cylinders, dressed by size and theme. */
+export function dressPillars(near: Batcher, T: Theme, pillars: readonly { x: number; z: number; r: number; h: number }[], seed: number, rnd: () => number): void {
+  pillars.forEach((p, i) => {
+    const s = seed + i * 101
+    if (T.id === 'yard') {
+      if (p.r >= 5) tank(near, p.x, p.z, p.r, p.h, s)
+      else if (p.h / p.r >= 7) controlTower(near, p.x, p.z, p.r, p.h)
+      else {
+        const top = containerStack(near, p.x, p.z, p.r, p.h, s)
+        if (p.h > top + 1) { spire(near, p.x, p.z, top - 1.5, p.h, p.r * 0.62, s); roots(near, p.x, p.z, p.r * 0.9, top - 0.5, 4, s + 1) }
+      }
+    } else if (T.id === 'foundry') {
+      if (p.r >= 5) blastFurnace(near, p.x, p.z, p.r, p.h, s)
+      else smelter(near, p.x, p.z, p.r, p.h, s)
+    } else {
+      spire(near, p.x, p.z, 0, p.h, p.r * 0.95, s)
+      roots(near, p.x, p.z, p.r * 0.85, Math.min(p.h * 0.3, 6), 6, s + 1)
+      for (let k = 0; k < 4; k++) {
+        const a = rnd() * Math.PI * 2, d = p.r + 1.5 + rnd() * 2.5
+        pod(near, p.x + Math.cos(a) * d, 0, p.z + Math.sin(a) * d, 1 + rnd() * 0.8, s + 10 + k)
+      }
+    }
+  })
+
+}
+
+/** [ART-1] The vents: hive mouths in every theme (the swarm comes out of them). */
+export function dressVents(near: Batcher, vents: readonly { x: number; z: number }[], seed: number, rnd: () => number): void {
+  vents.forEach((v, i) => {
+    hiveMouth(near, v.x, v.z, seed + 500 + i)
+    for (let k = 0; k < 3; k++) {
+      const a = rnd() * Math.PI * 2, d = 8 + rnd() * 4
+      pod(near, v.x + Math.cos(a) * d, 0, v.z + Math.sin(a) * d, 0.7 + rnd() * 0.6, seed + 600 + i * 7 + k)
+    }
+  })
+}
+
+export function applyLight(world: ArenaWorld, T: Theme): void {
   world.scene.fog = new THREE.FogExp2(T.fog, T.fogDensity)
   world.scene.background = new THREE.Color(T.fog)
   world.sun.color.set(T.sun)
@@ -177,7 +186,7 @@ function applyLight(world: ArenaWorld, T: Theme): void {
 
 // ---------------------------------------------------------------- the edge of the arena
 
-function edge(b: Batcher, T: Theme, R: number, rnd: () => number): void {
+export function edge(b: Batcher, T: Theme, R: number, rnd: () => number): void {
   if (T.id === 'yard') {
     // a wall of long containers stacked one to three high, with T-walls in the gaps
     const n = 34
@@ -265,7 +274,7 @@ function edge(b: Batcher, T: Theme, R: number, rnd: () => number): void {
  * the foundry and spires over the mound. Its materials (`skylineMats`) haze each piece toward the sky behind it with
  * distance, thin the lit windows with it, and catch a rim of sky light on the edges.
  */
-function skyline(b: Batcher, T: Theme, R: number, rnd: () => number): void {
+export function skyline(b: Batcher, T: Theme, R: number, rnd: () => number): void {
   const rings = [
     { n: 22, r0: R + 50, r1: R + 82, h0: 24, h1: 66, w0: 11, w1: 20, tint: 0x84828e, detail: 2 },
     { n: 34, r0: R + 105, r1: R + 160, h0: 38, h1: 110, w0: 14, w1: 26, tint: 0xa09eaa, detail: 1 },
@@ -374,7 +383,7 @@ function stack(b: Batcher, x: number, z: number, h: number, r: number, rnd: () =
  * piece toward the sky texture just behind it with distance (so a far tower takes the horizon's colour, not a flat
  * fog), thinning the lit windows faster, and adding a rim of sky light on edges seen side-on.
  */
-function skylineMats(base: Materials, T: Theme): Materials {
+export function skylineMats(base: Materials, T: Theme): Materials {
   const pano = tex(T.sky)
   const out = { ...base }
   for (const key of ['facade', 'metal', 'dark', 'soot', 'chitin', 'glow', 'warm'] as const) {
@@ -437,7 +446,7 @@ function scatter(b: Batcher, T: Theme, mission: MissionData, rnd: () => number):
 
 // ---------------------------------------------------------------- sky, ground, decals
 
-function skyDome(T: Theme): THREE.Mesh {
+export function skyDome(T: Theme): THREE.Mesh {
   const geo = new THREE.SphereGeometry(520, 48, 24)
   const pano = tex(T.sky)
   pano.wrapT = THREE.ClampToEdgeWrapping
@@ -476,7 +485,7 @@ function skyDome(T: Theme): THREE.Mesh {
 }
 
 /** The floor: the theme's tiling surface, broken up by a large-scale tone map so the repeat does not show. */
-function ground(T: Theme, R: number): THREE.Mesh {
+export function ground(T: Theme, R: number): THREE.Mesh {
   const map = tex(T.ground)
   map.repeat.set(1, 1)
   const macro = macroNoise()
@@ -543,9 +552,10 @@ function macroNoise(): THREE.CanvasTexture {
  * One painted layer over the floor of the arena: yard markings and oil, or slag runs, or creep, plus scorch, tyre and
  * floodlight pools; its emissive twin lights the slag and the creep veins. 2048 px over the arena (about 8 cm a pixel).
  */
-function groundDecals(T: Theme, mission: MissionData, seed: number): THREE.Mesh {
-  const R = mission.arena.radius
-  const size = (R + 12) * 2
+export interface DecalArea { cx: number; cz: number; size: number; R: number }
+export function groundDecals(T: Theme, area: DecalArea, ventsW: readonly { x: number; z: number }[], seed: number): THREE.Mesh {
+  const { R, size } = area
+  const vents = ventsW.map((v) => ({ x: v.x - area.cx, z: v.z - area.cz })) // painted in the area's own frame
   const N = PHONE ? 1024 : 2048
   const k = N / size
   const px = (x: number) => (x + size / 2) * k
@@ -599,7 +609,7 @@ function groundDecals(T: Theme, mission: MissionData, seed: number): THREE.Mesh 
     for (let i = 0; i < 40; i++) blot(g, (rnd() - 0.5) * size, (rnd() - 0.5) * size, 3 + rnd() * 8, rnd() < 0.7 ? 'rgba(4,12,12,0.32)' : 'rgba(70,104,96,0.14)')
   }
   // creep spreading from every vent: pale membrane with branching cyan veins (glow in the emissive layer)
-  for (const v of mission.arena.vents) {
+  for (const v of vents) {
     blot(g, v.x, v.z, 15, T.id === 'hive' ? 'rgba(26,44,42,0.5)' : 'rgba(206,214,204,0.55)')
     for (let r = 0; r < 14; r++) {
       let x = v.x, z = v.z, h = rnd() * 6.28
@@ -618,16 +628,16 @@ function groundDecals(T: Theme, mission: MissionData, seed: number): THREE.Mesh 
   })
   const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), mat)
   m.rotation.x = -Math.PI / 2
-  m.position.y = 0.02
+  m.position.set(area.cx, 0.02, area.cz)
   m.receiveShadow = true
   m.renderOrder = 1
   m.name = 'scenery-decals'
   return m
 }
 
-function ventLights(mission: MissionData): THREE.Group {
+export function ventLights(vents: readonly { x: number; z: number }[]): THREE.Group {
   const g = new THREE.Group()
-  for (const v of mission.arena.vents) {
+  for (const v of vents) {
     const l = new THREE.PointLight(0x5ff3e0, 34, 28, 2)
     l.position.set(v.x, 2.2, v.z)
     g.add(l)
@@ -637,7 +647,7 @@ function ventLights(mission: MissionData): THREE.Group {
 
 // ---------------------------------------------------------------- air: ash, embers, spores; smoke over the foundry
 
-function makeMotes(T: Theme): { points: THREE.Points; update(t: number, cam: THREE.Vector3): void } {
+export function makeMotes(T: Theme): { points: THREE.Points; update(t: number, cam: THREE.Vector3): void } {
   const n = PHONE ? 500 : 1200
   const box = new THREE.Vector3(140, 46, 140)
   const pos = new Float32Array(n * 3), seedA = new Float32Array(n)
@@ -678,7 +688,7 @@ function makeMotes(T: Theme): { points: THREE.Points; update(t: number, cam: THR
 }
 
 /** Smoke rising from the foundry's big stacks: soft billboards that climb, spread and fade, lit from below. */
-function makeSmoke(R: number, seed: number): { group: THREE.Group; update(t: number): void } {
+export function makeSmoke(R: number, seed: number): { group: THREE.Group; update(t: number): void } {
   const group = new THREE.Group()
   const c = document.createElement('canvas'); c.width = c.height = 128
   const g = c.getContext('2d')!

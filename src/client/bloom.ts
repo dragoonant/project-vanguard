@@ -24,6 +24,9 @@ interface EnemyView {
   flashMat?: THREE.MeshBasicMaterial // per-enemy white-hot overlay on the chitin, lit on every hit
   extra?: THREE.Object3D // the kind's moving part: Bulwark shield, Mortar tube, Skimmer wings, nest sacs
   extra2?: THREE.Object3D
+  /** [ELT-2] a named elite: drawn at its larger size with a burning crest and a hotter glow */
+  elite?: string
+  size?: number
   mark: THREE.Mesh // [STG-2] the open ring over a staggered or recovering enemy
   model?: THREE.Object3D // the Hunyuan model (D15), once loaded; the procedural shapes hide
   modelMats?: THREE.MeshStandardMaterial[] // its per-enemy materials: their glow mask pulses with the tells
@@ -467,6 +470,36 @@ const MAKERS: Record<Enemy['kind'], () => EnemyView> = {
   hive: makeHive, plate: makePlate, sac: makeSac,
 }
 
+/** [ELT-2] A named elite is drawn at its own (larger) radius, with a ring of burning spines over its back and its glow
+ * turned hot: amber for the field elites, violet-white for the Bloom Sovereign. */
+function dressElite(v: EnemyView, e: Enemy): void {
+  v.elite = e.elite
+  const base = ((tuning as unknown as Record<string, { radius?: number }>)[e.kind]?.radius ?? e.radius) || 1
+  v.size = e.kind === 'hive' ? 1.18 : Math.max(1, e.radius / base)
+  const sovereign = e.kind === 'hive'
+  const hot = new THREE.Color(sovereign ? 0xd8a0ff : 0xffa040)
+  v.coreMat.emissive.copy(hot)
+  v.coreMat.emissiveIntensity *= 1.4
+  const crest = new THREE.Group()
+  const spineMat = new THREE.MeshStandardMaterial({ color: 0x1a1010, emissive: hot, emissiveIntensity: 1.6, roughness: 0.35 })
+  const r = (e.kind === 'hive' ? tuning.hive.radius : base) * 0.55
+  const n = sovereign ? 9 : 5
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2
+    const sp = new THREE.Mesh(new THREE.ConeGeometry(r * 0.12, r * (sovereign ? 1.1 : 0.8), 5), spineMat)
+    sp.position.set(Math.cos(a) * r * 0.5, r * (sovereign ? 2.1 : 1.6), Math.sin(a) * r * 0.5)
+    sp.rotation.set(Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5)
+    sp.castShadow = true
+    crest.add(sp)
+  }
+  crest.name = 'elite-crest'
+  v.body.add(crest)
+  tintElite(v)
+}
+function tintElite(v: EnemyView): void {
+  for (const m of v.modelMats ?? []) { m.emissive.copy(v.coreMat.emissive); m.emissiveIntensity = Math.max(m.emissiveIntensity, 1.2) }
+}
+
 /** Overlay every chitin mesh with an additive copy so one enemy can flash on a hit without touching the shared material. */
 function addHitFlash(v: EnemyView): void {
   const mat = new THREE.MeshBasicMaterial({ color: 0xfff4e0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })
@@ -681,14 +714,15 @@ export class BloomViews {
         this.views.set(e.id, v)
         this.parent.add(v.group)
       }
-      if (!v.model && TEMPLATES.has(v.kind)) attachModel(v)
+      if (e.elite && v.elite !== e.elite) dressElite(v, e)
+      if (!v.model && TEMPLATES.has(v.kind)) { attachModel(v); if (v.elite) tintElite(v) }
       v.group.position.set(e.pos.x, e.pos.y, e.pos.z)
       const toFrame = Math.atan2(framePos.x - e.pos.x, framePos.z - e.pos.z)
       v.group.rotation.y = e.kind === 'spore' || e.kind === 'lancer' ? toFrame : e.kind === 'nest' ? 0 : e.facing
       const def = (e.kind === 'plate' || e.kind === 'sac' ? tuning.hive : tuning[e.kind]) as unknown as { emergeSec: number; windupSec?: number; warnSec?: number; pounceWarnSec?: number }
       const emerge = e.mode === 'emerge' ? Math.min(1, e.t / def.emergeSec) : 1
       if (e.kind !== 'skimmer') v.group.position.y = e.pos.y - (1 - emerge) * 3.5
-      v.group.scale.setScalar(0.6 + 0.4 * emerge)
+      v.group.scale.setScalar((0.6 + 0.4 * emerge) * (v.size ?? 1))
       // gait
       const speed = Math.hypot(e.vel.x, e.vel.z)
       const rate = e.kind === 'hive' ? 2.4 : e.kind === 'spore' ? 14 : e.kind === 'stalker' ? 16 : e.kind === 'skimmer' ? 18 : e.kind === 'weaver' ? 9 : 5

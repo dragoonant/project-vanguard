@@ -321,6 +321,21 @@ Owner D9, 2026-12-22. These rules live in the client (`src/client/touch.ts`), wh
 - **ELT-1** A wave may bring a named elite: its kind with `story.eliteHp` times the armour and `story.eliteRadius` times the radius, its name on the HUD (event `elite`).
 - **SIM-3** On a level the pilots fight what they can see within 70 m and otherwise walk the zone graph to the marker; while fighting they are pulled back toward a charge, an escort, a defended ally or a crew.
 
+- **ELT-2** At `story.eliteRageAt` of its armour a named elite that is not a boss rages (event `eliteRage`): from then on it moves `story.eliteRageSpeed` times as fast, and it calls `story.eliteCall` Spores out of the ground round it, which belong to its wave.
+- **OBJ-12** A wave's counts are scaled by `story.countMul` times the level's own `waveMul` (missing = 1), rounded.
+- **SIM-4** Balance at `story.countMul` 3.5 with the per-level `waveMul` (8 seeds a level, 2026-12-25): the fighting autopilot wins 76/80 (95%; four levels at 7/8, the rest 8/8), the kite-only pilot 12/80 (15%; 0/8 on the Scar and the Hive Heart). No invariant fails on either boss level (8 seeds, both pilots); a boss zone's pillars leave the hive room to pass the wall (`validate:data`). The autopilot clears a level in 110-210 s against pars of 540-960 s, which are set for a person, at about three to five times its pace.
+
+## 25. Story mode: presentation and the carrier (LVL, CAM, CMP, STORY) - client
+- **LVL-6** A level builds its own scenery from its zones and links: one ground and one decal sheet over its extent, the pillars and vents dressed as in the arenas, a theme from its `theme` (yard, foundry and hive dress the rest: highway, spaceport and ridge as the yard, pumps and mines as the foundry, scar and heart as the hive, each with its own light and fog), the city between the zones, rubble on the ground clear of every objective, a skyline round its bounds and one contact-shadow bake over all of it.
+- **LVL-7** The walls stand on the edge of the finished ground (every link open), one piece every 4.6 m facing out: container stacks and sheds in the yard, sheds and pipe racks in the foundry, spires and rubble in the hive.
+- **LVL-8** A gated link is shut by a membrane where it leaves its zone; on `gate` it withers into the floor. After Continue or a retry the gates of finished zones stand open.
+- **LVL-9** The objectives are drawn where the engine has them: the allies (relay mast, evac convoy, a downed crew by its dropship, the rescue lifter, the engineer walker, the siege bore), a beacon column over a place to reach or a crew, charge pads whose ring fills as the charge goes in and blink once planted, the exit ring after the last charge, side crates and side crews. A rescue lifter comes down over the crew while the hold counts. A destroyed ally turns to a dark wreck.
+- **LVL-10** A level started from the beginning flies the camera down from high over the first zone onto the boom (3.4 s; any key, click or tap cuts it short; the autopilot and `?nointro` skip it) under a title card: level number, name, first zone. The simulation waits for the fly-in; `__pv.advance` skips it.
+- **OBJ-13** The story panel (top right) shows the zone, the step's text (sliding in when it changes), its progress (red when a limit or fuse runs), each ally's armour bar and the sides done. A diamond marks the objective on screen with its distance; off screen a chevron on the edge points to it. Allies and named elites within 90 m carry a name tag with an armour bar.
+- **CAM-4** On a level the boom stops where it would leave the walkable ground by more than 2.5 m.
+- **CMP-8** The carrier lists the story (ten levels, each open once the one before it is done, tagged with its best rank) above Survival (the three arenas; the Foundry Line also opens with level 3 and the Brood Mound with level 5). A won level pays `story.baseSalvage` plus its rank's salvage (replays at `campaign.replayMul`), and each side objective's reward once: salvage, a hangar part (owned at once) or a skill point (as pilot xp). A lost level pays nothing and offers RETRY FROM CHECKPOINT. The best rank per level and the sides paid are kept in the campaign (version 3; versions 1 and 2 upgrade). The title's STORY flies the next open level.
+- **STORY-5** Each level has an opening line, a line as each zone is done (the next zone's brief) and a closing line; elites, allies under fire or lost, and finished sides have shared lines.
+
 ## 16. Rulings log
 
 - RULING: HNG-4 | The SKIRMISHER kit flies the VANGUARD rig, slimmed and refinished | Its Hunyuan model from the A2 concept is queued under D15; the kit's numbers and play come first.
@@ -373,6 +388,10 @@ Owner D9, 2026-12-22. These rules live in the client (`src/client/touch.ts`), wh
 - RULING: MEL-3 | `strike` is emitted at every hit moment even with no hits; the Blade Rush emits it with step `'rush'` | The client draws the blade arc from it | provisional
 - RULING: ART-10 | No screen-space ambient occlusion, not even as a desktop High setting | It needs a second full render of the scene for depth and normals (about doubling draw calls) for a gain the baked contact map and the blobs already give where things meet the floor; revisit if the owner asks for it | provisional
 - RULING: ART-11 | Drones get no blob (they hover several metres up, where a blob would be faint) and the blobs ignore the sun's direction (straight down) | Blobs read as contact, not as cast shadows; the sun shadow map still casts the real shape | provisional
+- RULING: CMP-8 | A lost story level pays nothing, not even kill salvage | It can be retried from a checkpoint, and paying each failed attempt would reward losing on purpose.
+- RULING: CHK-1 | A level resumed with Continue retries from the moment it was saved, not from its last zone | The save holds one state; the checkpoint lives in memory for the session.
+- RULING: SIM-4 | The fighting pilot's story win rate is left above the 80% aimed at for the arenas | A loss in a level costs one zone, not the run, and the early levels teach; the kite pilot's 15% keeps the D17 rule that only fighting wins.
+- RULING: ELT-2 | A boss never rages; it has its own phases (HIV) | Two rage systems on one enemy would read as one muddled fight.
 
 ## Sources
 `docs/research/02-design-brief.md` (2026-12-22, sections 2, 3, 5, 7); the owner's decisions D1-D4 of 2026-12-22; 3d-game-generation `rules.md`, `recipe.md` section 11; tabletop-kb `virtually-off.md`.

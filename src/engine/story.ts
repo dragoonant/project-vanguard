@@ -85,12 +85,14 @@ function waveStage(c: StoryCtx, api: StoryApi) {
   if (w.index < w.list.length - 1 && (w.index < 0 || curDead || (cur?.next !== undefined && w.timer >= cur.next))) {
     w.index++
     const def = w.list[w.index]
-    w.queue = api.queue(def)
+    // [OBJ-2] the level data gives each wave's mix; story.countMul scales every count (the balance knob, SIM-3)
+    w.queue = api.queue(Object.fromEntries(Object.entries(def).map(([k, v]) => [k, typeof v === 'number' && k !== 'next' && k !== 'allyShare' ? Math.round(v * T.story.countMul * (L.waveMul ?? 1)) : v])) as unknown as WaveDef)
     w.timer = 0
     w.spawnTimer = 0
     if (def.elite) { // [ELT-1]
       const e = api.spawn(def.elite.kind, pickVent(c, w.index))
       e.hp *= T.story.eliteHp; e.hpMax = e.hp; e.radius *= T.story.eliteRadius
+      if (c.nav) clampInto(c.nav, e.pos, e.radius) // its larger body stays on the ground (INV-2)
       e.elite = def.elite.name
       w.ids.push(e.id)
       c.ev.push({ type: 'elite', id: e.id, name: def.elite.name, kind: def.elite.kind })
@@ -300,6 +302,7 @@ export function storyStage(c: StoryCtx, api: StoryApi) {
     if (zi === lv.zone) { lv.entered = true; lv.step = 0; startStep(c, api) }
   }
   sideStage(c, api)
+  eliteStage(c, api)
   if (lv.entered) {
     waveStage(c, api)
     lv.stepT += c.wdt
@@ -313,6 +316,25 @@ export function storyStage(c: StoryCtx, api: StoryApi) {
   }
   allyPush(c)
   if (lv.failed && s.status === 'playing') { s.status = 'lost'; c.ev.push({ type: 'missionFailed' }) }
+}
+
+/** [ELT-2] At half health a named elite (not a boss) rages: it moves faster from then on and calls a pack of Spores
+ * out of the ground around it. */
+function eliteStage(c: StoryCtx, api: StoryApi) {
+  const { s, T } = c
+  for (const e of [...s.enemies]) {
+    if (!e.elite || e.raged || e.kind === 'hive' || e.hp <= 0 || e.hp > e.hpMax * T.story.eliteRageAt) continue
+    e.raged = true
+    c.ev.push({ type: 'eliteRage', id: e.id, name: e.elite, pos: { ...e.pos } })
+    for (let i = 0; i < T.story.eliteCall && s.enemies.length < T.caps.enemies; i++) {
+      const a = (i / T.story.eliteCall) * Math.PI * 2 + rand(s) * 0.6
+      const p = { x: e.pos.x + Math.cos(a) * (e.radius + 4), z: e.pos.z + Math.sin(a) * (e.radius + 4) }
+      if (c.nav) clampInto(c.nav, p, 1)
+      const w = s.level?.waves
+      const sp = api.spawn('spore', p)
+      if (w) w.ids.push(sp.id) // the wave is not done until the pack is dead
+    }
+  }
 }
 
 function finishZone(c: StoryCtx) {

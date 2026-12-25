@@ -2,10 +2,14 @@
 // and the deterministic test hook window.__pv (KB recipe 11: drive tests through advance(sec), not wall-clock waits).
 import './style.css'
 import * as THREE from 'three'
-import { createGame, step, query, autopilot, idleInput } from './engine/index.ts'
+import { createGame, step, query, autopilot, idleInput, getMission, getLevel, retryFrom } from './engine/index.ts'
+import { depth } from './engine/nav.ts'
+import { buildLevel, type LevelArena } from './client/scenery/level.ts'
+import { StoryViews } from './client/objectives.ts'
+import type { StoryScreen } from './client/hud.ts'
+import type { LevelDef, MissionData } from './engine/types.ts'
 import type { GameEvent, GameState, PilotInput } from './engine/types.ts'
 import tuning from './data/tuning.json' with { type: 'json' }
-import missions from './data/missions.json' with { type: 'json' }
 import { createWorld, buildArena } from './client/world.ts'
 import { VanguardModel, preloadFrame, type ClipName } from './client/vanguard.ts'
 import type { Enemy } from './engine/types.ts'
@@ -18,7 +22,7 @@ import { HudView } from './client/hud.ts'
 import { PilotControls, MenuControls, endFrame, rumble, lastDevice, touch } from './client/input.ts'
 import { TouchControls } from './client/touch.ts'
 import { readSave, writeSave, clearSave, ago, storageError } from './client/save.ts'
-import { CAMPAIGN_ORDER, applySortie, clearCampaign, fitPart, frameLoadout, freshCampaign, isOpen, kitOpen, owns, partCost, pointsLeft, readCampaign, skillCost, toggleSkill, writeCampaign } from './client/campaign.ts'
+import { CAMPAIGN_ORDER, STORY_ORDER, applySortie, clearCampaign, fitPart, frameLoadout, freshCampaign, isOpen, kitOpen, owns, partCost, pointsLeft, readCampaign, skillCost, toggleSkill, writeCampaign } from './client/campaign.ts'
 import { DIFFICULTIES, KITS, PARTS, SKILLS, SLOTS, difficultyById, kitById, loadoutStats, loadoutTuning, mergeTuning, partById } from './engine/loadout.ts'
 import type { Slot } from './engine/loadout.ts'
 import type { Campaign, SortieResult } from './client/campaign.ts'
@@ -30,8 +34,11 @@ import { Comms } from './client/comms.ts'
 
 const DT = tuning.dt
 const params = new URLSearchParams(location.search)
-type Mission = (typeof missions.missions)[number]
-const missionById = (id: string | null): Mission => missions.missions.find((m) => m.id === id) ?? missions.missions[0]
+type Mission = MissionData
+/** A level's name without its number ("01 Landfall" -> "Landfall"), for places that show the number apart. */
+const bare = (name: string) => name.replace(/^\d+\s+/, '')
+/** [LVL-1] A Survival sortie or a story level, both seen through the engine's mission view. */
+const missionById = (id: string | null): Mission => { try { return getMission(id ?? 'm1-yard') } catch { return getMission('m1-yard') } }
 let MISSION: Mission = missionById(params.get('mission')) // ?mission=m2-hive opens on the boss
 
 // ---- rule 24: no long-press selection or callouts (CSS in base.css, listeners here) ----
@@ -43,13 +50,18 @@ document.addEventListener('contextmenu', (e) => { if (!editable(e.target)) e.pre
 const canvas = document.getElementById('view') as HTMLCanvasElement
 const ui = document.getElementById('ui') as HTMLElement
 const world = createWorld(canvas)
-let arena = buildArena(world, MISSION)
+/** [LVL-6] A story level builds its zones; a Survival sortie builds its arena. */
+const buildFor = (m: Mission) => { const L = getLevel(m.id); return L ? buildLevel(world, L) : buildArena(world, m) }
+let arena = buildFor(MISSION)
+let LEVEL: LevelDef | null = getLevel(MISSION.id)
 const hangar = buildHangar(world.scene, world.renderer)
 const blobs = new Blobs(world.scene) // [ART-11]
 // ---- the campaign (CMP-3) ----
 let campaignNote = ''
 let campaign: Campaign = (() => { const r = readCampaign(); if (r.ok) return r.c; campaignNote = `${r.reason} It was set aside; a new campaign starts here.`; return freshCampaign() })()
-let hubSel: string = CAMPAIGN_ORDER[0]
+/** [CMP-8] The next story level to fly: the first open one not yet done (the last level once all are). */
+const nextStory = (): string => STORY_ORDER.find((id) => isOpen(campaign, id) && !campaign.done.includes(id)) ?? STORY_ORDER[STORY_ORDER.length - 1]
+let hubSel: string = nextStory()
 let hubTab: 'sorties' | 'refit' | 'pilot' = 'sorties'
 let hubSlot: Slot = 'arms'
 let hubMsg = ''
@@ -67,9 +79,22 @@ const droneViews = new DroneViews(world.scene)
 const fx = new Fx(world.scene)
 const threats = new Threats(world.scene)
 const cam = new ChaseCamera()
-cam.obstacles = MISSION.arena.pillars
-cam.bound = MISSION.arena.radius + 3.2 // [CAM-3] short of the edge's container stacks
+/** [CAM-3, CAM-4] The boom stops short of the arena's edge, or of a level's walls. */
+function camFor(m: Mission): void {
+  cam.obstacles = m.arena.pillars
+  const nav = (arena as LevelArena).userData.nav
+  if (getLevel(m.id) && nav) { cam.bound = Infinity; cam.inside = (x, z) => depth(nav, x, z, 0) } else { cam.bound = m.arena.radius + 3.2; cam.inside = null }
+}
+camFor(MISSION)
 const hud = new HudView(ui)
+const storyViews = new StoryViews(world.scene) // [LVL-9]
+storyViews.setLevel(LEVEL)
+let checkpoint: GameState | null = null // [CHK-1] the state at the level's start or its last finished zone
+let introT = 0 // [LVL-10] the fly-in over the level before the pilot takes over
+let introDur = 1
+const levelCard = Object.assign(document.createElement('div'), { className: 'level-card' })
+levelCard.innerHTML = '<div class="lc-kicker"></div><div class="lc-name"></div><div class="lc-zone"></div>'
+ui.appendChild(levelCard)
 const controls = new PilotControls()
 const menuControls = new MenuControls()
 const touchControls = new TouchControls(ui)
@@ -82,7 +107,7 @@ const storyMark = (id: string): void => { try { localStorage.setItem(STORY_KEY, 
 function hubLine(afterSortie: boolean): void {
   const said = storySaid()
   if (!said.includes('vale-intro')) { storyMark('vale-intro'); comms.say('vale-intro'); return }
-  if (campaign.done.length >= CAMPAIGN_ORDER.length && !said.includes('vale-epilogue')) { storyMark('vale-epilogue'); comms.say('vale-epilogue'); return }
+  if ((campaign.done.includes('s05-brood-mound') || CAMPAIGN_ORDER.every((id) => campaign.done.includes(id))) && !said.includes('vale-epilogue')) { storyMark('vale-epilogue'); comms.say('vale-epilogue'); return }
   if (afterSortie) comms.say('rook-refit')
 }
 const VOL_STEPS = [1, 0.7, 0.4, 0]
@@ -232,7 +257,10 @@ function refreshTitle(): void {
   } else note.textContent = storageError ?? ''
   if (storageError) { note.textContent = storageError; note.classList.add('warn') }
   ;(screens.title.querySelector('[data-brief]') as HTMLElement).textContent = MISSION.brief
-  ;(screens.title.querySelector('[data-carrier-sub]') as HTMLElement).textContent = campaign.done.length ? `Campaign: ${campaign.done.length} of ${CAMPAIGN_ORDER.length} sorties cleared · salvage ${campaign.salvage}` : 'The campaign: sorties, briefings, refit'
+  const storyDone = STORY_ORDER.filter((id) => campaign.done.includes(id)).length
+  ;(screens.title.querySelector('[data-carrier-sub]') as HTMLElement).textContent = campaign.done.length ? `Story: ${storyDone} of ${STORY_ORDER.length} levels · salvage ${campaign.salvage}` : 'The story, Survival, briefings and refit'
+  const nx = getLevel(nextStory())
+  ;(screens.title.querySelector('[data-story-sub]') as HTMLElement).textContent = nx ? `Level ${String(nx.num).padStart(2, '0')} · ${bare(nx.name)}${campaign.done.includes(nx.id) ? ' · replay' : ''}` : ''
 }
 
 // ---- game flow ----
@@ -252,11 +280,30 @@ function resetViews(): void {
 function setMission(id: string): void {
   if (id === MISSION.id) return
   MISSION = missionById(id)
+  LEVEL = getLevel(MISSION.id)
   world.scene.remove(arena)
   arena.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh || (o as THREE.Points).isPoints) m.geometry.dispose() })
-  arena = buildArena(world, MISSION)
-  cam.obstacles = MISSION.arena.pillars
-  cam.bound = MISSION.arena.radius + 3.2
+  arena = buildFor(MISSION)
+  camFor(MISSION)
+}
+
+/** [LVL-8] Gates of finished zones stand open (after Continue or a retry). */
+function syncGates(): void {
+  const gates = (arena as LevelArena).userData.gates
+  if (!gates || !LEVEL || !state.level) return
+  for (const [i, g] of gates) g.visible = !state.level.done.includes(LEVEL.links[i].gate ?? '')
+}
+
+/** [LVL-10] The fly-in and the title card, for a level started from its beginning. */
+function startIntro(): void {
+  if (!LEVEL) { introT = 0; levelCard.classList.remove('show'); return }
+  const L = LEVEL
+  ;(levelCard.children[0] as HTMLElement).textContent = `LEVEL ${String(L.num).padStart(2, '0')} · ${L.zones.length} ZONES`
+  ;(levelCard.children[1] as HTMLElement).textContent = bare(L.name).toUpperCase()
+  ;(levelCard.children[2] as HTMLElement).textContent = L.zones[0].name
+  levelCard.classList.remove('show', 'out'); void levelCard.offsetWidth; levelCard.classList.add('show')
+  introDur = autopilotOn || params.has('nointro') ? 0 : 3.4
+  introT = introDur
 }
 
 function newGame(seed = Number(params.get('seed') ?? Math.floor(Math.random() * 1e9)), missionId = MISSION.id): void {
@@ -270,11 +317,15 @@ function newGame(seed = Number(params.get('seed') ?? Math.floor(Math.random() * 
   lastResult = null
   frameModel.setKit(campaign.kit)
   resetViews()
+  storyViews.setLevel(LEVEL)
+  checkpoint = LEVEL ? structuredClone(state) : null
+  syncGates()
+  startIntro()
   const saved = writeSave(state) // before the first frame is drawn (rule 22)
   lastSaveTick = state.tick
   show('play')
   comms.clear()
-  comms.say(MISSION_START[MISSION.id] ?? 'quick-start') // [STORY-2]
+  comms.say(MISSION_START[MISSION.id] ?? (LEVEL ? `${MISSION.id}-start` : 'quick-start')) // [STORY-2]
   if (saved) hud.say(MISSION.name.toUpperCase())
   else hud.say('SAVING IS OFF · STORAGE REFUSED', true) // never silent (SAV-3)
   hud.setHint(lastDevice === 'touch' ? '' : lastDevice === 'pad'
@@ -288,6 +339,10 @@ function continueGame(): void {
   state = read.save.snapshot
   setMission(state.setup.missionId)
   resetViews()
+  storyViews.setLevel(LEVEL)
+  checkpoint = LEVEL ? structuredClone(state) : null // [CHK-1] a continued level retries from where it was saved
+  syncGates()
+  introT = 0
   show('pause') // reopens on the same tick, paused
   hud.say('SYNC RESTORED')
 }
@@ -307,7 +362,8 @@ function pause(): void {
 
 function finish(): void {
   clearSave() // a finished game clears its save (rule 22)
-  if (!campaignApplied) { // [CMP-4, CMP-7] pay salvage, mark it done, open the next
+  const lostLevel = !!LEVEL && state.status !== 'won'
+  if (!campaignApplied && !lostLevel) { // [CMP-4, CMP-7] pay salvage, mark it done, open the next (a lost level pays nothing: it can be retried [CMP-8])
     campaignApplied = true
     lastResult = applySortie(campaign, state)
     if (lastResult.opened) hubSel = lastResult.opened
@@ -316,13 +372,28 @@ function finish(): void {
   const paidEl = screens.end.querySelector('[data-paid]') as HTMLElement
   const r = lastResult
   const openedName = r?.opened ? missionById(r.opened).name : ''
-  paidEl.textContent = r ? `Salvage +${r.paid} · pilot xp +${r.xp}${r.firstClear ? ' · first clear' : ''}${r.best ? ' · best time' : ''}${openedName ? ` · opened ${openedName}` : ''}${r.kitOpened ? ' · the SKIRMISHER kit is on the rack' : ''}` : ''
+  const partNames = r?.parts.map((id) => partById(id)?.name ?? id).join(', ')
+  paidEl.textContent = lostLevel ? (checkpoint ? 'Retry from the last checkpoint, or return to the carrier.' : '') : r ? `Salvage +${r.paid} · pilot xp +${r.xp}${r.firstClear ? ' · first clear' : ''}${r.best ? ' · best time' : ''}${r.bestRank ? ' · best rank' : ''}${partNames ? ` · new part: ${partNames}` : ''}${r.points ? ` · +${r.points} skill point` : ''}${openedName ? ` · opened ${openedName}` : ''}${r.kitOpened ? ' · the SKIRMISHER kit is on the rack' : ''}` : ''
   const h = query.hud(state)
   const won = state.status === 'won'
   ;(screens.end.querySelector('[data-result]') as HTMLElement).textContent = won ? 'SYNC HELD' : 'SYNC LOST'
-  ;(screens.end.querySelector('[data-sub]') as HTMLElement).textContent = won ? (MISSION.id === 'm2-hive' ? `${MISSION.name}: the mound is dead.` : `${MISSION.name}: the yard is clear.`) : `${MISSION.name}: the frame went down.`
+  ;(screens.end.querySelector('[data-sub]') as HTMLElement).textContent = LEVEL
+    ? (won ? `${MISSION.name}: complete.` : `${MISSION.name}: ${state.level?.failed ?? 'the frame went down'}.`)
+    : won ? (MISSION.id === 'm2-hive' ? `${MISSION.name}: the mound is dead.` : `${MISSION.name}: the yard is clear.`) : `${MISSION.name}: the frame went down.`
+  ;(screens.end.querySelector('[data-action="retry"]') as HTMLElement).hidden = !(lostLevel && checkpoint)
+  const rk = LEVEL ? query.rank(state) : null
+  const rankEl = screens.end.querySelector('[data-rank]') as HTMLElement
+  rankEl.hidden = !(rk && won)
+  if (rk && won) { rankEl.textContent = rk.rank; rankEl.dataset.rank = rk.rank }
   const st = h.stats
-  const rows: [string, string][] = [
+  const storyRows: [string, string][] = LEVEL && state.level ? [
+    ['Rank', won && rk ? `${rk.rank} · ${rk.score}` : '-'],
+    ['Level time', `${Math.floor(state.level.time / 60)}:${String(Math.floor(state.level.time % 60)).padStart(2, '0')} · par ${Math.floor(LEVEL.par / 60)}:${String(LEVEL.par % 60).padStart(2, '0')}`],
+    ['Zones', `${state.level.done.length} / ${LEVEL.zones.length}`],
+    ['Side objectives', `${state.level.sides.filter((x) => x.state === 'done').length} / ${LEVEL.sides.length}`],
+    ['Retries', String(state.level.retries)],
+  ] : []
+  const rows: [string, string][] = [...storyRows,
     ['Time', `${Math.floor(h.timeSec / 60)}:${String(Math.floor(h.timeSec % 60)).padStart(2, '0')}`],
     ['Kills', String(st.kills)],
     ['Armour left', `${Math.round((h.hp / h.hpMax) * 100)}%`],
@@ -424,32 +495,52 @@ function refreshHub(): void {
   const hub = screens.hub
   const list = hub.querySelector('[data-sorties]') as HTMLElement
   list.textContent = ''
-  CAMPAIGN_ORDER.forEach((id, i) => {
-    const m = missionById(id)
+  const head = (t: string) => list.appendChild(Object.assign(document.createElement('div'), { className: 'hub-group', textContent: t }))
+  const entry = (id: string, label: string, tagFor: (open: boolean) => string) => {
     const open = isOpen(campaign, id)
     const b = document.createElement('button')
     b.dataset.action = `sortie:${id}`
     b.classList.toggle('locked', !open)
     b.classList.toggle('sel', id === hubSel)
-    const tag = campaign.done.includes(id) ? 'CLEARED' : open ? (i === CAMPAIGN_ORDER.length - 1 ? 'BOSS' : 'OPEN') : 'LOCKED'
     b.innerHTML = `<span class="tag"></span>`
-    ;(b.firstChild as HTMLElement).textContent = tag
-    b.appendChild(document.createTextNode(m.name.toUpperCase()))
+    ;(b.firstChild as HTMLElement).textContent = tagFor(open)
+    b.appendChild(document.createTextNode(label))
     list.appendChild(b)
-  })
+  }
+  head('STORY · THE PUSH TO THE HIVE HEART') // [CMP-8]
+  for (const id of STORY_ORDER) {
+    const L = getLevel(id)!
+    const boss = L.zones.some((z) => z.steps.some((st) => st.do === 'boss'))
+    entry(id, `${String(L.num).padStart(2, '0')} · ${bare(L.name).toUpperCase()}`, (open) => campaign.done.includes(id) ? `RANK ${campaign.ranks[id] ?? '-'}` : open ? (boss ? 'BOSS' : 'OPEN') : 'LOCKED')
+  }
+  head('SURVIVAL · HOLD AS LONG AS YOU CAN') // [CMP-1]
+  CAMPAIGN_ORDER.forEach((id, i) => entry(id, missionById(id).name.toUpperCase(), (open) => campaign.done.includes(id) ? 'CLEARED' : open ? (i === CAMPAIGN_ORDER.length - 1 ? 'BOSS' : 'OPEN') : 'LOCKED'))
   const m = missionById(hubSel)
   const open = isOpen(campaign, hubSel)
-  const obj = m.objective === 'nests' ? 'OBJECTIVE · DESTROY EVERY NEST' : m.objective === 'boss' ? 'OBJECTIVE · KILL THE BROOD MOUND' : `OBJECTIVE · HOLD THE YARD · ${m.surges.length} SURGES`
+  const HL = getLevel(hubSel)
+  const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.round(t) % 60).padStart(2, '0')}`
+  const obj = HL ? `STORY · LEVEL ${String(HL.num).padStart(2, '0')} · ${HL.zones.length} ZONES · PAR ${clock(HL.par)}` : m.objective === 'nests' ? 'SURVIVAL · DESTROY EVERY NEST' : m.objective === 'boss' ? 'SURVIVAL · KILL THE BROOD MOUND' : `SURVIVAL · HOLD THE YARD · ${m.surges.length} SURGES`
   ;(hub.querySelector('[data-brief-obj]') as HTMLElement).textContent = obj
   ;(hub.querySelector('[data-brief-name]') as HTMLElement).textContent = m.name
   ;(hub.querySelector('[data-brief-text]') as HTMLElement).textContent = m.brief
   ;(hub.querySelector('[data-brief-threats]') as HTMLElement).textContent = `Threats: ${m.threats}`
   const best = campaign.best[hubSel]
-  ;(hub.querySelector('[data-brief-best]') as HTMLElement).textContent = best ? `Best: ${Math.floor(best.timeSec / 60)}:${String(best.timeSec % 60).padStart(2, '0')} · armour ${best.armourPct}%` : ''
+  const bestEl = hub.querySelector('[data-brief-best]') as HTMLElement
+  bestEl.textContent = best ? `Best: ${clock(best.timeSec)} · armour ${best.armourPct}%${HL && campaign.ranks[hubSel] ? ` · rank ${campaign.ranks[hubSel]}` : ''}` : ''
+  if (HL) { // [OBJ-9] the side objectives and what each pays (once)
+    const paid = new Set(campaign.sides[hubSel] ?? [])
+    for (const sd of HL.sides) {
+      const p = sd.reward.part ? partById(sd.reward.part)?.name : ''
+      const row = document.createElement('div')
+      row.className = `hub-side${paid.has(sd.id) ? ' paid' : ''}`
+      row.textContent = `${paid.has(sd.id) ? '✓' : '◇'} ${sd.text} · ${sd.reward.salvage} salvage${p ? ` · ${p}` : ''}${sd.reward.skill ? ' · skill point' : ''}`
+      bestEl.appendChild(row)
+    }
+  }
   const launch = hub.querySelector('[data-action="launch"]') as HTMLButtonElement
   launch.disabled = !open
-  launch.textContent = open ? 'LAUNCH' : 'LOCKED · CLEAR THE SORTIE BEFORE IT'
-  ;(hub.querySelector('[data-record]') as HTMLElement).textContent = `CLEARED ${campaign.done.length} / ${CAMPAIGN_ORDER.length} · SALVAGE ${campaign.salvage} · ${kitById(campaign.kit).name} · ${difficultyById(campaign.difficulty).name} · DRONES ${campaign.loadout.drones.length ? campaign.loadout.drones.map((d) => d.toUpperCase()).join(' + ') : 'NONE'}`
+  launch.textContent = open ? 'LAUNCH' : HL ? 'LOCKED · CLEAR THE LEVEL BEFORE IT' : 'LOCKED · CLEAR THE SORTIE BEFORE IT'
+  ;(hub.querySelector('[data-record]') as HTMLElement).textContent = `STORY ${STORY_ORDER.filter((id) => campaign.done.includes(id)).length} / ${STORY_ORDER.length} · SALVAGE ${campaign.salvage} · ${kitById(campaign.kit).name} · ${difficultyById(campaign.difficulty).name} · DRONES ${campaign.loadout.drones.length ? campaign.loadout.drones.map((d) => d.toUpperCase()).join(' + ') : 'NONE'}`
   for (const k of ['pike', 'aegis'] as const) (hub.querySelector(`[data-action="drone-${k}"]`) as HTMLElement).classList.toggle('on', campaign.loadout.drones.includes(k))
   ;(hub.querySelector('[data-diff]') as HTMLElement).innerHTML = ''
   const dif = difficultyById(campaign.difficulty)
@@ -491,6 +582,29 @@ function handleAction(action: string): void {
       break
     }
     case 'continue': continueGame(); break
+    case 'story': { // [CMP-8] the next story level, straight from the title
+      const id = nextStory()
+      const go = () => { closeModal(); clearSave(); newGame(undefined, id) }
+      if (readSave()?.ok) openModal('confirm', 'Start the next story level? The saved sortie will be discarded.', go)
+      else go()
+      break
+    }
+    case 'retry': { // [CHK-2] back to the last checkpoint, armour and heat restored
+      if (!checkpoint || !LEVEL) break
+      state = retryFrom(checkpoint, state)
+      checkpoint = structuredClone(state)
+      campaignApplied = false
+      lastResult = null
+      resetViews()
+      storyViews.setLevel(LEVEL)
+      syncGates()
+      introT = 0
+      writeSave(state)
+      lastSaveTick = state.tick
+      show('play')
+      hud.say('CHECKPOINT · SYNC RESTORED')
+      break
+    }
     case 'carrier': { const fromEnd = screen === 'end'; refreshHub(); show('hub'); comms.clear(); hubLine(fromEnd); break }
     case 'tab-sorties': hubTab = 'sorties'; refreshHub(); break
     case 'tab-refit': hubTab = 'refit'; hubMsg = ''; refreshHub(); break
@@ -516,7 +630,7 @@ function handleAction(action: string): void {
       else go()
       break
     }
-    case 'reset-campaign': openModal('confirm', 'Start the campaign again? Every cleared sortie, salvage and best time is lost.', () => { clearCampaign(); campaign = freshCampaign(); hubSel = CAMPAIGN_ORDER[0]; closeModal(); refreshHub() }); break
+    case 'reset-campaign': openModal('confirm', 'Start the campaign again? Every cleared sortie, salvage and best time is lost.', () => { clearCampaign(); campaign = freshCampaign(); hubSel = nextStory(); closeModal(); refreshHub() }); break
     case 'discard': openModal('confirm', 'Discard the saved sortie? This cannot be undone.', () => { clearSave(); closeModal(); refreshTitle(); setFocus(0) }); break
     case 'controls': openModal('controls'); break
     case 'close': closeModal(); break
@@ -539,6 +653,10 @@ document.addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest('button[data-action]') as HTMLButtonElement | null
   if (b) handleAction(b.dataset.action!)
 })
+// [LVL-10] any key, click or tap skips the fly-in
+const skipIntro = () => { if (screen === 'play' && introT > 0) introT = Math.min(introT, 0.35) }
+window.addEventListener('keydown', skipIntro)
+canvas.addEventListener('pointerdown', skipIntro)
 document.addEventListener('mouseover', (e) => {
   const b = (e.target as HTMLElement).closest('button[data-action]') as HTMLButtonElement | null
   if (b) { const i = buttons().indexOf(b); if (i >= 0) setFocus(i) }
@@ -560,7 +678,7 @@ const enemyPos = (id: number) => state.enemies.find((x) => x.id === id)?.pos ?? 
 function present(events: GameEvent[]): void {
   for (const e of events) {
     for (const c of cuesFor(e, { framePos: state.frame.pos, enemyPos })) audioEngine.sfx(c.id, c) // [AUD-2]
-    const line = lineFor(e, { missionId: MISSION.id, nestsLeft: state.enemies.filter((x) => x.kind === 'nest' && x.hp > 0).length, hpFrac: state.frame.hp / tuning.frame.hpMax })
+    const line = lineFor(e, { missionId: MISSION.id, level: !!LEVEL, nestsLeft: state.enemies.filter((x) => x.kind === 'nest' && x.hp > 0).length, hpFrac: state.frame.hp / tuning.frame.hpMax })
     if (line) comms.say(line.id, line.bark) // [STORY-3]
     switch (e.type) {
       case 'shot':
@@ -633,7 +751,7 @@ function present(events: GameEvent[]): void {
         break
       case 'spawn': fx.emerge(e.pos); break
       case 'partBreak': fx.shatter(e.pos); fx.burst(e.pos, e.kind === 'plate' ? 5 : 3.5); cam.kick(e.kind === 'plate' ? 10 : 6); rumble(0.8, 0.6, 260); hud.say(e.kind === 'plate' ? 'PLATE BROKEN' : 'SAC BURST', true); break
-      case 'phase': hud.alert(e.phase === 2 ? 'THE MOUND ENRAGES' : 'CORE EXPOSED', 2.2); cam.kick(14); rumble(1, 1, 500); break
+      case 'phase': hud.alert(e.phase === 2 ? (LEVEL?.id === 's10-hive-heart' ? 'THE SOVEREIGN ENRAGES' : 'THE MOUND ENRAGES') : 'CORE EXPOSED', 2.2); cam.kick(14); rumble(1, 1, 500); break
       case 'bossDown': fx.breakBlast(e.pos, 16); fx.burst(e.pos, 12); fx.shatter(e.pos); cam.kick(22); rumble(1, 1, 900); hud.alert('BROOD MOUND DOWN', 3); break
       case 'dash':
         if (e.cancel) frameModel.onCancel(e.cancel) // before onDash: the afterimage keeps the pose it cut from
@@ -651,7 +769,20 @@ function present(events: GameEvent[]): void {
       case 'overheat': hud.say('OVERHEAT · VENTING', true); fx.vent(state.frame.pos); rumble(0.5, 0.2, 300); break
       case 'vented': hud.say('REACTOR STABLE'); break
       case 'surge': hud.say(`SURGE ${e.index + 1} OF ${e.of} INBOUND`, true); save(); break
-      case 'missionComplete': hud.say('SWARM BURNED OUT', true); endTimer = 2.2; break
+      case 'missionComplete': hud.say(LEVEL ? 'LEVEL COMPLETE' : 'SWARM BURNED OUT', true); endTimer = 2.2; break
+      case 'gate': (arena as LevelArena).userData.openGate?.(e.link); hud.alert('ROUTE OPEN', 1.4); break // [LVL-8]
+      case 'zoneDone': // [CHK-1] the checkpoint: kept for a retry and saved
+        checkpoint = structuredClone(state)
+        save()
+        hud.say('CHECKPOINT')
+        break
+      case 'sideDone': hud.say('SIDE OBJECTIVE COMPLETE'); break
+      case 'sideFailed': hud.say('SIDE OBJECTIVE LOST', true); break
+      case 'allyDown': { const a = state.level?.allies.find((x) => x.id === e.id); hud.say(`${(a?.name ?? 'ALLY').toUpperCase()} DOWN`, true); fx.explode(e.pos); break }
+      case 'planted': hud.say('CHARGE SET'); break
+      case 'blast': fx.explode(e.pos); fx.shake = Math.max(fx.shake, 1.2); rumble(1, 0.8, 500); break
+      case 'elite': hud.alert(e.name.toUpperCase(), 2.2); break // [ELT-1]
+      case 'eliteRage': hud.alert(`${e.name.toUpperCase()} ENRAGED`, 1.8); fx.shake = Math.max(fx.shake, 0.8); cam.kick(6); break // [ELT-2]
       case 'missionFailed': hud.say('SYNC LOST', true); endTimer = 2.2; break
       case 'lock': break
     }
@@ -840,7 +971,17 @@ function draw(dt: number): void {
     }
     cam.motion(fr.gait === 'skate' || fr.gait === 'dash' ? Math.min(1, Math.hypot(fr.vel.x, fr.vel.z) / tuning.frame.moveSpeed) : 0, fr.dash !== null, dt)
     cam.apply(world.camera, state.frame.pos, dt, fx.shake)
+    if (introT > 0 && screen === 'play') { // [LVL-10] a falling arc from high over the first zone down onto the boom
+      const u = 1 - introT / introDur, k = u * u * (3 - 2 * u)
+      const f = state.frame.pos
+      const a = state.frame.yaw + Math.PI + (1 - k) * 1.6
+      const r = 70 * (1 - k) + 1, y = 55 * (1 - k)
+      tmp.set(f.x - Math.sin(a) * r, y, f.z - Math.cos(a) * r)
+      world.camera.position.lerp(tmp, 1 - k * k)
+      world.camera.lookAt(f.x, 3 * k, f.z)
+    }
     if (pinnedCam) { world.camera.position.copy(pinnedCam.eye); world.camera.lookAt(pinnedCam.at) }
+    storyViews.sync(state, dt)
   }
   castBlobs(true)
   fx.update(dt)
@@ -860,6 +1001,7 @@ function draw(dt: number): void {
     if (lockV.z < 1) painted.push({ x: (lockV.x * 0.5 + 0.5) * window.innerWidth, y: (-lockV.y * 0.5 + 0.5) * window.innerHeight })
   }
   hud.update(h, dt, lockScreen, fx.flash, painted)
+  hud.story(h, h.story && screen !== 'title' ? storyScreen(h) : null)
   // [DIR-2] incoming tells that are off screen get a chevron on the edge, pointing their way
   incoming = incoming.filter((t) => t.until > time && screen === 'play')
   const chevrons: { x: number; y: number; angle: number; k: number }[] = []
@@ -883,6 +1025,33 @@ function draw(dt: number): void {
   canvas.classList.toggle('slowmo', h.slowmo)
   arena.userData.update(dt, world.camera.position) // [ART-5] ash, embers or spores round the camera; smoke; vent light
   world.render()
+}
+
+/** [OBJ-10] The objective marker and the ally and elite tags, projected for this frame. */
+const projV = new THREE.Vector3()
+function storyScreen(h: ReturnType<typeof query.hud>): StoryScreen {
+  const W = window.innerWidth, H = window.innerHeight
+  const sc: StoryScreen = { marker: null, tags: [] }
+  const st = h.story!
+  if (st.marker && introT <= 0) {
+    projV.set(st.marker.x, 3, st.marker.z).project(world.camera)
+    const behind = projV.z > 1
+    let x = projV.x, y = projV.y
+    if (behind) { x = -x; y = -y }
+    const on = !behind && Math.abs(x) < 0.9 && Math.abs(y) < 0.82
+    const m = on ? 1 : Math.max(Math.abs(x) / 0.9, Math.abs(y) / 0.82, 1e-6)
+    const ex = x / m, ey = y / m
+    sc.marker = { x: (ex * 0.5 + 0.5) * W, y: (-ey * 0.5 + 0.5) * H, on, angle: Math.atan2(ex, ey), dist: Math.hypot(st.marker.x - state.frame.pos.x, st.marker.z - state.frame.pos.z) }
+  }
+  const tag = (x: number, y: number, z: number, name: string, frac: number, ally: boolean) => {
+    projV.set(x, y, z).project(world.camera)
+    if (projV.z > 1 || Math.abs(projV.x) > 1 || Math.abs(projV.y) > 1) return
+    if (Math.hypot(x - state.frame.pos.x, z - state.frame.pos.z) > 90) return
+    sc.tags.push({ x: (projV.x * 0.5 + 0.5) * W, y: (-projV.y * 0.5 + 0.5) * H, name, frac, ally })
+  }
+  for (const a of st.allies) if (a.state !== 'dead') tag(a.x, a.kind === 'relay' ? 19 : 7, a.z, a.name, a.hp / a.hpMax, true)
+  for (const e of state.enemies) if (e.elite && e.hp > 0) tag(e.pos.x, e.pos.y + e.radius * 2 + 2.5, e.pos.z, e.elite, e.hp / e.hpMax, false)
+  return sc
 }
 
 function menuTick(dt: number): void {
@@ -909,7 +1078,8 @@ function loop(now: number): void {
   last = now
   menuTick(dt)
   let ticks = 0
-  if (screen === 'play' && !frozen) {
+  if (introT > 0 && screen === 'play' && !frozen) { introT = Math.max(0, introT - dt); if (introT === 0) levelCard.classList.add('out') }
+  if (screen === 'play' && !frozen && introT <= 0) {
     // hit-stop: a heavy blow freezes the action for a few frames so it lands with weight
     if (hitStop > 0) { hitStop = Math.max(0, hitStop - dt) } else acc += dt
     while (acc >= DT && ticks < 8) { tickOnce(); acc -= DT; ticks++ }
@@ -951,11 +1121,22 @@ declare global {
       blobs(): { x: number; z: number; r: number; a: number }[]
       footY(): number[]
       pin(eye: [number, number, number] | null, at?: [number, number, number]): void
+      level(): { id: string | null; gates: boolean[]; allies: number; walls: number; card: boolean; intro: number; checkpoint: number | null }
     }
   }
 }
 window.__pv = {
   bloomModels: () => bloomModelsLoaded(),
+  /** Test hook [LVL-6..10, CHK-1]: the level's gates (shown = shut), ally views, wall pieces, the title card, the fly-in left and the checkpoint's zone. */
+  level: () => ({
+    id: LEVEL?.id ?? null,
+    gates: [...((arena as LevelArena).userData.gates?.values() ?? [])].map((g) => g.visible),
+    allies: storyViews.allyCount(),
+    walls: (arena as LevelArena).userData.walls ?? 0,
+    card: levelCard.classList.contains('show'),
+    intro: introT,
+    checkpoint: checkpoint?.level?.zone ?? null,
+  }),
   /** Test hook: hold the camera at eye looking at at (play screen), or null to give it back to the chase camera. */
   pin(eye: [number, number, number] | null, at?: [number, number, number]) {
     pinnedCam = eye && at ? { eye: new THREE.Vector3(...eye), at: new THREE.Vector3(...at) } : null
@@ -982,12 +1163,14 @@ window.__pv = {
     return { ...one, textures: r.info.memory.textures, geometries: r.info.memory.geometries, arenaTris: Math.round(arena.userData.tris), theme: arena.userData.theme, contacts: arena.userData.contacts, bakeMs: arena.userData.bakeMs, ms: (performance.now() - t0) / 20 }
   },
   advance(sec: number) {
+    introT = 0 // tests drive the sim directly; the fly-in is skipped
     const n = Math.round(sec / DT)
     for (let i = 0; i < n && screen === 'play'; i++) {
       tickOnce()
       fx.update(DT)
       if (endTimer > 0 && (endTimer -= DT) <= 0) finish()
     }
+    arena.userData.update(Math.max(0, sec - DT), world.camera.position) // the scenery's own clock (a gate withering) keeps up
     draw(DT)
     endFrame()
     return { tick: state.tick, status: state.status }

@@ -747,6 +747,429 @@
       "text": "Shield broken. Target open.",
       "file": "audio/voice/sync-shield.mp3",
       "voiceDesign": "A calm synthetic female machine voice: a war machine's onboard system, even pacing, clear diction, emotionless, slightly processed."
+    },
+    {
+      "id": "s01-landfall-start",
+      "speaker": "vale",
+      "event": "level 01 start",
+      "enabled": true,
+      "text": "Vanguard, Meridian. Kessler Yard is ours if you can take it. Clear the bays, burn the stacks, and get that relay mast talking.",
+      "file": "audio/voice/s01-landfall-start.mp3",
+      "voiceDesign": "A woman in her forties with a low, level alto: a carrier operations officer, calm and precise under pressure, unhurried, warm underneath, speaking over a military radio."
+    },
+    {
+      "id": "s01-landfall-bays",
+      "speaker": "rook",
+      "event": "level 01 bays cleared",
+      "enabled": true,
+      "text": "Bays are quiet. The stacks are next, and they're crawling.",
+      "file": "audio/voice/s01-landfall-bays.mp3",
+      "voiceDesign": "A man in his thirties with a warm baritone: a frame engineer on a carrier deck, quick and dry-humoured, a little tired, speaking over a military radio."
+    },
+    {
+      "id": "s01-landfall-stacks",
+      "speaker": "vale",
+      "event": "level 01 stacks cleared",
+      "enabled": true,
+      "text": "Nests are ash. Get up to the relay mast and keep it standing while it calls us down.",
+      "file": "audio/voice/s01-landfall-stacks.mp3",
+      "voiceDesign": "A woman in her forties with a low, level alto: a carrier operations officer, calm and precise under pressure, unhurried, warm underneath, speaking over a military radio."
+    },
+    {
+      "id": "s01-landfall-win",
+      "speaker": "vale",
+      "event": "level 01 complete",
+      "enabled": true,
+      "text": "Signal's clean. Meridian is on final approach. Welcome to the belt, Vanguard.",
+      "file": "audio/voice/s01-landfall-win.mp3",
+      "voiceDesign": "A woman in her forties with a low, level alto: a carrier operations officer, calm and precise under pressure, unhurried, warm underneath, speaking over a military radio."
+    },
+    {
+      "id": "s02-evac-road-start",
+      "speaker": "vale",
+      "event": "level 02 start",
+      "enabled": true,
+      "text": "Three thousand people on that convoy. Clear the depot, then walk it down the road. It doesn't stop for anything but you.",
+      "file": "audio/voice/s02-evac-road-start.mp3",
+      "voiceDesign": "A woman in her forties with a low, level alto: a carrier operations officer, calm and precise under pressure, unhurried, warm underneath, speaking over a military radio."
+    },
+    {
+      "id": "s02-evac-road-depot",
+      "speaker": "rook",
+      "event": "level 02 depot cleared",
+      "enabled": true,
+      "text": "Depot's clear. Convoy's rolling. Stay on its flank.",
+      "file": "audio/voice/s02-evac-road-depot.mp3",
+      "voiceDesign": "A man in his thirties with a warm baritone: a frame engineer on a carrier deck, quick and dry-humoured, a little tired, speaking over a military radio."
+    },
+    {
+      "id": "s02-evac-road-road",
+      "speaker": "vale",
+      "event": "level 02 road done",
+      "enabled": true,
+      "text": "Overpass is grown shut. Burn it open before the convoy stalls under it.",
+      "file": "audio/voice/s02-evac-road-road.mp3",
+      "voiceDesign": "A woman in her forties with a low, level alto: a carrier operations officer, calm and precise under pressure, unhurried, warm underneath, speaking over a military radio."
+    },
+    {
+      "id": "s02-evac-road-overpass",
+      "speaker": "rook",
+      "event": "level 02 overpass open",
+      "enabled": true,
+      "text": "She's through. Last stretch to the lift. Keep them off her.",
+      "file": "audio/voice/s02-evac-road-overpass.mp3",
+      "voiceDesign": "A man in his thirties with a warm baritone: a frame engineer on a carrier deck, quick and dry-humoured, a little tired, speaking over a military radio."
+    },
+    {
+      "id": "s02-evac-road-win",
+      "speaker": "vale",
+      "event": "level 02 complete",
+      "enabled": true,
+      "text": "Convoy is on the lift. Every one of them. That's the best thing anyone's done all week.",
+      "file": "audio/voice/s02-evac-road-win.mp3",
+      "voiceDesign": "A woman in her forties with a low, level alto: a carrier operations officer, calm and precise under pressure, unhurried, warm underneath, speaking over a military radio."
+    },
+    {
+      "id": "s03-foundry-line-start",
+      "speaker": "vale",
+      "event": "level 03 start",
+      "enabled": true,
+      "text": "The Foundry Line is warm, so the Bloom loves it. Burn the nests, then blow the furnace vents and collapse the whole hall on them.",
+      "file": "audio/voice/s03-foundry-line-start.mp3",
+      "voiceDesign": "A woman in her forties with a low, level alto: a carrier operations officer, calm and precise under pressure, unhurried, warm underneath, speaking over a military radio."
+    },
+    {
+      "id": "s03-foundry-line-slag",
+      "speaker": "rook",
+      "event": "level 03 slag cleared",
+      "enabled": true,
+      "text": "Slag yard's clear. Four nests up the line. Mind the heat.",
+      "file": "audio/voice/s03-foundry-line-slag.mp3",
+      "voiceDesign": "A man in his thirties with a warm baritone: a frame engineer on a carrier deck, quick and dry-humoured, a little tired, speaking over a military radio."
+    },
+    {
+      "id": "s03-foundry-line-line",
+      "speaker": "rook",
+      "event": "level 03 nests burned",
+      "enabled": true,
+      "text": "Line's dead. Charges are on your frame. Three vents, then run.",
+      "file": "audio/voice/s03-foundry-line-line.mp3",
+      "voiceDesign": "A man in his thirties with a warm baritone: a frame engineer on a carrier deck, quick and dry-humoured, a little tired, speaking over a military radio."
+    },
+    {
+      "id": "s03-foundry-line-furnace",
+      "speaker": "vale",
+      "event": "level 03 furnace blown",
+      "enabled": true,
+      "text": "Hall's coming down. Get to the rail spur and hold the pad for the lifter.",
+      "file": "audio/voice/s03-foundry-line-furnace.mp3",
+      "voiceDesign": "A woman in her forties with a low, level alto: a carrier operations officer, calm and precise under pressure, unhurried, warm underneath, speaking over a military radio."
+    },
+    {
+      "id": "s03-foundry-line-win",
+      "speaker": "vale",
+      "event": "level 03 complete",
+      "enabled": true,
+      "text": "Lifter's up and the Foundry is a crater. Good burn.",
+      "file": "audio/voice/s03-foundry-line-win.mp3",
+      "voiceDesign": "A woman in her forties with a low, level alto: a carrier operations officer, calm and precise under pressure, unhurried, warm underneath, speaking over a military radio."
+    },
+    {
+      "id": "s04-lumen-start",
+      "speaker": "vale",
+      "event": "level 04 start",
+      "enabled": true,
+      "text": "Two dropships went down at Lumen. Their crews are alive and calling. Reach them before the swarm does.",
+      "file": "audio/voice/s04-lumen-start.mp3",
+      "voiceDesign": "A woman in her forties with a low, level alto: a carrier operations officer, calm and precise under pressure, unhurried, warm underneath, speaking over a military radio."
+    },
+    {
+      "id": "s04-lumen-apron",
+      "speaker": "rook",
+      "event": "level 04 apron cleared",
+      "enabled": true,
+      "text": "Apron's clear. Alpha's beacon is close. Go.",
+      "file": "audio/voice/s04-lumen-apron.mp3",
+      "voiceDesign": "A man in his thirties with a warm baritone: a frame engineer on a carrier deck, quick and dry-humoured, a little tired, speaking over a military radio."
+    },
+    {
+      "id": "s04-lumen-alpha",
+      "speaker": "vale",
+      "event": "level 04 alpha lifted",
+      "enabled": true,
+      "text": "Alpha crew is aboard. Bravo is past the fuel field. Don't light anything you can't outrun.",
+      "file": "audio/voice/s04-lumen-alpha.mp3",
+      "voiceDesign": "A woman in her forties with a low, level alto: a carrier operations officer, calm and precise under pressure, unhurried, warm underneath, speaking over a military radio."
+    },
+    {
+      "id": "s04-lumen-fuel",
+      "speaker": "rook",
+      "event": "level 04 fuel field cleared",
+      "enabled": true,
+      "text": "Through the field. Bravo's flare is up. Hold them till the lifter's down.",
+      "file": "audio/voice/s04-lumen-fuel.mp3",
+      "voiceDesign": "A man in his thirties with a warm baritone: a frame engineer on a carrier deck, quick and dry-humoured, a little tired, speaking over a military radio."
+    },
+    {
+      "id": "s04-lumen-win",
+      "speaker": "vale",
+      "event": "level 04 complete",
+      "enabled": true,
+      "text": "Both crews home. You're making a habit of this, Vanguard.",
+      "file": "audio/voice/s04-lumen-win.mp3",
+      "voiceDesign": "A woman in her forties with a low, level alto: a carrier operations officer, calm and precise under pressure, unhurried, warm underneath, speaking over a military radio."
+    },
+    {
+      "id": "s05-brood-mound-start",
+      "speaker": "vale",
+      "event": "level 05 start",
+      "enabled": true,
+      "text": "This is where they come from. Three spore towers shield the mound. Break them, then break it.",
+      "file": "audio/voice/s05-brood-mound-start.mp3",
+      "voiceDesign": "A woman in her forties with a low, level alto: a carrier operations officer, calm and precise under pressure, unhurried, warm underneath, speaking over a military radio."
+    },
+    {
+      "id": "s05-brood-mound-district",
+      "speaker": "rook",
+      "event": "level 05 district cleared",
+      "enabled": true,
+      "text": "District's open. Towers ahead. Their shield drops with each one.",
+      "file": "audio/voice/s05-brood-mound-district.mp3",
+      "voiceDesign": "A man in his thirties with a warm baritone: a frame engineer on a carrier deck, quick and dry-humoured, a little tired, speaking over a military radio."
+    },
+    {
+      "id": "s05-brood-mound-towers",
+      "speaker": "vale",
+      "event": "level 05 towers down",
+      "enabled": true,
+      "text": "Shield's down. The mound is moving. Kill it.",
+      "file": "audio/voice/s05-brood-mound-towers.mp3",
+      "voiceDesign": "A woman in her forties with a low, level alto: a carrier operations officer, calm and precise under pressure, unhurried, warm underneath, speaking over a military radio."
+    },
+    {
+      "id": "s05-brood-mound-win",
+      "speaker": "vale",
+      "event": "level 05 complete",
+      "enabled": true,
+      "text": "The mound is dead. But the swarm isn't. Something else is still thinking for them.",
+      "file": "audio/voice/s05-brood-mound-win.mp3",
+      "voiceDesign": "A woman in her forties with a low, level alto: a carrier operations officer, calm and precise under pressure, unhurried, warm underneath, speaking over a military radio."
+    },
+    {
+      "id": "s06-reservoir-start",
+      "speaker": "rook",
+      "event": "level 06 start",
+      "enabled": true,
+      "text": "My crew's at the spillway. We need the gate open before the pumps feed the whole belt. Cover us.",
+      "file": "audio/voice/s06-reservoir-start.mp3",
+      "voiceDesign": "A man in his thirties with a warm baritone: a frame engineer on a carrier deck, quick and dry-humoured, a little tired, speaking over a military radio."
+    },
+    {
+      "id": "s06-reservoir-spill",
+      "speaker": "rook",
+      "event": "level 06 spillway open",
+      "enabled": true,
+      "text": "Gate's open! Three pumps down the channels, and they're on a clock. Burn them.",
+      "file": "audio/voice/s06-reservoir-spill.mp3",
+      "voiceDesign": "A man in his thirties with a warm baritone: a frame engineer on a carrier deck, quick and dry-humoured, a little tired, speaking over a military radio."
+    },
+    {
+      "id": "s06-reservoir-channels",
+      "speaker": "vale",
+      "event": "level 06 pumps burned",
+      "enabled": true,
+      "text": "Pumps are dead. Something big is nesting in the intake. Clear it.",
+      "file": "audio/voice/s06-reservoir-channels.mp3",
+      "voiceDesign": "A woman in her forties with a low, level alto: a carrier operations officer, calm and precise under pressure, unhurried, warm underneath, speaking over a military radio."
+    },
+    {
+      "id": "s06-reservoir-win",
+      "speaker": "rook",
+      "event": "level 06 complete",
+      "enabled": true,
+      "text": "Water's running clean. Thanks for keeping my people breathing.",
+      "file": "audio/voice/s06-reservoir-win.mp3",
+      "voiceDesign": "A man in his thirties with a warm baritone: a frame engineer on a carrier deck, quick and dry-humoured, a little tired, speaking over a military radio."
+    },
+    {
+      "id": "s07-signal-hill-start",
+      "speaker": "vale",
+      "event": "level 07 start",
+      "enabled": true,
+      "text": "We need a fix on the hive heart. The engineer walker can raise the Signal Hill relay. Get it to the top.",
+      "file": "audio/voice/s07-signal-hill-start.mp3",
+      "voiceDesign": "A woman in her forties with a low, level alto: a carrier operations officer, calm and precise under pressure, unhurried, warm underneath, speaking over a military radio."
+    },
+    {
+      "id": "s07-signal-hill-hillroad",
+      "speaker": "rook",
+      "event": "level 07 summit reached",
+      "enabled": true,
+      "text": "Walker's on the summit. The relay charges in three stages. They'll hear it.",
+      "file": "audio/voice/s07-signal-hill-hillroad.mp3",
+      "voiceDesign": "A man in his thirties with a warm baritone: a frame engineer on a carrier deck, quick and dry-humoured, a little tired, speaking over a military radio."
+    },
+    {
+      "id": "s07-signal-hill-win",
+      "speaker": "vale",
+      "event": "level 07 complete",
+      "enabled": true,
+      "text": "We have the fix. The heart is under the Scar. Now we know where to go.",
+      "file": "audio/voice/s07-signal-hill-win.mp3",
+      "voiceDesign": "A woman in her forties with a low, level alto: a carrier operations officer, calm and precise under pressure, unhurried, warm underneath, speaking over a military radio."
+    },
+    {
+      "id": "s08-burrows-start",
+      "speaker": "vale",
+      "event": "level 08 start",
+      "enabled": true,
+      "text": "The Bloom has been digging under the belt. There's a mining shift trapped below. Go down and bring them up.",
+      "file": "audio/voice/s08-burrows-start.mp3",
+      "voiceDesign": "A woman in her forties with a low, level alto: a carrier operations officer, calm and precise under pressure, unhurried, warm underneath, speaking over a military radio."
+    },
+    {
+      "id": "s08-burrows-shaft",
+      "speaker": "rook",
+      "event": "level 08 shaft cleared",
+      "enabled": true,
+      "text": "Shaft head's clear. Egg chambers below. Burn every one.",
+      "file": "audio/voice/s08-burrows-shaft.mp3",
+      "voiceDesign": "A man in his thirties with a warm baritone: a frame engineer on a carrier deck, quick and dry-humoured, a little tired, speaking over a military radio."
+    },
+    {
+      "id": "s08-burrows-chambers",
+      "speaker": "vale",
+      "event": "level 08 chambers burned",
+      "enabled": true,
+      "text": "Chambers are ash. The miners are at the lift gallery. Hold it while they go up.",
+      "file": "audio/voice/s08-burrows-chambers.mp3",
+      "voiceDesign": "A woman in her forties with a low, level alto: a carrier operations officer, calm and precise under pressure, unhurried, warm underneath, speaking over a military radio."
+    },
+    {
+      "id": "s08-burrows-win",
+      "speaker": "vale",
+      "event": "level 08 complete",
+      "enabled": true,
+      "text": "Miners are topside. The burrows are sealed. One wall left between us and the heart.",
+      "file": "audio/voice/s08-burrows-win.mp3",
+      "voiceDesign": "A woman in her forties with a low, level alto: a carrier operations officer, calm and precise under pressure, unhurried, warm underneath, speaking over a military radio."
+    },
+    {
+      "id": "s09-the-scar-start",
+      "speaker": "vale",
+      "event": "level 09 start",
+      "enabled": true,
+      "text": "The heart sits under the Scar, behind a wall of living chitin. Burn the wall's nodes and take the bore down the throat.",
+      "file": "audio/voice/s09-the-scar-start.mp3",
+      "voiceDesign": "A woman in her forties with a low, level alto: a carrier operations officer, calm and precise under pressure, unhurried, warm underneath, speaking over a military radio."
+    },
+    {
+      "id": "s09-the-scar-camp",
+      "speaker": "rook",
+      "event": "level 09 camp secured",
+      "enabled": true,
+      "text": "Camp's ours. Four nodes on the wall. Make it bleed.",
+      "file": "audio/voice/s09-the-scar-camp.mp3",
+      "voiceDesign": "A man in his thirties with a warm baritone: a frame engineer on a carrier deck, quick and dry-humoured, a little tired, speaking over a military radio."
+    },
+    {
+      "id": "s09-the-scar-edge",
+      "speaker": "vale",
+      "event": "level 09 wall broken",
+      "enabled": true,
+      "text": "The wall is open. Walk the bore down the throat and keep it alive while it cuts.",
+      "file": "audio/voice/s09-the-scar-edge.mp3",
+      "voiceDesign": "A woman in her forties with a low, level alto: a carrier operations officer, calm and precise under pressure, unhurried, warm underneath, speaking over a military radio."
+    },
+    {
+      "id": "s09-the-scar-win",
+      "speaker": "vale",
+      "event": "level 09 complete",
+      "enabled": true,
+      "text": "The bore is through. The heart is right below you. Rest while you can.",
+      "file": "audio/voice/s09-the-scar-win.mp3",
+      "voiceDesign": "A woman in her forties with a low, level alto: a carrier operations officer, calm and precise under pressure, unhurried, warm underneath, speaking over a military radio."
+    },
+    {
+      "id": "s10-hive-heart-start",
+      "speaker": "vale",
+      "event": "level 10 start",
+      "enabled": true,
+      "text": "This is it, Vanguard. Force the gate, break the ganglia, and kill the thing that thinks for the swarm.",
+      "file": "audio/voice/s10-hive-heart-start.mp3",
+      "voiceDesign": "A woman in her forties with a low, level alto: a carrier operations officer, calm and precise under pressure, unhurried, warm underneath, speaking over a military radio."
+    },
+    {
+      "id": "s10-hive-heart-gate",
+      "speaker": "rook",
+      "event": "level 10 gate forced",
+      "enabled": true,
+      "text": "Gate's down. Three ganglia feeding the heart. Cut them.",
+      "file": "audio/voice/s10-hive-heart-gate.mp3",
+      "voiceDesign": "A man in his thirties with a warm baritone: a frame engineer on a carrier deck, quick and dry-humoured, a little tired, speaking over a military radio."
+    },
+    {
+      "id": "s10-hive-heart-ganglia",
+      "speaker": "vale",
+      "event": "level 10 ganglia broken",
+      "enabled": true,
+      "text": "It's starving. It knows you're coming. Finish it.",
+      "file": "audio/voice/s10-hive-heart-ganglia.mp3",
+      "voiceDesign": "A woman in her forties with a low, level alto: a carrier operations officer, calm and precise under pressure, unhurried, warm underneath, speaking over a military radio."
+    },
+    {
+      "id": "s10-hive-heart-win",
+      "speaker": "vale",
+      "event": "level 10 complete",
+      "enabled": true,
+      "text": "The Sovereign is dead. The swarm is breaking apart across the whole belt. Come home, Vanguard. That's an order.",
+      "file": "audio/voice/s10-hive-heart-win.mp3",
+      "voiceDesign": "A woman in her forties with a low, level alto: a carrier operations officer, calm and precise under pressure, unhurried, warm underneath, speaking over a military radio."
+    },
+    {
+      "id": "story-elite",
+      "speaker": "rook",
+      "event": "named elite appears",
+      "enabled": true,
+      "text": "That one's bigger. Named contact. Watch it.",
+      "file": "audio/voice/story-elite.mp3",
+      "voiceDesign": "A man in his thirties with a warm baritone: a frame engineer on a carrier deck, quick and dry-humoured, a little tired, speaking over a military radio."
+    },
+    {
+      "id": "story-ally-hit",
+      "speaker": "vale",
+      "event": "ally under fire",
+      "enabled": true,
+      "text": "They're taking fire, Vanguard!",
+      "file": "audio/voice/story-ally-hit.mp3",
+      "voiceDesign": "A woman in her forties with a low, level alto: a carrier operations officer, calm and precise under pressure, unhurried, warm underneath, speaking over a military radio."
+    },
+    {
+      "id": "story-ally-down",
+      "speaker": "vale",
+      "event": "ally destroyed",
+      "enabled": true,
+      "text": "We lost them. Keep going.",
+      "file": "audio/voice/story-ally-down.mp3",
+      "voiceDesign": "A woman in her forties with a low, level alto: a carrier operations officer, calm and precise under pressure, unhurried, warm underneath, speaking over a military radio."
+    },
+    {
+      "id": "story-side",
+      "speaker": "rook",
+      "event": "side objective done",
+      "enabled": true,
+      "text": "Nice. That'll pay for some armour.",
+      "file": "audio/voice/story-side.mp3",
+      "voiceDesign": "A man in his thirties with a warm baritone: a frame engineer on a carrier deck, quick and dry-humoured, a little tired, speaking over a military radio."
+    },
+    {
+      "id": "story-checkpoint",
+      "speaker": "sync",
+      "event": "zone done",
+      "enabled": true,
+      "text": "Checkpoint logged.",
+      "file": "audio/voice/story-checkpoint.mp3",
+      "voiceDesign": "A calm synthetic female machine voice: a war machine's onboard system, even pacing, clear diction, emotionless, slightly processed."
     }
   ]
 }

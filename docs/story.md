@@ -61,6 +61,12 @@ frame into the hive heart under the Scar and kill the thing that thinks for it.
 
 ## Build order (milestones S1-S6)
 
+**Where it stands (2026-12-25):** S1 and S2 are done, and the ten levels are in with their themes dressed from the
+three scenery kits, procedural ally models, elites that rage (ELT-2), 47 radio lines and the per-level balance
+(SIM-4: fight 95%, kite 15%). Still to come: Gemini concepts and Hunyuan models for the allies and the destroy
+targets, a Sovereign model of its own (it is the Brood Mound's model, larger and lit violet), cover and flank
+behaviour beyond the director's (S5), and every level end to end in the e2e (level 1 is).
+
 1. **S1 engine:** zones, links and gates in the walk collision; the zone graph for enemy paths; the script runner for
    every step kind; allies; side objectives; checkpoints; rank; the story autopilot (follows the objective marker, so
    the sim and the e2e can play a level). Unit tests by rule id.

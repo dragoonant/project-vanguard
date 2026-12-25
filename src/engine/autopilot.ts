@@ -104,7 +104,21 @@ export function autopilot(s: GameState, style: PilotStyle = 'fight'): PilotInput
     if (!goal || !nav) return null
     const r = route(nav, f.pos, goal, T.frame.radius + 0.5)
     const p = r ?? goal
-    return { x: p.x - f.pos.x, z: p.z - f.pos.z, d: Math.hypot(goal.x - f.pos.x, goal.z - f.pos.z) }
+    const gx = p.x - f.pos.x, gz = p.z - f.pos.z, gl = Math.hypot(gx, gz) || 1
+    let ux = gx / gl, uz = gz / gl
+    for (const q of M.arena.pillars) { // [SIM-3] steer round a pillar that stands on the way (the route only knows the walls)
+      const qx = q.x - f.pos.x, qz = q.z - f.pos.z
+      const along = qx * ux + qz * uz
+      if (along <= 0 || along > Math.min(gl, 14)) continue
+      const side = -qx * uz + qz * ux
+      const clearR = q.r + T.frame.radius + 1.5
+      if (Math.abs(side) >= clearR) continue
+      const k = side >= 0 ? 1 : -1 // the pillar is on the left: go right, and the other way round
+      const nx = ux + uz * k * 1.3, nz = uz - ux * k * 1.3, nl = Math.hypot(nx, nz)
+      ux = nx / nl; uz = nz / nl
+      break
+    }
+    return { x: ux * gl, z: uz * gl, d: Math.hypot(goal.x - f.pos.x, goal.z - f.pos.z) }
   }
   if (live.length === 0 && goal && nav) {
     const g = toGoal()

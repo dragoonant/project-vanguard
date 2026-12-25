@@ -1,6 +1,12 @@
 // The reactor-sync cockpit HUD (docs/presentation-concept.md). Every number comes from query.hud [ARCH-4, rule 8].
 // No native tooltips anywhere.
 import type { Hud } from '../engine/types.ts'
+
+/** [OBJ-10] Where the objective marker and the tags sit on screen this frame (main.ts projects them). */
+export interface StoryScreen {
+  marker: { x: number; y: number; on: boolean; angle: number; dist: number } | null
+  tags: { x: number; y: number; name: string; frac: number; ally: boolean }[]
+}
 import tuning from '../data/tuning.json' with { type: 'json' }
 
 const SVGNS = 'http://www.w3.org/2000/svg'
@@ -56,6 +62,17 @@ export class HudView {
   private threatMarks: HTMLElement[] = []
   private alertEl!: HTMLElement
   private alertT = 0
+  // D30 story mode [OBJ-10]
+  private storyEl!: HTMLElement
+  private storyZone!: HTMLElement
+  private storyText!: HTMLElement
+  private storyProg!: HTMLElement
+  private storyAllies!: HTMLElement
+  private storySides!: HTMLElement
+  private markerEl!: HTMLElement
+  private markerDist!: HTMLElement
+  private tagEls: HTMLElement[] = []
+  private lastText = ''
 
   constructor(parent: HTMLElement) {
     this.root = el('div', 'hud', parent)
@@ -66,6 +83,18 @@ export class HudView {
     this.surge = el('div', 'hud-surge', top)
     this.contacts = el('div', 'hud-contacts', top)
     this.clock = el('div', 'hud-clock', top)
+
+    // [OBJ-10] the story objective panel (top right), the marker and the ally and elite tags
+    this.storyEl = el('div', 'hud-story', this.root)
+    this.storyEl.dataset.testid = 'story'
+    this.storyZone = el('div', 'hud-story-zone', this.storyEl)
+    this.storyText = el('div', 'hud-story-text', this.storyEl)
+    this.storyProg = el('div', 'hud-story-prog', this.storyEl)
+    this.storyAllies = el('div', 'hud-story-allies', this.storyEl)
+    this.storySides = el('div', 'hud-story-sides', this.storyEl)
+    this.markerEl = el('div', 'hud-marker', this.root)
+    el('div', 'hud-marker-gem', this.markerEl)
+    this.markerDist = el('div', 'hud-marker-dist', this.markerEl)
 
     // left: armour stack
     const left = el('div', 'hud-armour', this.root)
@@ -277,12 +306,13 @@ export class HudView {
     this.qbArc.classList.toggle('hot', h.dashOverheats)
     this.qbPips.forEach((c, i) => { c.classList.toggle('lit', i < h.dashChain); c.classList.toggle('hot', h.dashOverheats) })
 
-    this.surge.textContent = h.surgeIndex < 0
+    if (h.story) this.surge.textContent = `${h.story.level.toUpperCase()}  ·  ZONE ${Math.min(h.story.zones, h.story.zoneIndex + 1)} OF ${h.story.zones}`
+    else this.surge.textContent = h.surgeIndex < 0
       ? `${h.missionName.toUpperCase()}  ·  SWARM INBOUND ${h.nextSurgeIn.toFixed(0)}`
       : h.nextSurgeIn > 0
         ? `SURGE ${h.surgeIndex + 1} OF ${h.surgeCount} CLEARED  ·  NEXT ${h.nextSurgeIn.toFixed(0)}`
         : `SURGE ${h.surgeIndex + 1} OF ${h.surgeCount}`
-    this.contacts.textContent = h.objective ? `${h.objective}  ·  CONTACTS ${h.enemiesLeft}` : `CONTACTS ${h.enemiesLeft}`
+    this.contacts.textContent = h.story ? `CONTACTS ${h.enemiesLeft}` : h.objective ? `${h.objective}  ·  CONTACTS ${h.enemiesLeft}` : `CONTACTS ${h.enemiesLeft}`
     const m = Math.floor(h.timeSec / 60)
     const s = Math.floor(h.timeSec % 60)
     this.clock.textContent = `T+${m}:${String(s).padStart(2, '0')}  ·  KILLS ${h.stats.kills}`
@@ -335,5 +365,54 @@ export class HudView {
     this.hurtArc.style.opacity = String(Math.min(1, this.hurtT * 2.2))
     this.flash.style.opacity = String(flash * 0.6)
     this.root.classList.toggle('slowmo', h.slowmo)
+  }
+
+  /** [OBJ-10] The story panel, the marker and the tags. */
+  story(h: Hud, sc: StoryScreen | null): void {
+    const st = h.story
+    this.storyEl.classList.toggle('show', !!st)
+    if (!st || !sc) { this.markerEl.style.display = 'none'; for (const t of this.tagEls) t.style.display = 'none'; return }
+    this.storyZone.textContent = st.zone.toUpperCase()
+    if (st.text !== this.lastText) { this.lastText = st.text; this.storyText.textContent = st.text; this.storyEl.classList.remove('new'); void this.storyEl.offsetWidth; this.storyEl.classList.add('new') }
+    this.storyProg.textContent = st.progress
+    this.storyProg.classList.toggle('urgent', /LEFT|GET CLEAR/.test(st.progress))
+    this.storyAllies.textContent = ''
+    for (const a of st.allies) {
+      if (a.state === 'dead') continue
+      const row = el('div', 'hud-story-ally', this.storyAllies)
+      el('span', '', row, a.name.toUpperCase())
+      const bar = el('div', 'hud-story-bar', row)
+      const fill = el('div', 'hud-story-fill', bar)
+      fill.style.width = `${(a.hp / a.hpMax) * 100}%`
+      fill.classList.toggle('low', a.hp / a.hpMax <= 0.35)
+      if (a.state === 'blocked') el('span', 'held', row, 'HELD')
+    }
+    const sides = st.sides
+    this.storySides.textContent = sides.length ? `SIDE ${sides.filter((x) => x.state === 'done').length} / ${sides.length}` : ''
+    // the marker: a diamond with the distance on screen, a chevron on the edge when it is off screen
+    const m = sc.marker
+    this.markerEl.style.display = m ? 'block' : 'none'
+    if (m) {
+      this.markerEl.classList.toggle('edge', !m.on)
+      this.markerEl.style.transform = `translate(${m.x}px, ${m.y}px) translate(-50%, -50%)`
+      ;(this.markerEl.firstChild as HTMLElement).style.transform = m.on ? 'rotate(45deg)' : `rotate(${m.angle}rad)`
+      this.markerDist.textContent = `${Math.round(m.dist)} M`
+    }
+    while (this.tagEls.length < sc.tags.length) {
+      const t = el('div', 'hud-tag', this.root)
+      el('div', 'hud-tag-name', t)
+      const bar = el('div', 'hud-tag-bar', t)
+      el('div', 'hud-tag-fill', bar)
+      this.tagEls.push(t)
+    }
+    this.tagEls.forEach((t, i) => {
+      const g = sc.tags[i]
+      if (!g) { t.style.display = 'none'; return }
+      t.style.display = 'block'
+      t.classList.toggle('elite', !g.ally)
+      t.style.transform = `translate(${g.x}px, ${g.y}px) translate(-50%, -100%)`
+      ;(t.children[0] as HTMLElement).textContent = g.name.toUpperCase()
+      ;((t.children[1] as HTMLElement).firstChild as HTMLElement).style.width = `${Math.max(0, Math.min(1, g.frac)) * 100}%`
+    })
   }
 }
