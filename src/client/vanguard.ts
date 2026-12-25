@@ -16,7 +16,7 @@ const mat = (color: number, rough = 0.62, metal = 0.45) => new THREE.MeshStandar
 
 export type KitId = 'vanguard' | 'skirmisher'
 export const FRAME_GLB = `${import.meta.env.BASE_URL}models/vanguard.glb`
-const FPS = 30 // the clips are keyed at 30 frames a second
+const FPS = 24 // the clips' keys are exported at 24 frames a second (the rig script's scene rate); it was read as 30 before DASH-11, so every hand-timed key landed a fifth early
 
 type P3 = [number, number, number]
 /** Each kit's rigged model and where its effect pieces sit, in its rig's body frame (Blender axes: machine left +x,
@@ -55,8 +55,9 @@ const CLIPS = {
   idle: false, walk: false, fly: false, dash: false, guard: false, jump: false, hit: false, melee: true, shoot: true, overdrive: true, destroyed: true,
   // M2b movement set (MOVE-5..9)
   skate: false, brake: false, takeoff: false, pivot: false, land: true, brace: true,
-  // quick boosts: keyed as moves (kick-off, lean, recovery) and timed by hand from the burst; two variants a direction
-  qb_f: true, qb_b: true, qb_l: true, qb_r: true, qb_f2: true, qb_b2: true, qb_l2: true, qb_r2: true,
+  // [DASH-11] quick boosts, one move for each of eight directions: dip (3), snap (5), hold (8), touchdown (10), skid (12),
+  // settle (14); timed by hand from the burst. The held boost's low hover-glide loops (DASH-6).
+  qb_f: true, qb_fl: true, qb_l: true, qb_bl: true, qb_b: true, qb_br: true, qb_r: true, qb_fr: true, glide: false,
   // blade moves: keyed ready, wind-up, strike (7), follow-through, recovered; timed by hand so key 7 lands on the strike
   slash_dd: true, slash_ru: true, slash_fh: true, slash_bh: true, slash_oh: true, slash_th: true,
 } as const
@@ -78,8 +79,18 @@ const STYLES: Record<SlashMove, SlashStyle> = {
   oh: { kind: 'vertical', tilt: 0, sweep: 'LR' },
   th: { kind: 'thrust', tilt: 0, sweep: 'LR' },
 }
-const QB_SEC = 0.4 // the quick-boost move: 0.22 s of burst, then the recovery into the skate
-const QB_LEAN = 0.3 // radians the springs add into the burst, on top of the clip's lean
+const QB_SEC = tuning.dash.time + 0.24 // the quick-boost move: the burst, then the touchdown, skid and settle
+/** [DASH-11] the eight boost moves by direction in the legs' frame, counter-clockwise from forward (x machine left, y forward). */
+const QB_TAGS = ['f', 'fl', 'l', 'bl', 'b', 'br', 'r', 'fr'] as const
+/** The boost move's key frame at `t` seconds into it: a 0.04 s dip, the snap, the hold across the burst, then the recovery. */
+export function qbKey(t: number, burst: number, chained: boolean): number {
+  if (chained) t += 0.08 // a chained boost skips the dip: the hips whip straight into the new line
+  if (t < 0.04) return 1 + (t / 0.04) * 2
+  if (t < 0.08) return 3 + ((t - 0.04) / 0.04) * 2
+  if (t < burst) return 5 + ((t - 0.08) / Math.max(0.01, burst - 0.08)) * 3
+  return Math.min(14, 8 + ((t - burst) / 0.24) * 6)
+}
+const QB_LEAN = 0.27 // radians the springs add into the burst, on top of the clip's lean
 const LAND_SEC = 0.45 // how long the stomp clip plays after a land event
 const BRACE_SEC = 0.6 // how long the heavy-fire brace plays after a beam
 const AIM_BONES = ['upperarm_R', 'forearm_R', 'hand_R'] // the rifle arm: aimed on top of whatever the legs do
@@ -173,13 +184,19 @@ export class VanguardModel {
   private landT = 9
   private landS = 0
   private braceT = 9
-  private jets: { mesh: THREE.Mesh; dir: THREE.Vector3; kind: 'qb' | 'foot' }[] = []
+  private jets: { mesh: THREE.Mesh; dir: THREE.Vector3; kind: 'qb' | 'foot'; rest: THREE.Quaternion }[] = []
+  private qbWorld = new THREE.Vector2(0, 1) // the current quick boost's travel, world x/z
   private qbDir = new THREE.Vector2() // the current quick boost, in the legs' frame (x machine left, y forward)
   private qbT = 9
   private qbClip: ClipName = 'qb_f'
   private qbChain = 0 // boosts chained inside 0.7 s of each other
-  private qbSpin = 0 // a full turn of the whole frame on the third boost of a chain: +1 or -1, 0 for none
+  private qbChained = false // this boost cut in on the last one (a double dash): no dip, and the hips whip round
   private yawS = new Spring(70, 7)
+  private hipS = new Spring(300, 16) // [DASH-11] the lower body's yaw about the hips: under-damped, so a whip overshoots and settles
+  private pelvisBone: THREE.Object3D | null = null
+  private chestRest = new THREE.Quaternion() // the chest's bind rotation against the root, for the test hook's chest facing
+  private headingPrev: number | null = null
+  private turnRate = 0 // rad/s, the travel heading's smoothed rate of turn (left positive)
   private combo: [SlashMove, SlashMove, SlashMove] = COMBOS.ground
   private comboFlip = false
   private slashMove: SlashMove = 'dd'
@@ -442,9 +459,11 @@ export class VanguardModel {
       this.weights.set(name, name === 'idle' ? 1 : 0)
     }
     this.chestBone = model.getObjectByName('chest') ?? null
+    this.pelvisBone = model.getObjectByName('pelvis') ?? null
 
     // effect pieces, placed at their body-frame points in the bind pose and carried by a bone from then on
     this.root.updateMatrixWorld(true)
+    if (this.chestBone) this.chestRest.copy(this.root.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(this.chestBone.getWorldQuaternion(new THREE.Quaternion())))
     const holder = (bone: string, p: P3): THREE.Group => {
       const b = model.getObjectByName(bone) ?? model
       const h = new THREE.Group()
@@ -491,7 +510,7 @@ export class VanguardModel {
       const d = new THREE.Vector3(...dir).normalize()
       m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d)
       holder(bone, p).add(m)
-      this.jets.push({ mesh: m, dir: d, kind })
+      this.jets.push({ mesh: m, dir: d, kind, rest: m.quaternion.clone() })
     }
     for (const p of fx.qbBack) addJet('chest', p, [0, 0, -1], 0.34, 3.4, 'qb')
     for (const p of fx.qbFront) addJet('pelvis', p, [0, -0.2, 1], 0.26, 2.4, 'qb')
@@ -571,23 +590,56 @@ export class VanguardModel {
     this.drop.v -= 3 + strength * 5
   }
 
-  /** [DASH-2] A quick boost: which way it throws the frame, for the lean and the jets. */
+  /** [DASH-11] For the tests: the boost move's state, the hips' turn, the whole-frame tilt, the chest's world facing, lit leg jets. */
+  boostInfo(): { key: number; hip: number; pitch: number; roll: number; chestYaw: number | null; legJets: number } {
+    const chestYaw = this.chestYaw()
+    return {
+      key: qbKey(this.qbT, tuning.dash.time, this.qbChained), hip: this.hipS.x, pitch: this.rig.rotation.x, roll: this.rig.rotation.z,
+      chestYaw, legJets: this.jets.filter((j) => j.kind === 'foot' && j.mesh.visible).length,
+    }
+  }
+
+  /** The chest's facing in the world (radians, like the frame's yaw), or null before the model loads. */
+  private chestYaw(): number | null {
+    if (!this.chestBone) return null
+    this.chestBone.updateWorldMatrix(true, false)
+    const q = this.chestBone.getWorldQuaternion(new THREE.Quaternion()).multiply(this.chestRest.clone().invert())
+    const fw = new THREE.Vector3(0, 0, 1).applyQuaternion(q)
+    return Math.atan2(fw.x, fw.z)
+  }
+
+  /** [DASH-11] 0..1 while a grounded boost's touchdown skids: the feet throw sparks. */
+  skidding(): number {
+    const b = tuning.dash.time
+    return this.qbT >= b && this.qbT < b + 0.18 ? 1 - (this.qbT - b) / 0.18 : 0
+  }
+
+  /**
+   * [DASH-2, DASH-11] A quick boost: which of the eight moves, and which way it throws the frame for the lean and the jets.
+   * The legs hold their facing through a boost, so the move is picked from the travel in the legs' frame. A chained boost
+   * (a double dash) skips the dip and whips the hips round from the old line with an overshoot; the upper body stays on
+   * the target throughout (it is turned back by the same amount).
+   */
   onDash(dir: { x: number; z: number }, legYaw: number): void {
     const c = Math.cos(legYaw), s = Math.sin(legYaw)
+    const prev = this.qbT < QB_SEC ? Math.atan2(this.qbDir.x, this.qbDir.y) : null
     this.qbDir.set(dir.x * c - dir.z * s, dir.x * s + dir.z * c) // x: machine left, y: forward
+    this.qbWorld.set(dir.x, dir.z)
     this.qbChain = this.qbT < 0.7 ? this.qbChain + 1 : 0
+    this.qbChained = prev !== null && this.qbT < tuning.dash.chainWindow
     this.qbT = 0
-    // which move: by direction from the legs; a chained boost takes the other variant, a fresh one either at random
-    const { x, y } = this.qbDir
-    const side = Math.abs(y) >= Math.abs(x) ? (y >= 0 ? 'f' : 'b') : x > 0 ? 'l' : 'r'
-    const alt = this.qbChain > 0 ? !this.qbClip.endsWith('2') : Math.random() < 0.5 // a chained boost takes the other variant
-    this.qbClip = `qb_${side}${alt ? '2' : ''}` as ClipName
-    // the third boost of a chain, or now and then a sideways one, turns the whole frame through a full circle
-    this.qbSpin = this.qbChain >= 2 || (Math.abs(x) > 0.7 && Math.random() < 0.25) ? (x >= 0 ? 1 : -1) : 0
-    // the body is flung into the burst: lean kicks and a twist toward the way it goes
-    this.pitch.v += y * 4
-    this.roll.v -= x * 4
-    this.yawS.v += x * 5
+    const ang = Math.atan2(this.qbDir.x, this.qbDir.y) // 0 forward, +pi/2 the machine's left
+    this.qbClip = `qb_${QB_TAGS[THREE.MathUtils.euclideanModulo(Math.round(ang / (Math.PI / 4)), 8)]}` as ClipName
+    if (this.qbChained && prev !== null) {
+      // the hips start turned back toward the old line and swing through the new one: one overshoot, then settled
+      const d = wrap(ang - prev)
+      this.hipS.x = THREE.MathUtils.clamp(-d * 0.45, -0.75, 0.75)
+      this.hipS.v = 0
+      this.snapNext = true
+    }
+    // the body is flung into the burst: lean kicks toward the way it goes
+    this.pitch.v += this.qbDir.y * 2
+    this.roll.v -= this.qbDir.x * 2
   }
 
   /**
@@ -599,7 +651,7 @@ export class VanguardModel {
     if (kind === 'beam' || kind === 'paint') return
     this.spawnGhost() // the pose it had before the cut, where it was
     this.ghostDue.push(0.045, 0.09)
-    if (kind === 'chain') { this.yawS.v += this.qbDir.x * 7; this.roll.v -= this.qbDir.x * 3 } // the whip round into the second line
+    if (kind === 'chain') this.roll.v -= this.qbDir.x * 3 // the second line throws the frame over harder (the hips whip in onDash)
   }
 
   /** Copy the live rig's pose into the next afterimage and light it. */
@@ -734,13 +786,26 @@ export class VanguardModel {
     const ax = sdt > 0 ? (this.velS.x - this.velPrev.x) / sdt : 0, az = sdt > 0 ? (this.velS.y - this.velPrev.y) / sdt : 0
     const aLeft = ax * cl - az * sl, aFwd = ax * sl + az * cl
     // in the burst the body leans hard into it; after, it lags the acceleration (a hard stop pitches it forward)
-    const inBurst = this.qbT < 0.22
+    const inBurst = this.qbT < tuning.dash.time
     const lunging = !!f.melee?.lunging // [MEL-7] a hard forward lean while the lunge flies in
     this.slideS += ((f.slide && grounded ? 1 : 0) - this.slideS) * (1 - Math.exp(-6 * dt))
-    const bank = 0.2 + 0.22 * this.slideS // a slide banks hard into its wide turns
-    const p = this.pitch.step(lunging ? QB_LEAN * 1.5 : inBurst ? this.qbDir.y * QB_LEAN : THREE.MathUtils.clamp(-aFwd * 0.0045, -0.2, 0.24) + 0.16 * this.slideS, sdt)
-    const r = this.roll.step(lunging ? 0 : inBurst ? -this.qbDir.x * QB_LEAN : THREE.MathUtils.clamp(aLeft * (0.0045 + 0.004 * this.slideS), -bank, bank), sdt)
+    // [DASH-11] the travel's rate of turn, for the glide's bank and leg sway
+    if (speed > 2) {
+      const hd = Math.atan2(f.vel.x, f.vel.z)
+      const w = this.headingPrev === null || dt <= 0 ? 0 : wrap(hd - this.headingPrev) / dt
+      this.turnRate += (THREE.MathUtils.clamp(w, -6, 6) - this.turnRate) * (1 - Math.exp(-8 * dt))
+      this.headingPrev = hd
+    } else { this.headingPrev = null; this.turnRate *= Math.exp(-8 * dt) }
+    // the glide leans 10-15 degrees toward its travel in the legs' frame and banks into its turns with the turn rate
+    const tF = speed > 1 ? (f.vel.x * sl + f.vel.z * cl) / speed : 0, tL = speed > 1 ? (f.vel.x * cl - f.vel.z * sl) / speed : 0
+    const glideP = (0.22 * tF) * this.slideS
+    const glideR = (-0.22 * tL - THREE.MathUtils.clamp(this.turnRate * 0.16, -0.38, 0.38)) * this.slideS
+    const lag = 1 - this.slideS // the inertia lean fades out as the glide takes over
+    const p = this.pitch.step(lunging ? QB_LEAN * 1.5 : inBurst ? this.qbDir.y * QB_LEAN : THREE.MathUtils.clamp(-aFwd * 0.0045, -0.2, 0.24) * lag + glideP, sdt)
+    const r = this.roll.step(lunging ? 0 : inBurst ? -this.qbDir.x * QB_LEAN : THREE.MathUtils.clamp(aLeft * 0.0045, -0.2, 0.2) * lag + glideR, sdt)
     this.yawS.step(0, sdt)
+    // the hips: a chained boost's whip settles to square; in the glide the legs swing out of the turn, so a change of direction sways them
+    this.hipS.step(-THREE.MathUtils.clamp(this.turnRate * 0.07, -0.22, 0.22) * this.slideS, sdt)
     this.rig.rotation.x = p
     this.rig.rotation.z = r
     this.rig.position.y = this.drop.step(0, sdt)
@@ -835,8 +900,9 @@ export class VanguardModel {
     if (f.hp <= 0) { this.deadT += dt; return { clip: 'destroyed', t: Math.min(this.deadT, 35 / FPS) } }
     this.deadT = 0
     if (this.surge > 0) { this.surge = Math.max(0, this.surge - dt); return { clip: 'overdrive', t: (0.8 - this.surge) } }
-    const qbMove = () => ({ clip: this.qbClip, t: Math.min(12, 1 + this.qbT * FPS * (6 / (0.22 * FPS))) / FPS }) // keys 1-7 across the burst
-    if (f.dash) return qbMove()
+    const burst = tuning.dash.time
+    const qbMove = (hold: boolean) => ({ clip: this.qbClip, t: Math.min(hold ? 8 : 14, qbKey(this.qbT, burst, this.qbChained)) / FPS })
+    if (f.dash) return qbMove(true)
     if (f.skill) {
       // Storm spins the whole frame with the blade held out in the sweep; Rush drives in with the thrust
       if (f.skill.kind === 'storm') return { clip: 'slash_fh', t: 7 / FPS }
@@ -849,9 +915,11 @@ export class VanguardModel {
       const t = f.melee.t < hit ? 1 + (f.melee.t / hit) * 6 : 7 + Math.min(1, (f.melee.t - hit) / (len - hit)) * 7
       return { clip: `slash_${this.slashMove}` as ClipName, t: t / FPS }
     }
-    if (f.takeoff > 0 && !f.dash) this.qbT = Math.max(this.qbT, QB_SEC) // a jump ends the boost's recovery
-    if (this.qbT < QB_SEC) return qbMove() // the recovery into the skate
     const grounded = f.pos.y < 0.3
+    // a jump, a burst that ends in the air, or the held boost going on into the glide all skip the touchdown
+    if (f.takeoff > 0 || !grounded || f.slide) this.qbT = Math.max(this.qbT, QB_SEC) // (the burst itself is over: f.dash is null)
+    if (this.qbT < QB_SEC) return qbMove(false) // the touchdown, skid and settle
+    if (grounded && f.slide) return { clip: 'glide' } // [DASH-6, DASH-11] the held boost: a low hover-glide
     if (grounded && this.landT < LAND_SEC) return { clip: 'land', t: Math.min(14, 1 + this.landT * FPS * (1.25 - this.landS * 0.35)) / FPS }
     if (grounded && this.braceT < BRACE_SEC && f.gait !== 'skate' && f.gait !== 'brake') return { clip: 'brace', t: Math.min(17, 1 + this.braceT * FPS) / FPS } // skating, the shove is enough
     if (!grounded) return { clip: 'fly' }
@@ -887,18 +955,25 @@ export class VanguardModel {
     this.mixer!.update(dt)
     // Storm: the whole frame turns with the blade
     const storm = f.skill?.kind === 'storm' ? Math.min(1, f.skill.t / tuning.arc.stormTime) * Math.PI * 2 : 0
-    const sp = this.qbSpin !== 0 && this.qbT < 0.36 ? this.qbT / 0.36 : this.qbSpin !== 0 ? 1 : 0
-    const spin = this.qbSpin * Math.PI * 2 * (sp * sp * (3 - 2 * sp)) // ease in and out over the burst and a little after
     // the spinning finisher turns the whole frame once through the sweep, the way the blade travels
     const m = f.melee
     const fin = m && m.step === 2 && this.finisherSpin ? Math.min(1, m.t / tuning.melee.stepTime[2]) : 0
     const finSpin = -Math.PI * 2 * (fin * fin * (3 - 2 * fin))
-    this.rig.rotation.y = storm + spin + finSpin + this.yawS.x
+    this.rig.rotation.y = storm + finSpin + this.yawS.x
     // [MOVE-8] the torso turns from the legs (and on to the aim while firing), about the body's up axis
     const free = !f.melee && !f.skill && this.forced === null && f.hp > 0
     if (this.chestBone && f.skill?.kind !== 'storm' && this.forced === null) {
       const up = new THREE.Vector3(0, 1, 0).applyQuaternion(this.rig.getWorldQuaternion(new THREE.Quaternion()))
-      this.turnBone(this.chestBone, up, this.twist(f))
+      // [DASH-11] the lower body: the hips' whip and sway turn the pelvis (legs and all); the chest is turned back by the
+      // same amount, so the upper body stays on the target whatever the legs do
+      const hip = this.hipS.x
+      if (this.pelvisBone && Math.abs(hip) > 1e-4) this.turnBone(this.pelvisBone, up, hip)
+      if (this.clip.startsWith('qb_') || this.clip === 'glide') {
+        // boosts and the glide: the chest is turned to face the torso's heading exactly, whatever the clip's hips did
+        const want = (f.legYaw ?? f.yaw) + this.rig.rotation.y + this.twist(f)
+        const cur = this.chestYaw()
+        this.turnBone(this.chestBone, up, cur === null ? this.twist(f) - hip : wrap(want - cur))
+      } else this.turnBone(this.chestBone, up, this.twist(f) - hip)
     }
     // the rifle arm: the aim pose over whatever the legs do, kicked up by each shot
     this.aimW += ((f.firing && free ? 1 : 0) - this.aimW) * (1 - Math.exp(-14 * dt))
@@ -948,8 +1023,21 @@ export class VanguardModel {
     const ex = new THREE.Vector3(-this.qbDir.x, 0, -this.qbDir.y) // the exhaust, in model axes
     const speed01 = Math.min(1, Math.hypot(f.vel.x, f.vel.z) / tuning.frame.moveSpeed)
     const foot = f.pos.y < 0.3 && (f.gait === 'skate' || f.gait === 'brake') ? (f.gait === 'brake' ? 0.5 : 0.45 + speed01 * 0.55) : 0
+    // [DASH-11] the leg boosters fire through a boost and hold a steady glow under the glide, aimed away from the travel
+    const glide = f.slide && f.pos.y < 0.3
+    const legW = Math.max(foot, glide ? 1 : 0, this.qbT < QB_SEC ? qb : 0)
+    const away = glide && Math.hypot(f.vel.x, f.vel.z) > 1
+      ? new THREE.Vector3(-f.vel.x, 0, -f.vel.z).normalize()
+      : this.qbT < QB_SEC ? new THREE.Vector3(-this.qbWorld.x, 0, -this.qbWorld.y) : null
     for (const j of this.jets) {
-      const w = j.kind === 'qb' ? (this.qbT < 0.4 ? qb * Math.max(0, j.dir.x * ex.x + j.dir.z * ex.z) : 0) : foot
+      const w = j.kind === 'qb' ? (this.qbT < 0.4 ? qb * Math.max(0, j.dir.x * ex.x + j.dir.z * ex.z) : 0) : legW
+      if (j.kind === 'foot') {
+        if (away && j.mesh.parent) {
+          const want = away.clone().multiplyScalar(0.8).add(new THREE.Vector3(0, -0.6, 0)).normalize()
+          const pq = j.mesh.parent.getWorldQuaternion(new THREE.Quaternion())
+          j.mesh.quaternion.copy(pq.invert().multiply(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), want)))
+        } else j.mesh.quaternion.copy(j.rest)
+      }
       j.mesh.visible = w > 0.05
       if (j.mesh.visible) {
         const fl = 0.8 + Math.random() * 0.4

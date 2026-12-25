@@ -20,6 +20,8 @@ async function startSortie(page: Page) {
   await expect.poll(() => page.evaluate(() => window.__pv.screen())).toBe('play')
 }
 
+const QB_CLIP = /^qb_(f|fl|l|bl|b|br|r|fr)$/ // [DASH-11] the eight boost moves
+
 test('smoke: title, a sortie starts, HUD has no undefined/NaN/null', async ({ page }) => {
   const errors = errorsOf(page)
   await startSortie(page)
@@ -252,7 +254,7 @@ test('M2 gallery: the rigged frame model loads with its clips, and a sortie play
   expect(seen.some((c) => c.startsWith('slash_'))).toBe(true) // FRM-7: the blade plays its moves
 })
 
-test('FRM-7 / FRM-2a (owner): blade combos change with the situation and quick boosts alternate their variants', async ({ page }) => {
+test('FRM-7 / FRM-2a (owner): blade combos change with the situation; a boost chain plays the move for its direction', async ({ page }) => {
   await page.goto('/?seed=5')
   await expect.poll(() => page.evaluate(() => window.__pv.model().status), { timeout: 20000 }).toBe('rigged')
   const r = await page.evaluate(() => {
@@ -287,9 +289,92 @@ test('FRM-7 / FRM-2a (owner): blade combos change with the situation and quick b
   expect(r.a).toEqual(['slash_dd', 'slash_ru', 'slash_fh'])
   expect(r.b).toEqual(['slash_fh', 'slash_bh', 'slash_oh'])
   expect(r.c[0]).toBe('slash_th')
-  expect(r.boosts[0]).toMatch(/^qb_[fblr]2?$/)
-  expect(r.boosts[1]).toMatch(/^qb_[fblr]2?$/)
-  expect(r.boosts[0].endsWith('2')).not.toBe(r.boosts[1].endsWith('2')) // the chained boost took the other variant
+  for (const b of r.boosts) expect(b).toMatch(QB_CLIP)
+})
+
+test('DASH-11 (owner): each boost plays its direction\'s move; feet off together at the snap; the frame tilts in; touchdown; chain whip keeps the chest on target; the held glide banks', async ({ page }) => {
+  test.setTimeout(300000) // every tick draws, headless
+  await page.goto('/?seed=5')
+  await expect.poll(() => page.evaluate(() => window.__pv.model().status), { timeout: 20000 }).toBe('rigged')
+  const r = await page.evaluate(() => {
+    const pv = window.__pv
+    pv.action('new')
+    if (pv.modal()) pv.action('yes')
+    pv.freeze(true)
+    const TAGS = ['f', 'fl', 'l', 'bl', 'b', 'br', 'r', 'fr']
+    const wrap = (a: number) => ((a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI
+    // the Bloom are parked far off and never attack: only the frame's moves count here
+    const calm = () => { const st = pv.state(); for (const e of st.enemies) { e.pos = { x: 400 + e.id, y: e.pos.y, z: 400 }; e.attackIn = 1e9; e.mode = 'hold' } st.projectiles.length = 0 }
+    const step = (input: Record<string, unknown>, n = 1) => { for (let i = 0; i < n; i++) { calm(); pv.drive({ camYaw: 0, ...input }); pv.advance(1 / 60) } }
+    // the sim runs on, then the last half second tick by tick so the view's boost clock runs past its recovery too
+    const rest = (sec: number) => { pv.drive({ camYaw: 0 }); for (let t = 0.5; t < sec; t += 0.25) { calm(); pv.advance(0.25) } step({}, 30) }
+    rest(1)
+    const foot0 = pv.footY()
+    // every stick direction: the move picked matches the travel in the legs' frame
+    const picks: { clip: string; want: string }[] = []
+    const sticks = [[0, 1], [0.7, 0.7], [1, 0], [0.7, -0.7], [0, -1], [-0.7, -0.7], [-1, 0], [-0.7, 0.7]]
+    let snap = { feet: [0, 0], tilt: 0 }
+    let touch = { key: 0, feet: [9, 9] }
+    for (const [k, [mx, my]] of sticks.entries()) {
+      const legYaw = pv.state().frame.legYaw
+      step({ dash: true, moveX: mx, moveY: my })
+      const d = pv.state().frame.dash
+      if (!d) { picks.push({ clip: `none #${k} ` + JSON.stringify({ g: pv.state().frame.gait, y: pv.state().frame.pos.y, v: pv.state().frame.vent, ll: pv.state().frame.landLag, st: pv.state().status, ev: (pv.state() as unknown as { events?: { type: string }[] }).events?.map((e) => e.type) }), want: 'a boost' }); rest(2.2); continue }
+      const c = Math.cos(legYaw), s = Math.sin(legYaw)
+      const x = d.dir.x * c - d.dir.z * s, y = d.dir.x * s + d.dir.z * c
+      picks.push({ clip: pv.model().clip, want: 'qb_' + TAGS[(((Math.round(Math.atan2(x, y) / (Math.PI / 4))) % 8) + 8) % 8] })
+      if (k === 0) {
+        let tilt = 0
+        for (let i = 0; i < 12; i++) { step({}); const b = pv.model().boost; tilt = Math.max(tilt, Math.hypot(b.pitch, b.roll)); if (i === 5) snap = { feet: pv.footY(), tilt: 0 } }
+        snap.tilt = tilt
+        for (let i = 0; i < 30; i++) { step({}); const b = pv.model().boost; if (b.key >= 10 && b.key <= 11.5) { touch = { key: b.key, feet: pv.footY() }; break } }
+      }
+      rest(2.2)
+    }
+    // a double dash: right, then left inside the chain window; the hips whip (one overshoot) and the chest stays on the torso's facing
+    rest(1)
+    step({ dash: true, moveX: 1 })
+    step({}, 6)
+    step({ dash: true, moveX: -1 })
+    const whip: number[] = []
+    let chestOff = 0
+    for (let i = 0; i < 24; i++) {
+      step({})
+      const b = pv.model().boost
+      whip.push(b.hip)
+      if (b.chestYaw !== null) chestOff = Math.max(chestOff, Math.abs(wrap(b.chestYaw - pv.state().frame.yaw)))
+    }
+    // the held boost: on into the glide, leg boosters lit; a turn banks the frame
+    rest(2.5)
+    step({ dash: true, dashHeld: true, moveY: 1 })
+    step({ dashHeld: true, moveY: 1 }, 40)
+    const glide = { clip: pv.model().clip, slide: pv.state().frame.slide, jets: pv.model().boost.legJets }
+    step({ dashHeld: true, moveY: 1, moveX: 1 }, 30)
+    const bank = pv.model().boost.roll
+    pv.drive(null)
+    pv.freeze(false)
+    return { picks, foot0, snap, touch, whip, chestOff, glide, bank }
+  })
+  console.log('DASH-11', JSON.stringify({ foot0: r.foot0, snap: r.snap, touch: r.touch, whip: r.whip.map((h) => +h.toFixed(3)), chestOff: r.chestOff, bank: r.bank }))
+  expect(r.picks.length).toBeGreaterThanOrEqual(6)
+  for (const p of r.picks) expect(p.clip).toBe(p.want)
+  expect(new Set(r.picks.map((p) => p.clip)).size).toBeGreaterThanOrEqual(5)
+  // the snap: both feet off the ground together, level with each other; the whole frame tilted 15-20 degrees into the boost
+  for (const [i, y] of r.snap.feet.entries()) expect(y).toBeGreaterThan(r.foot0[i] + 0.15)
+  expect(Math.abs(r.snap.feet[0] - r.snap.feet[1])).toBeLessThan(0.45)
+  expect(r.snap.tilt).toBeGreaterThan(0.24)
+  expect(r.snap.tilt).toBeLessThan(0.42)
+  // the touchdown: the feet back down at the knee dip
+  expect(r.touch.key).toBeGreaterThan(9)
+  for (const [i, y] of r.touch.feet.entries()) expect(y).toBeLessThan(r.foot0[i] + 0.25)
+  // the whip: the hips swing through square (a sign change) with a real swing, then settle
+  const peak = Math.max(...r.whip.map(Math.abs))
+  expect(peak).toBeGreaterThan(0.15)
+  expect(r.whip.some((h) => h * r.whip[0] < -0.01)).toBe(true)
+  expect(Math.abs(r.whip[r.whip.length - 1])).toBeLessThan(peak * 0.5)
+  expect(r.chestOff).toBeLessThan(0.35)
+  expect(r.glide).toEqual({ clip: 'glide', slide: true, jets: 2 })
+  expect(Math.abs(r.bank)).toBeGreaterThan(0.08)
 })
 
 test('M2b movement: walk, skate, skid, a quick-boost lean, the takeoff squat, flight and the stomp each pose the frame', async ({ page }) => {
@@ -320,7 +405,7 @@ test('M2b movement: walk, skate, skid, a quick-boost lean, the takeoff squat, fl
   expect(seen.walk).toBe('walk/walk')
   expect(seen.skate).toBe('skate/skate')
   expect(seen.brake).toBe('brake/brake')
-  expect(seen.qb).toMatch(/^dash\/qb_[fblr]2?$/)
+  expect(seen.qb).toMatch(/^dash\/qb_(f|fl|l|bl|b|br|r|fr)$/)
   expect(seen.takeoff).toBe('stand/takeoff')
   expect(seen.fly).toBe('air/fly')
   expect(seen.land).toBe('land/land')

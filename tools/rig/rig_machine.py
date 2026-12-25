@@ -35,7 +35,7 @@ REPO = os.path.dirname(os.path.dirname(HERE))
 HY = os.path.join(os.path.expanduser('~'), 'Hunyuan3D-2', 'outputs')
 HEAD_TOP = 1.0          # game units from the soles to the top of the helmet
 BLEND = 0.012           # width of the blend band at a joint, in body-frame units
-FPS = 30
+FPS = 24   # the glTF export times keys at the scene's rate (Blender's 24); src/client/vanguard.ts reads them at the same rate
 
 args = [a for a in sys.argv[1:]]
 uid = args[0]
@@ -194,6 +194,7 @@ if inspect:
 arm_data = bpy.data.armatures.new('rig')
 arm = bpy.data.objects.new('rig', arm_data)
 bpy.context.scene.collection.objects.link(arm)
+bpy.context.scene.render.fps = FPS
 bpy.context.view_layer.objects.active = arm
 bpy.ops.object.mode_set(mode='EDIT')
 eb = arm_data.edit_bones
@@ -317,6 +318,21 @@ def clip(name, frames, loop):
     arm.animation_data.action = None
     return act
 
+
+if '--probe' in args:
+    # sign check: where the left foot goes for each test rotation of the left thigh (armature space)
+    def foot_at(pm):
+        for pb in pose:
+            pb.rotation_quaternion = pm.get(pb.name, Quaternion())
+        bpy.context.view_layer.update()
+        return pose['foot_L'].head.copy(), pose['toe_L'].head.copy() if 'toe_L' in pose else None
+    base = foot_at({})[0]
+    for label, pm in (('thigh pitch+30', {'thigh_L': rot('thigh_L', pitch=30)}), ('thigh roll+30', {'thigh_L': rot('thigh_L', roll=30)}),
+                      ('pelvis roll+20', {'pelvis': rot('pelvis', roll=20)}), ('pelvis yaw+20', {'pelvis': rot('pelvis', yaw=20)})):
+        d = foot_at(pm)[0] - base
+        print(f'PROBE {label}: left foot moves x {d.x:+.3f} y {d.y:+.3f} z {d.z:+.3f}', flush=True)
+    print('PROBE joints', {k: [round(c, 3) for c in spec['joints'][k]] for k in ('hips', 'hip_L', 'knee_L', 'ankle_L', 'toe_L', 'hip_R') if k in spec['joints']}, flush=True)
+    sys.exit(0)
 
 main = spec.get('main_hand', 'R')
 off = 'L' if main == 'R' else 'R'
@@ -457,7 +473,7 @@ for s in 'LR':
     dash[f'shin_{s}'] = rot(f'shin_{s}', pitch=30 if s == 'L' else 12)
     dash[f'upperarm_{s}'] = rot(f'upperarm_{s}', pitch=35, roll=-10 * SIDE[s])
     dash[f'forearm_{s}'] = rot(f'forearm_{s}', pitch=-20)
-clip('dash', [(1, dash, -0.02), (8, dash, -0.025)], True)
+clip('dash', [(1, dash, -0.02), (8, dash, -0.025)], True)   # unused in play since M2b (the quick boosts are qb_*); kept for the gallery
 
 # guard: crouched, both forearms raised across the front (held)
 guard = dict(crouch(0.35))
@@ -533,93 +549,135 @@ step_l = {'thigh_L': rot('thigh_L', pitch=-18), 'shin_L': rot('shin_L', pitch=40
 step_r = {'thigh_R': rot('thigh_R', pitch=-18), 'shin_R': rot('shin_R', pitch=40), 'foot_R': rot('foot_R', pitch=-8)}
 clip('pivot', [(1, {}, -0.01), (4, step_l, 0.005), (8, {}, -0.015), (11, step_r, 0.005), (15, {}, -0.01)], True)
 
-# quick boosts (M2b, owner 2026-12-22: "bigger leans, and different animations"): each is keyed as a move, not a held
-# pose: kick-off (1), full lean (3-7), recovering into the skate (12). The game times them by hand from the burst, and
-# picks one of two variants per direction (a chained boost takes the other one).
-def kick(m, depth=0.3):
-    """Kick-off: the knees give a little under the burst, the body still upright."""
-    return merge(crouch(depth), {k: v for k, v in m.items() if k.startswith('upperarm') or k.startswith('forearm')})
+# quick boosts and the held glide (owner 2026-12-25: "where did my dash animation go"; the D28 boost reference). Each
+# boost is a move in eight directions: a knee dip (key 3), the snap (5: legs pulled together, knees bent, both feet off
+# the ground side by side and swept opposite the travel), the hold (8), the touchdown dip (10), a short skid (12) and
+# the settle (14). The whole-frame tilt into the boost, the hip whip of a chained boost and the upper body's aim on the
+# target are laid on in the game (src/client/vanguard.ts), so the clips keep the torso square and the arms at the ready.
+# Every key is fitted to the ground on the real mesh: grounded keys stand on it, airborne ones clear it by `lift`.
+_masks = {}
 
 
-def half(m):
-    """The way back toward the skate: a lighter copy of the lean."""
-    return {k: Quaternion().slerp(v, 0.45) for k, v in m.items()}
+def _mesh_z(pm):
+    """Pose `pm` with the pelvis at rest height; the deformed mesh's vertices (body frame)."""
+    if arm.animation_data:   # the clips' tracks would override the pose (the export unmutes them again)
+        arm.animation_data.action = None
+        for tr in arm.animation_data.nla_tracks:
+            tr.mute = True
+    for pb in pose:
+        pb.rotation_quaternion = pm.get(pb.name, Quaternion())
+    pose['pelvis'].location = Vector((0, 0, 0))
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    ev = body.evaluated_get(dg)
+    me = ev.to_mesh()
+    a = np.empty(len(me.vertices) * 3)
+    me.vertices.foreach_get('co', a)
+    ev.to_mesh_clear()
+    return a.reshape(-1, 3)
 
 
-def qb_clip(name, m, z=-0.04, z0=-0.05):
-    clip(name, [(1, kick(m), z0), (3, m, z), (7, m, z - 0.01), (12, half(m), -0.06)], False)
+def _mask(bone):
+    if bone not in _masks:
+        vg = body.vertex_groups.get(bone)
+        m = np.zeros(len(body.data.vertices), bool)
+        if vg is not None:
+            gi = vg.index
+            for vtx in body.data.vertices:
+                for g in vtx.groups:
+                    if g.group == gi and g.weight > 0.5:
+                        m[vtx.index] = True
+        _masks[bone] = m
+    return _masks[bone]
 
 
-def arms(m, pitch, roll, fore=-24):
+BOOST_LOG = []
+
+
+def fit(pm, lift=0.0, label=None, travel=None):
+    """The pelvis drop that puts the lowest point of the mesh `lift` above the ground; logs the leg checks."""
+    v = _mesh_z(pm)
+    z = lift - v[:, 2].min()
+    if label:
+        fl, fr = v[_mask('foot_L')], v[_mask('foot_R')]
+        legL = np.concatenate([v[_mask(b)] for b in ('thigh_L', 'shin_L', 'foot_L')])
+        legR = np.concatenate([v[_mask(b)] for b in ('thigh_R', 'shin_R', 'foot_R')])
+        from mathutils.kdtree import KDTree
+        sub = legR[:: max(1, len(legR) // 1500)]
+        kd = KDTree(len(sub))
+        for n, q in enumerate(sub):
+            kd.insert(Vector(q), n)
+        kd.balance()
+        gap = min(kd.find(Vector(q))[2] for q in legL[:: max(1, len(legL) // 1500)])
+        hips = J('hips')
+        trail = ''
+        if travel is not None:   # feet centre against the hips, in machine terms (x left, y forward = body -Y)
+            c = (fl.mean(0) + fr.mean(0)) / 2
+            d = Vector((c[0] - hips.x, -(c[1] - hips.y)))
+            t = Vector(travel)
+            trail = f'  feet {"behind" if d.dot(t) < 0 else "AHEAD OF"} the travel ({d.dot(t) / max(t.length, 1e-6):+.3f})'
+        BOOST_LOG.append(f'{label}: soles L {fl[:, 2].min() + z:+.3f} R {fr[:, 2].min() + z:+.3f}  '
+                         f'level diff {abs(fl[:, 2].min() - fr[:, 2].min()):.3f}  leg gap {gap:.3f}{trail}')
+    return z
+
+
+def ready_arms(m, sweep=0.0):
+    """Arms at the ready for the upper body's aim: elbows bent, hands forward, swept back a little by the burst."""
     for s_ in 'LR':
-        m[f'upperarm_{s_}'] = rot(f'upperarm_{s_}', pitch=pitch, roll=roll * SIDE[s_])
-        m[f'forearm_{s_}'] = rot(f'forearm_{s_}', pitch=fore)
+        m[f'upperarm_{s_}'] = rot(f'upperarm_{s_}', pitch=-10 + sweep, roll=-8 * SIDE[s_])
+        m[f'forearm_{s_}'] = rot(f'forearm_{s_}', pitch=-42)
     return m
 
 
-# forward a: the dive; flat out over the legs, legs trailing straight, arms swept back
-qbf = arms({'pelvis': rot('pelvis', pitch=34), 'chest': rot('chest', pitch=16), 'head': rot('head', pitch=-34),
-            'thigh_L': rot('thigh_L', pitch=30), 'shin_L': rot('shin_L', pitch=22), 'foot_L': rot('foot_L', pitch=30),
-            'thigh_R': rot('thigh_R', pitch=16), 'shin_R': rot('shin_R', pitch=44), 'foot_R': rot('foot_R', pitch=26)}, 55, -14)
-# forward b: the charge; coiled low, the lead knee driven up, the rear leg thrust back, shoulders turned into it
-qbf2 = {'pelvis': rot('pelvis', pitch=22, yaw=-10), 'chest': rot('chest', pitch=22, yaw=16), 'head': rot('head', pitch=-28, yaw=-10),
-        'thigh_L': rot('thigh_L', pitch=-52), 'shin_L': rot('shin_L', pitch=78), 'foot_L': rot('foot_L', pitch=-10),
-        'thigh_R': rot('thigh_R', pitch=38), 'shin_R': rot('shin_R', pitch=14), 'foot_R': rot('foot_R', pitch=34),
-        'upperarm_L': rot('upperarm_L', pitch=-40, roll=-10), 'forearm_L': rot('forearm_L', pitch=-50),
-        'upperarm_R': rot('upperarm_R', pitch=50, roll=12), 'forearm_R': rot('forearm_R', pitch=-10)}
-# back a: thrown back over braced legs, arms out front
-qbb = arms({'pelvis': rot('pelvis', pitch=-30), 'chest': rot('chest', pitch=-16), 'head': rot('head', pitch=24),
-            'thigh_L': rot('thigh_L', pitch=-52), 'shin_L': rot('shin_L', pitch=30), 'foot_L': rot('foot_L', pitch=-6),
-            'thigh_R': rot('thigh_R', pitch=-30), 'shin_R': rot('shin_R', pitch=22), 'foot_R': rot('foot_R', pitch=-12)}, -45, -18, -30)
-# back b: the hop back; knees tucked high, hunched behind raised forearms
-qbb2 = {'pelvis': rot('pelvis', pitch=-12), 'chest': rot('chest', pitch=14), 'head': rot('head', pitch=-6)}
-for s in 'LR':
-    qbb2[f'thigh_{s}'] = rot(f'thigh_{s}', pitch=-62 if s == 'L' else -48, roll=-6 * SIDE[s])
-    qbb2[f'shin_{s}'] = rot(f'shin_{s}', pitch=92 if s == 'L' else 80)
-    qbb2[f'foot_{s}'] = rot(f'foot_{s}', pitch=-20)
-    qbb2[f'upperarm_{s}'] = rot(f'upperarm_{s}', pitch=-60, roll=16 * SIDE[s])
-    qbb2[f'forearm_{s}'] = rot(f'forearm_{s}', pitch=-80)
+def boost_pose(dx, dy, deep=0.0):
+    """The snap for travel (dx, dy) in machine terms (x the machine's left, y forward): both legs pulled together,
+    knees bent, swept the opposite way; the hips turned a little toward a sideways travel."""
+    hy = 20 * dx * (1 if dy >= -0.2 else -1)   # the hips turn toward a sideways travel; the chest turns back, square to the aim
+    m = {'pelvis': rot('pelvis', yaw=hy, roll=5 * dx), 'chest': rot('chest', pitch=4 * dy, yaw=-hy),
+         'head': rot('head', pitch=-4 * dy)}
+    back = dy < -0.2
+    th_pitch = (4 + 16 * dy + 4 * deep) if not back else (6 + 44 * dy - 4 * deep)   # forward: feet swept back; back: thrown forward
+    knee = (42 + 8 * deep) if not back else (22 + 4 * deep)
+    for s_ in 'LR':
+        inward = -4 * SIDE[s_]                    # pull the knees together
+        m[f'thigh_{s_}'] = rot(f'thigh_{s_}', pitch=th_pitch, roll=-26 * dx + inward)
+        m[f'shin_{s_}'] = rot(f'shin_{s_}', pitch=knee)
+        m[f'foot_{s_}'] = rot(f'foot_{s_}', pitch=(22 if not back else -6) + 8 * abs(dx))
+    return ready_arms(m, sweep=12 * dy)
 
 
-def qb_side(d):
-    """a: the bank. d = +1 thrown to the machine's left (+x): the whole frame banks hard into it, legs flung out behind."""
-    m = {'pelvis': rot('pelvis', roll=32 * d, pitch=6), 'chest': rot('chest', roll=12 * d, pitch=8, yaw=8 * d), 'head': rot('head', roll=-22 * d)}
-    lead, trail = ('L', 'R') if d > 0 else ('R', 'L')
-    m[f'thigh_{lead}'] = rot(f'thigh_{lead}', roll=10 * d, pitch=-24)
-    m[f'shin_{lead}'] = rot(f'shin_{lead}', pitch=44)
-    m[f'thigh_{trail}'] = rot(f'thigh_{trail}', roll=-26 * d, pitch=10)
-    m[f'shin_{trail}'] = rot(f'shin_{trail}', pitch=30)
-    m[f'foot_{trail}'] = rot(f'foot_{trail}', pitch=24)
-    m[f'upperarm_{lead}'] = rot(f'upperarm_{lead}', roll=-40 * SIDE[lead], pitch=-14)
-    m[f'upperarm_{trail}'] = rot(f'upperarm_{trail}', roll=-14 * SIDE[trail], pitch=36)
-    m[f'forearm_{lead}'] = rot(f'forearm_{lead}', pitch=-30)
-    return m
+def dip(depth, dy=0.0, dx=0.0):
+    """A knee dip on the ground; `dy`, `dx` tip the hips back from a travel (the skid)."""
+    m = merge(crouch(depth), {'pelvis': rot('pelvis', pitch=-8 * dy, roll=2 * dx)})
+    return ready_arms(m)
 
 
-def qb_cross(d):
-    """b: the cross-step. The shoulders turn into the slide, the trailing leg swings across in front, the lead leg
-    stretches out to catch the ground."""
-    m = {'pelvis': rot('pelvis', roll=18 * d, yaw=-14 * d), 'chest': rot('chest', yaw=34 * d, roll=6 * d, pitch=10), 'head': rot('head', yaw=-18 * d)}
-    lead, trail = ('L', 'R') if d > 0 else ('R', 'L')
-    m[f'thigh_{lead}'] = rot(f'thigh_{lead}', roll=24 * d, pitch=-8)
-    m[f'shin_{lead}'] = rot(f'shin_{lead}', pitch=16)
-    m[f'foot_{lead}'] = rot(f'foot_{lead}', roll=-12 * d)
-    m[f'thigh_{trail}'] = rot(f'thigh_{trail}', roll=18 * d, pitch=-40)
-    m[f'shin_{trail}'] = rot(f'shin_{trail}', pitch=64)
-    m[f'upperarm_{lead}'] = rot(f'upperarm_{lead}', roll=-24 * SIDE[lead], pitch=30)
-    m[f'upperarm_{trail}'] = rot(f'upperarm_{trail}', roll=-30 * SIDE[trail], pitch=-36)
-    m[f'forearm_{trail}'] = rot(f'forearm_{trail}', pitch=-44)
-    return m
+QB_DIRS = {'f': (0, 1), 'fl': (0.707, 0.707), 'l': (1, 0), 'bl': (0.707, -0.707),
+           'b': (0, -1), 'br': (-0.707, -0.707), 'r': (-1, 0), 'fr': (-0.707, 0.707)}
+for tag, (dx, dy) in QB_DIRS.items():
+    name = f'qb_{tag}'
+    k1, k3 = dip(0.1), dip(0.42)
+    k5, k8 = boost_pose(dx, dy), boost_pose(dx, dy, deep=1)
+    k10, k12, k14 = dip(0.62, dy, dx), dip(0.3, dy * 0.6, dx * 0.6), dip(0.12)
+    clip(name, [(1, k1, fit(k1)), (3, k3, fit(k3)), (5, k5, fit(k5, 0.04, f'{name} snap', (dx, dy))),
+                (8, k8, fit(k8, 0.045, f'{name} hold', (dx, dy))), (10, k10, fit(k10, 0, f'{name} touchdown')),
+                (12, k12, fit(k12)), (14, k14, fit(k14))], False)
+
+# glide: the held boost (DASH-6). A low hover on the leg boosters, both feet a little off the ground side by side,
+# knees bent about 30 degrees; a slow bob. The lean, the bank into turns and the leg sway are laid on in the game.
+def glide_pose(bob):
+    m = {'pelvis': rot('pelvis', pitch=2 * bob)}
+    for s_ in 'LR':
+        m[f'thigh_{s_}'] = rot(f'thigh_{s_}', pitch=-14 + 3 * bob, roll=-3 * SIDE[s_])
+        m[f'shin_{s_}'] = rot(f'shin_{s_}', pitch=30 + 2 * bob)
+        m[f'foot_{s_}'] = rot(f'foot_{s_}', pitch=16)
+    return ready_arms(m, sweep=6)
 
 
-qb_clip('qb_f', qbf, -0.02)
-qb_clip('qb_f2', qbf2, -0.07)
-qb_clip('qb_b', qbb, -0.05)
-qb_clip('qb_b2', qbb2, 0.03)
-qb_clip('qb_l', qb_side(1), -0.04)
-qb_clip('qb_l2', qb_cross(1), -0.05)
-qb_clip('qb_r', qb_side(-1), -0.04)
-qb_clip('qb_r2', qb_cross(-1), -0.05)
+g0, g1 = glide_pose(0), glide_pose(1)
+clip('glide', [(1, g0, fit(g0, 0.03, 'glide', (0, 1))), (15, g1, fit(g1, 0.036)), (30, g0, fit(g0, 0.03))], True)
+for line in BOOST_LOG:
+    print('BOOST', line, flush=True)
 
 # blade moves (M2b, owner 2026-12-22: "accentuated slashes, with different attack patterns"). The blade rides the
 # left arm (main hand). Each move is keyed 1 ready, 4 wind-up, 7 strike, 10 follow-through, 14 recovered; the game
@@ -682,8 +740,8 @@ if inspect:
     # pose tests: render the key poses
     for name, frame in (('walk', 1), ('jump', 16), ('fly', 1), ('melee', 9), ('melee', 14), ('shoot', 10), ('destroyed', 36),
                         ('dash', 1), ('guard', 1), ('overdrive', 14), ('skate', 1), ('brake', 1), ('land', 3), ('takeoff', 1),
-                        ('brace', 5), ('pivot', 4), ('qb_f', 5), ('qb_b', 5), ('qb_l', 5), ('qb_r', 5),
-                        ('qb_f2', 5), ('qb_b2', 5), ('qb_l2', 5), ('qb_r2', 5),
+                        ('brace', 5), ('pivot', 4), ('qb_f', 3), ('qb_f', 5), ('qb_fl', 5), ('qb_l', 5), ('qb_bl', 5), ('qb_b', 5),
+                        ('qb_br', 5), ('qb_r', 5), ('qb_fr', 5), ('qb_f', 10), ('qb_l', 12), ('glide', 1),
                         ('slash_dd', 4), ('slash_dd', 7), ('slash_ru', 4), ('slash_ru', 10), ('slash_fh', 4), ('slash_fh', 10),
                         ('slash_bh', 4), ('slash_bh', 10), ('slash_oh', 4), ('slash_oh', 7), ('slash_th', 4), ('slash_th', 7)):
         arm.animation_data.action = bpy.data.actions[name]

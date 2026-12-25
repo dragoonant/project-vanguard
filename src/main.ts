@@ -953,12 +953,13 @@ function draw(dt: number): void {
     if (state.frame.skill?.kind === 'rush' && !state.frame.skill.struck) fx.trail(state.frame.pos)
     fx.projectiles(state.projectiles)
     const fr = state.frame
-    if (fr.pos.y < 0.3 && (fr.gait === 'skate' || fr.gait === 'brake' || fr.gait === 'land')) { // [MOVE-5] sparks and grit off the feet
+    const skid = fr.pos.y < 0.3 && !fr.dash ? frameModel.skidding() : 0 // [DASH-11] a boost's touchdown skids
+    if (fr.pos.y < 0.3 && (fr.gait === 'skate' || fr.gait === 'brake' || fr.gait === 'land' || skid > 0)) { // [MOVE-5] sparks and grit off the feet
       frameModel.feet(footA, footB)
       const hs = Math.hypot(fr.vel.x, fr.vel.z)
-      const k = fr.slide ? 1 : fr.gait === 'skate' ? Math.min(1, hs / tuning.frame.moveSpeed) * 0.6 : Math.min(1, hs / 12)
-      fx.skid(footA, fr.vel, k, fr.gait !== 'skate' || fr.slide, dt) // [DASH-6] a slide throws the full spark spray
-      fx.skid(footB, fr.vel, k, fr.gait !== 'skate' || fr.slide, dt)
+      const k = Math.max(skid, fr.slide ? 1 : fr.gait === 'skate' ? Math.min(1, hs / tuning.frame.moveSpeed) * 0.6 : Math.min(1, hs / 12))
+      fx.skid(footA, fr.vel, k, fr.gait !== 'skate' || fr.slide || skid > 0, dt) // [DASH-6] a slide throws the full spark spray
+      fx.skid(footB, fr.vel, k, fr.gait !== 'skate' || fr.slide || skid > 0, dt)
     }
     fx.bladeTrail(bladeA, bladeB, frameModel.bladeEnds(bladeA, bladeB)) // [FRM-7]
     if (state.status === 'playing') {
@@ -1111,7 +1112,7 @@ declare global {
       save(): void
       fill(o: { od?: number; arc?: number }): void
       look(yaw: number, pitch: number): { x: number; y: number; z: number } | null
-      model(): { status: string; clip: string; clips: string[]; bones: string[]; kit: string | null; cannonsOut: number; ghosts: number }
+      model(): { status: string; clip: string; clips: string[]; bones: string[]; kit: string | null; cannonsOut: number; ghosts: number; boost: { key: number; hip: number; pitch: number; roll: number; chestYaw: number | null; legJets: number } }
       fold(t: number | null): number
       cannonTips(): { x: number; y: number; z: number }[]
       audio(): { context: string; enabled: boolean; music: string | null; played: string[]; said: string[]; failures: string[]; settings: AudioSettings }
@@ -1198,7 +1199,7 @@ window.__pv = {
     return cam.origin()
   },
   /** Test hook: the frame model's load state, the clip it plays now, and its clips and bones. */
-  model: () => ({ ...frameModel.describe(), clip: frameModel.clip, kit: frameModel.kitShown, cannonsOut: frameModel.cannonsOut, ghosts: frameModel.ghostCount }),
+  model: () => ({ ...frameModel.describe(), clip: frameModel.clip, kit: frameModel.kitShown, cannonsOut: frameModel.cannonsOut, ghosts: frameModel.ghostCount, boost: frameModel.boostInfo() }),
   /** Hold the back cannons' fold at t (0 upright .. 1 seated forward); null gives it back to the frame. */
   fold: (t: number | null) => { frameModel.foldOverride = t; return frameModel.cannonsOut },
   cannonTips: () => frameModel.cannonTips(),
