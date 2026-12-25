@@ -82,8 +82,10 @@ export async function main(argv, io = { log: console.log, err: console.error }) 
   const exists = (rel) => existsSync(path.join(PUBLIC_ASSETS, rel))
 
   if (o.enable) {
-    const jobs = planAudio(manifest, { only: o.only, kind: o.kind, force: false }, exists).map((j) => j.id)
-    const all = planAudio(manifest, { only: o.only, kind: o.kind, force: true }, exists)
+    // cloned lines need their reference takes, or planAudio skips them and they never get enabled
+    const refs = voiceRefs(manifest)
+    const jobs = planAudio(manifest, { only: o.only, kind: o.kind, force: false, refs }, exists).map((j) => j.id)
+    const all = planAudio(manifest, { only: o.only, kind: o.kind, force: true, refs }, exists)
     const ready = new Set(all.filter((j) => !jobs.includes(j.id)).map((j) => j.id))
     writeFileSync(MANIFEST, JSON.stringify(withEnabled(manifest, ready), null, 2) + '\n')
     io.log(`enabled ${ready.size} entr${ready.size === 1 ? 'y' : 'ies'} whose files exist; ${jobs.length} still missing files.`)

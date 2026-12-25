@@ -1,4 +1,5 @@
 // Sound and story (spec AUD-*, STORY-*): the pure halves. No Web Audio, no studio, no generated file needed.
+import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import audio from '../../src/data/audio.json' with { type: 'json' }
 import missions from '../../src/data/missions.json' with { type: 'json' }
@@ -140,5 +141,14 @@ describe('AUD-6 generator and measurement', () => {
     for (const s of audio.sounds) { expect(s.prompt.length).toBeGreaterThan(20); for (const f of s.files) expect(f).toMatch(/^audio\/sfx\/[a-z0-9-]+\.mp3$/) }
     for (const m of audio.music) expect(m.file).toMatch(/^audio\/music\/[a-z]+\.mp3$/)
     for (const v of audio.voice) expect(v.file).toBe(`audio/voice/${v.id}.mp3`)
+  })
+})
+
+describe('STY-5 shipped voices', () => {
+  it('every voice line whose file exists is enabled (cloned lines included)', () => {
+    const off = (audio as { voice: { id: string; file: string; enabled: boolean }[] }).voice
+      .filter((v) => !v.enabled && existsSync(`public/${v.file}`))
+      .map((v) => v.id)
+    expect(off).toEqual([])
   })
 })

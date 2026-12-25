@@ -1234,7 +1234,7 @@
       "text": "Merrow. Sorry about the wake-up. You had another year in the cold coming.",
       "file": "audio/voice/b01-1.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b01-2",
@@ -1243,7 +1243,7 @@
       "text": "Nobody wakes me early for good news.",
       "file": "audio/voice/b01-2.mp3",
       "clone": "ada-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b01-3",
@@ -1252,7 +1252,7 @@
       "text": "The Bloom came down on Kessler six hours ago. The Meridian needs flat ground to land on, and the yard is all that's left.",
       "file": "audio/voice/b01-3.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b01-4",
@@ -1261,7 +1261,7 @@
       "text": "Hold the bays and the relay mast until we're down. Forty thousand people are waiting on this ship.",
       "file": "audio/voice/b01-4.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b01-5",
@@ -1270,7 +1270,7 @@
       "text": "Frame's warm. She's stiff from storage, same as you. I'll talk you through the first steps.",
       "file": "audio/voice/b01-5.mp3",
       "clone": "rook-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b01-6",
@@ -1279,7 +1279,7 @@
       "text": "Keep talking, then. I'll tell you if I need you to stop.",
       "file": "audio/voice/b01-6.mp3",
       "clone": "ada-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b02-1",
@@ -1288,7 +1288,7 @@
       "text": "The lift at Harrow Station is the only way off the ground. Twelve trucks are going to try to reach it.",
       "file": "audio/voice/b02-1.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b02-2",
@@ -1297,7 +1297,7 @@
       "text": "Escort the convoy. The swarm goes for anything slow, and these trucks are very slow.",
       "file": "audio/voice/b02-2.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b02-3",
@@ -1306,7 +1306,7 @@
       "text": "Who's driving the lead?",
       "file": "audio/voice/b02-3.mp3",
       "clone": "ada-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b02-4",
@@ -1315,7 +1315,7 @@
       "text": "A hauler called Sunny Okoro. She volunteered. She volunteers for everything.",
       "file": "audio/voice/b02-4.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b02-5",
@@ -1324,7 +1324,7 @@
       "text": "She already asked if your frame can carry her truck the last mile. I said probably.",
       "file": "audio/voice/b02-5.mp3",
       "clone": "rook-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b02-6",
@@ -1333,7 +1333,7 @@
       "text": "Tell her to stay under my guns. I'll do the rest.",
       "file": "audio/voice/b02-6.mp3",
       "clone": "ada-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b03-1",
@@ -1342,7 +1342,7 @@
       "text": "The Bloom is eating the Foundry Line. Plant the charges and bring the whole works down on it.",
       "file": "audio/voice/b03-1.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b03-2",
@@ -1351,7 +1351,7 @@
       "text": "Commander, before it goes. There's a nest in there that's still alive. I need a piece of it.",
       "file": "audio/voice/b03-2.mp3",
       "clone": "mirren-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b03-3",
@@ -1360,7 +1360,7 @@
       "text": "Doctor Mirren, the charges come first.",
       "file": "audio/voice/b03-3.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b03-4",
@@ -1369,7 +1369,7 @@
       "text": "Pilot, I'm Nell Mirren, biology. Cut me a sample from a living nest and I can tell you what we're fighting. That's all I ask.",
       "file": "audio/voice/b03-4.mp3",
       "clone": "mirren-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b03-5",
@@ -1378,7 +1378,7 @@
       "text": "And if I can't?",
       "file": "audio/voice/b03-5.mp3",
       "clone": "ada-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b03-6",
@@ -1387,7 +1387,7 @@
       "text": "Then we keep burning things and hoping.",
       "file": "audio/voice/b03-6.mp3",
       "clone": "mirren-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b04-1",
@@ -1396,7 +1396,7 @@
       "text": "Lumen Spaceport is launching the last ships off the belt. A flight crew is stranded on the far apron.",
       "file": "audio/voice/b04-1.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b04-2",
@@ -1405,7 +1405,7 @@
       "text": "Get them out, and keep the swarm off the pads until the last ship clears.",
       "file": "audio/voice/b04-2.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b04-3",
@@ -1414,7 +1414,7 @@
       "text": "The crashed shuttles' recorders are out there too. If we learn how they went down, we stop the next ones.",
       "file": "audio/voice/b04-3.mp3",
       "clone": "rook-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b04-4",
@@ -1423,7 +1423,7 @@
       "text": "Sunny's on the pad crew today. She says she's watching you, so no pressure.",
       "file": "audio/voice/b04-4.mp3",
       "clone": "rook-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b04-5",
@@ -1432,7 +1432,7 @@
       "text": "Last ship. Then what?",
       "file": "audio/voice/b04-5.mp3",
       "clone": "ada-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b04-6",
@@ -1441,7 +1441,7 @@
       "text": "Then there's nobody left to save on the ground, and we start hitting back.",
       "file": "audio/voice/b04-6.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b05-1",
@@ -1450,7 +1450,7 @@
       "text": "We've found where the swarm breeds. Mirren calls it a mound. I call it a target.",
       "file": "audio/voice/b05-1.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b05-2",
@@ -1459,7 +1459,7 @@
       "text": "It's alive, and it's the size of a hangar. Armour plates, egg sacs, and something in the middle that thinks.",
       "file": "audio/voice/b05-2.mp3",
       "clone": "mirren-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b05-3",
@@ -1468,7 +1468,7 @@
       "text": "Break the plates, burn the sacs, kill the middle. In that order.",
       "file": "audio/voice/b05-3.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b05-4",
@@ -1477,7 +1477,7 @@
       "text": "Does it know I'm coming?",
       "file": "audio/voice/b05-4.mp3",
       "clone": "ada-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b05-5",
@@ -1486,7 +1486,7 @@
       "text": "It's known since you landed. That's what worries me.",
       "file": "audio/voice/b05-5.mp3",
       "clone": "mirren-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b06-1",
@@ -1495,7 +1495,7 @@
       "text": "The swarm drinks from the reservoir. Burn its pumps and it starves.",
       "file": "audio/voice/b06-1.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b06-2",
@@ -1504,7 +1504,7 @@
       "text": "My crew's down there fixing the spillway gates. Eight of them. I'd like eight back.",
       "file": "audio/voice/b06-2.mp3",
       "clone": "rook-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b06-3",
@@ -1513,7 +1513,7 @@
       "text": "Then I'll stay close to them.",
       "file": "audio/voice/b06-3.mp3",
       "clone": "ada-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b06-4",
@@ -1522,7 +1522,7 @@
       "text": "Merrow, the pumps are the mission.",
       "file": "audio/voice/b06-4.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b06-5",
@@ -1531,7 +1531,7 @@
       "text": "And my crew are people, Commander. With respect.",
       "file": "audio/voice/b06-5.mp3",
       "clone": "rook-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b07-1",
@@ -1540,7 +1540,7 @@
       "text": "Hold the relay on Signal Hill and the fleet can hear us. They'll come for the belt.",
       "file": "audio/voice/b07-1.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b07-2",
@@ -1549,7 +1549,7 @@
       "text": "The walker carries the relay up the hill. It has five legs out of six, so go easy on it.",
       "file": "audio/voice/b07-2.mp3",
       "clone": "rook-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b07-3",
@@ -1558,7 +1558,7 @@
       "text": "Two of the walker's crew were on the spillway. I've put new people in. Watch them for me.",
       "file": "audio/voice/b07-3.mp3",
       "clone": "rook-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b07-4",
@@ -1567,7 +1567,7 @@
       "text": "A long-range relay. Which bands?",
       "file": "audio/voice/b07-4.mp3",
       "clone": "ada-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b07-5",
@@ -1576,7 +1576,7 @@
       "text": "All of them. Why?",
       "file": "audio/voice/b07-5.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b07-6",
@@ -1585,7 +1585,7 @@
       "text": "No reason.",
       "file": "audio/voice/b07-6.mp3",
       "clone": "ada-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b08-1",
@@ -1594,7 +1594,7 @@
       "text": "Miners are trapped under the east field. The swarm dug in after them.",
       "file": "audio/voice/b08-1.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b08-2",
@@ -1603,7 +1603,7 @@
       "text": "The voice on the program band, Commander. I think it really is him.",
       "file": "audio/voice/b08-2.mp3",
       "clone": "mirren-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b08-3",
@@ -1612,7 +1612,7 @@
       "text": "I think the hive is wearing him. We'll have this out aboard, Doctor. Not on an open channel.",
       "file": "audio/voice/b08-3.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b08-4",
@@ -1621,7 +1621,7 @@
       "text": "Miners first. Then we talk.",
       "file": "audio/voice/b08-4.mp3",
       "clone": "ada-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b08-5",
@@ -1631,7 +1631,7 @@
       "file": "audio/voice/b08-5.mp3",
       "clone": "dax-voice",
       "filter": "aecho=0.8:0.6:45|95:0.3|0.18",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b08-6",
@@ -1640,7 +1640,7 @@
       "text": "Don't listen to it.",
       "file": "audio/voice/b08-6.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b09-1",
@@ -1649,7 +1649,7 @@
       "text": "The Scar. The swarm has walled it off. The siege bore will cut you a way through.",
       "file": "audio/voice/b09-1.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b09-2",
@@ -1658,7 +1658,7 @@
       "text": "And what's on the other side?",
       "file": "audio/voice/b09-2.mp3",
       "clone": "ada-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b09-3",
@@ -1667,7 +1667,7 @@
       "text": "The hive. And what's left of HALBERD, maybe. Cut the wall, Merrow.",
       "file": "audio/voice/b09-3.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b09-4",
@@ -1676,7 +1676,7 @@
       "text": "Pilot. There is something you should know before we go in.",
       "file": "audio/voice/b09-4.mp3",
       "clone": "sync-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b09-5",
@@ -1685,7 +1685,7 @@
       "text": "SYNC, that's enough.",
       "file": "audio/voice/b09-5.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b09-6",
@@ -1694,7 +1694,7 @@
       "text": "After the wall, then.",
       "file": "audio/voice/b09-6.mp3",
       "clone": "sync-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b10-1",
@@ -1703,7 +1703,7 @@
       "text": "This is the heart. Kill it and the swarm loses its mind. That's all I have for you, Ada. I'm sorry for the rest.",
       "file": "audio/voice/b10-1.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b10-2",
@@ -1712,7 +1712,7 @@
       "text": "She's as good as I can make her. Come back so I can fix her again.",
       "file": "audio/voice/b10-2.mp3",
       "clone": "rook-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b10-3",
@@ -1721,7 +1721,7 @@
       "text": "It will talk to you, with the voices it keeps. Don't let it in.",
       "file": "audio/voice/b10-3.mp3",
       "clone": "mirren-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b10-4",
@@ -1730,7 +1730,7 @@
       "text": "Dax is down there.",
       "file": "audio/voice/b10-4.mp3",
       "clone": "ada-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b10-5",
@@ -1739,7 +1739,7 @@
       "text": "I know.",
       "file": "audio/voice/b10-5.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b10-6",
@@ -1749,7 +1749,7 @@
       "file": "audio/voice/b10-6.mp3",
       "clone": "sovereign-voice",
       "filter": "chorus=0.6:0.9:50|60|40:0.4|0.32|0.3:0.25|0.4|0.3:2|2.3|1.3,aecho=0.8:0.8:90|160:0.35|0.2",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "b10-7",
@@ -1759,7 +1759,7 @@
       "file": "audio/voice/b10-7.mp3",
       "clone": "sovereign-voice",
       "filter": "chorus=0.6:0.9:50|60|40:0.4|0.32|0.3:0.25|0.4|0.3:2|2.3|1.3,aecho=0.8:0.8:90|160:0.35|0.2",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "d01-1",
@@ -1768,7 +1768,7 @@
       "text": "We're down. That's the first good thing to happen on this belt in nine days.",
       "file": "audio/voice/d01-1.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "d01-2",
@@ -1777,7 +1777,7 @@
       "text": "And the dockworkers are aboard. They've asked for your name.",
       "file": "audio/voice/d01-2.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "d01-3",
@@ -1786,7 +1786,7 @@
       "text": "You fly like Dax used to. Sorry. Forget I said that.",
       "file": "audio/voice/d01-3.mp3",
       "clone": "rook-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "d01-4",
@@ -1795,7 +1795,7 @@
       "text": "Rook. Who's Dax?",
       "file": "audio/voice/d01-4.mp3",
       "clone": "ada-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "d02-1",
@@ -1804,7 +1804,7 @@
       "text": "Every truck made the lift. Sunny says she owes you a drink and won't stop saying it.",
       "file": "audio/voice/d02-1.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "d02-2",
@@ -1813,7 +1813,7 @@
       "text": "The lead truck didn't make it. Sunny Okoro. The others rolled on past her, as they were told to.",
       "file": "audio/voice/d02-2.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "d02-3",
@@ -1822,7 +1822,7 @@
       "text": "As they were told.",
       "file": "audio/voice/d02-3.mp3",
       "clone": "ada-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "d02-4",
@@ -1831,7 +1831,7 @@
       "text": "You brought my frame back in pieces. I'll take pieces. Pieces I can fix.",
       "file": "audio/voice/d02-4.mp3",
       "clone": "rook-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "d03-1",
@@ -1840,7 +1840,7 @@
       "text": "There's metal in this tissue. Ceramic alloy, frame grade. Nothing on Kessler is made of it.",
       "file": "audio/voice/d03-1.mp3",
       "clone": "mirren-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "d03-2",
@@ -1849,7 +1849,7 @@
       "text": "Put it in the cold store, Doctor. And keep it to yourself.",
       "file": "audio/voice/d03-2.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "d03-3",
@@ -1858,7 +1858,7 @@
       "text": "The foundry's gone, and the nest with it. Next time, pilot. Please.",
       "file": "audio/voice/d03-3.mp3",
       "clone": "mirren-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "d03-4",
@@ -1867,7 +1867,7 @@
       "text": "The Line is down. Good work.",
       "file": "audio/voice/d03-4.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "d04-1",
@@ -1876,7 +1876,7 @@
       "text": "That's the last ship. Everyone who could leave the belt has left it.",
       "file": "audio/voice/d04-1.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "d04-2",
@@ -1885,7 +1885,7 @@
       "text": "Unknown frame on the control tower at launch. It left before I could read it.",
       "file": "audio/voice/d04-2.mp3",
       "clone": "sync-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "d04-3",
@@ -1894,7 +1894,7 @@
       "text": "Commander. It had shoulder plates like mine.",
       "file": "audio/voice/d04-3.mp3",
       "clone": "ada-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "d04-4",
@@ -1903,7 +1903,7 @@
       "text": "Your sensors were full of smoke, Merrow. Get some sleep.",
       "file": "audio/voice/d04-4.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "d05-1",
@@ -1912,7 +1912,7 @@
       "text": "Deck crew's opening the good coffee. Don't tell the commander.",
       "file": "audio/voice/d05-1.mp3",
       "clone": "rook-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "d05-2",
@@ -1921,7 +1921,7 @@
       "text": "Pilot, my probe is in the dead core. Something has grown into it. It looks like a reactor coupling.",
       "file": "audio/voice/d05-2.mp3",
       "clone": "mirren-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "d05-3",
@@ -1930,7 +1930,7 @@
       "text": "Cut the feed, Doctor. Now.",
       "file": "audio/voice/d05-3.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "d06-1",
@@ -1939,7 +1939,7 @@
       "text": "All eight home. Thank you. I mean it.",
       "file": "audio/voice/d06-1.mp3",
       "clone": "rook-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "d06-2",
@@ -1948,7 +1948,7 @@
       "text": "Six. Six came home.",
       "file": "audio/voice/d06-2.mp3",
       "clone": "rook-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "d06-3",
@@ -1957,7 +1957,7 @@
       "text": "The black frame went for the crew, not for me. It knew who they were.",
       "file": "audio/voice/d06-3.mp3",
       "clone": "ada-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "d06-4",
@@ -1966,7 +1966,7 @@
       "text": "Then it learned from somewhere.",
       "file": "audio/voice/d06-4.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "d07-1",
@@ -1975,7 +1975,7 @@
       "text": "The fleet has heard us. They're six weeks out.",
       "file": "audio/voice/d07-1.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "d07-2",
@@ -1984,7 +1984,7 @@
       "text": "Contact on the program band. Frame identifier: HALBERD.",
       "file": "audio/voice/d07-2.mp3",
       "clone": "sync-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "d07-3",
@@ -1994,7 +1994,7 @@
       "file": "audio/voice/d07-3.mp3",
       "clone": "dax-voice",
       "filter": "aecho=0.8:0.6:45|95:0.3|0.18",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "d07-4",
@@ -2003,7 +2003,7 @@
       "text": "SYNC, close that channel.",
       "file": "audio/voice/d07-4.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "d07-5",
@@ -2012,7 +2012,7 @@
       "text": "Commander. When I'm aboard, you're going to tell me everything.",
       "file": "audio/voice/d07-5.mp3",
       "clone": "ada-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "d08-1",
@@ -2021,7 +2021,7 @@
       "text": "Every miner out. And he talked you to them, tunnel by tunnel.",
       "file": "audio/voice/d08-1.mp3",
       "clone": "mirren-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "d08-2",
@@ -2030,7 +2030,7 @@
       "text": "We lost miners down there. He talked you through the tunnels, and we still lost them.",
       "file": "audio/voice/d08-2.mp3",
       "clone": "mirren-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "d08-3",
@@ -2039,7 +2039,7 @@
       "text": "Or he walked you where the hive wanted you.",
       "file": "audio/voice/d08-3.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "d08-4",
@@ -2049,7 +2049,7 @@
       "file": "audio/voice/d08-4.mp3",
       "clone": "dax-voice",
       "filter": "aecho=0.8:0.6:45|95:0.3|0.18",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "d09-1",
@@ -2058,7 +2058,7 @@
       "text": "The reactor-sync was grown from Bloom tissue, recovered from a fall on another world. I am part of it. So are you, while we are synced.",
       "file": "audio/voice/d09-1.mp3",
       "clone": "sync-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "d09-2",
@@ -2067,7 +2067,7 @@
       "text": "It's true. HALBERD went down here three years ago, and the swarm followed its signal. The belt fell because of the program. Because of me.",
       "file": "audio/voice/d09-2.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "d09-3",
@@ -2076,7 +2076,7 @@
       "text": "Commander. The whole deck heard that.",
       "file": "audio/voice/d09-3.mp3",
       "clone": "rook-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "d09-4",
@@ -2085,7 +2085,7 @@
       "text": "Good.",
       "file": "audio/voice/d09-4.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "d10-1",
@@ -2094,7 +2094,7 @@
       "text": "Ada. It's over. Come home.",
       "file": "audio/voice/d10-1.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "d10-2",
@@ -2103,7 +2103,7 @@
       "text": "Deck's clear for you. Whatever's left of her, we'll fix it.",
       "file": "audio/voice/d10-2.mp3",
       "clone": "rook-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "d10-3",
@@ -2112,7 +2112,7 @@
       "text": "SYNC? ... SYNC.",
       "file": "audio/voice/d10-3.mp3",
       "clone": "ada-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-ah-01",
@@ -2121,7 +2121,7 @@
       "text": "The relay mast is taking hits, Ada. Without it we can't land.",
       "file": "audio/voice/r-ah-01.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-ah-02",
@@ -2130,7 +2130,7 @@
       "text": "The convoy's under fire. Get between them and the swarm.",
       "file": "audio/voice/r-ah-02.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-ah-03",
@@ -2139,7 +2139,7 @@
       "text": "The rescue lifter's getting chewed up. Keep them off her!",
       "file": "audio/voice/r-ah-03.mp3",
       "clone": "rook-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-ah-04",
@@ -2148,7 +2148,7 @@
       "text": "Alpha Crew's shelter is buckling. They need you there now.",
       "file": "audio/voice/r-ah-04.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-ah-05",
@@ -2157,7 +2157,7 @@
       "text": "Bravo Crew is calling for help. Their walls won't hold.",
       "file": "audio/voice/r-ah-05.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-ah-06",
@@ -2166,7 +2166,7 @@
       "text": "That's my crew they're hitting! Ada, please!",
       "file": "audio/voice/r-ah-06.mp3",
       "clone": "rook-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-ah-07",
@@ -2175,7 +2175,7 @@
       "text": "The walker's leg is hit. She won't climb much more of that.",
       "file": "audio/voice/r-ah-07.mp3",
       "clone": "rook-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-ah-08",
@@ -2184,7 +2184,7 @@
       "text": "The long-range relay is taking fire. It's our only call to the fleet.",
       "file": "audio/voice/r-ah-08.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-ah-09",
@@ -2193,7 +2193,7 @@
       "text": "The miners' shelter is cracking. They can hear it coming through.",
       "file": "audio/voice/r-ah-09.mp3",
       "clone": "mirren-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-ah-10",
@@ -2202,7 +2202,7 @@
       "text": "The siege bore's hull is breaching! Keep them off the drill!",
       "file": "audio/voice/r-ah-10.mp3",
       "clone": "rook-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-ad-01",
@@ -2211,7 +2211,7 @@
       "text": "The relay mast is down. The Meridian is flying blind.",
       "file": "audio/voice/r-ad-01.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-ad-02",
@@ -2220,7 +2220,7 @@
       "text": "We've lost the convoy. Sunny's channel is just static.",
       "file": "audio/voice/r-ad-02.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-ad-03",
@@ -2229,7 +2229,7 @@
       "text": "The rescue lifter is down. Nobody's getting out on that one.",
       "file": "audio/voice/r-ad-03.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-ad-04",
@@ -2238,7 +2238,7 @@
       "text": "We've lost Alpha Crew. Eleven people, Ada.",
       "file": "audio/voice/r-ad-04.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-ad-05",
@@ -2247,7 +2247,7 @@
       "text": "Bravo Crew is gone. I heard them on the channel to the end.",
       "file": "audio/voice/r-ad-05.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-ad-06",
@@ -2256,7 +2256,7 @@
       "text": "My crew. They're gone. Just... keep going.",
       "file": "audio/voice/r-ad-06.mp3",
       "clone": "rook-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-ad-07",
@@ -2265,7 +2265,7 @@
       "text": "The walker's down. That was the last one with all its legs.",
       "file": "audio/voice/r-ad-07.mp3",
       "clone": "rook-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-ad-08",
@@ -2274,7 +2274,7 @@
       "text": "The long-range relay is gone. Nobody is coming now.",
       "file": "audio/voice/r-ad-08.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-ad-09",
@@ -2283,7 +2283,7 @@
       "text": "The miners are gone. The shelter caved in.",
       "file": "audio/voice/r-ad-09.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-ad-10",
@@ -2292,7 +2292,7 @@
       "text": "The bore is dead. There's no way through the wall now.",
       "file": "audio/voice/r-ad-10.mp3",
       "clone": "rook-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-es-01",
@@ -2301,7 +2301,7 @@
       "text": "Elite signature. Designation Ironjaw. Its shield holds from the front.",
       "file": "audio/voice/r-es-01.mp3",
       "clone": "sync-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-es-02",
@@ -2310,7 +2310,7 @@
       "text": "Elite signature. Designation Thunderhead. Heavy shells. Do not stand still.",
       "file": "audio/voice/r-es-02.mp3",
       "clone": "sync-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-es-03",
@@ -2319,7 +2319,7 @@
       "text": "Elite flier. Designation Kitewing.",
       "file": "audio/voice/r-es-03.mp3",
       "clone": "sync-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-es-04",
@@ -2328,7 +2328,7 @@
       "text": "That's a brood weaver. A big one. We're calling it the Broodmother.",
       "file": "audio/voice/r-es-04.mp3",
       "clone": "mirren-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-es-05",
@@ -2337,7 +2337,7 @@
       "text": "Elite flier. Designation Shriek. It hunts in the rain.",
       "file": "audio/voice/r-es-05.mp3",
       "clone": "sync-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-es-06",
@@ -2347,7 +2347,7 @@
       "file": "audio/voice/r-es-06.mp3",
       "clone": "dax-voice",
       "filter": "aecho=0.8:0.6:45|95:0.3|0.18",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-es-07",
@@ -2357,7 +2357,7 @@
       "file": "audio/voice/r-es-07.mp3",
       "clone": "dax-voice",
       "filter": "aecho=0.8:0.6:45|95:0.3|0.18",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-es-08",
@@ -2366,7 +2366,7 @@
       "text": "Elite signature at the heart. Designation Heartguard.",
       "file": "audio/voice/r-es-08.mp3",
       "clone": "sync-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-ek-01",
@@ -2375,7 +2375,7 @@
       "text": "Ironjaw is down. That one's been on our boards for a week.",
       "file": "audio/voice/r-ek-01.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-ek-02",
@@ -2384,7 +2384,7 @@
       "text": "Thunderhead's done! The whole yard heard that.",
       "file": "audio/voice/r-ek-02.mp3",
       "clone": "rook-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-ek-03",
@@ -2393,7 +2393,7 @@
       "text": "Kitewing's down. Who names these things?",
       "file": "audio/voice/r-ek-03.mp3",
       "clone": "ada-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-ek-04",
@@ -2402,7 +2402,7 @@
       "text": "The Broodmother is dead. I'd give a lot to see inside her.",
       "file": "audio/voice/r-ek-04.mp3",
       "clone": "mirren-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-ek-05",
@@ -2411,7 +2411,7 @@
       "text": "Shriek is down. The hill is quiet.",
       "file": "audio/voice/r-ek-05.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-ek-06",
@@ -2420,7 +2420,7 @@
       "text": "Kesh eliminated.",
       "file": "audio/voice/r-ek-06.mp3",
       "clone": "sync-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-ek-07",
@@ -2429,7 +2429,7 @@
       "text": "Vey eliminated.",
       "file": "audio/voice/r-ek-07.mp3",
       "clone": "sync-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-ek-08",
@@ -2438,7 +2438,7 @@
       "text": "Heartguard's down. Keep going.",
       "file": "audio/voice/r-ek-08.mp3",
       "clone": "ada-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-sd-1",
@@ -2447,7 +2447,7 @@
       "text": "Side task complete. The crew saw that, Ada.",
       "file": "audio/voice/r-sd-1.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-sd-2",
@@ -2456,7 +2456,7 @@
       "text": "Nice. That one wasn't even on your list.",
       "file": "audio/voice/r-sd-2.mp3",
       "clone": "rook-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-sd-3",
@@ -2465,7 +2465,7 @@
       "text": "Secondary objective complete.",
       "file": "audio/voice/r-sd-3.mp3",
       "clone": "sync-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-sd-4",
@@ -2474,7 +2474,7 @@
       "text": "Logged. That one will matter later.",
       "file": "audio/voice/r-sd-4.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-sm-1",
@@ -2483,7 +2483,7 @@
       "text": "We've missed that one. Let it go and keep moving.",
       "file": "audio/voice/r-sm-1.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-sm-2",
@@ -2492,7 +2492,7 @@
       "text": "Secondary objective lost.",
       "file": "audio/voice/r-sm-2.mp3",
       "clone": "sync-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-sm-3",
@@ -2501,7 +2501,7 @@
       "text": "That's gone. Can't save everything, Ada.",
       "file": "audio/voice/r-sm-3.mp3",
       "clone": "rook-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-rt-1",
@@ -2510,7 +2510,7 @@
       "text": "Sync restored. Resuming from the last checkpoint.",
       "file": "audio/voice/r-rt-1.mp3",
       "clone": "sync-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-rt-2",
@@ -2519,7 +2519,7 @@
       "text": "You're back. Same ground, Ada. Do it better.",
       "file": "audio/voice/r-rt-2.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-rt-3",
@@ -2528,7 +2528,7 @@
       "text": "Patched you up as best I could. Try not to do that again.",
       "file": "audio/voice/r-rt-3.mp3",
       "clone": "rook-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-fz-1",
@@ -2537,7 +2537,7 @@
       "text": "That was fast. Keep that pace.",
       "file": "audio/voice/r-fz-1.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-fz-2",
@@ -2546,7 +2546,7 @@
       "text": "Already? I haven't even finished my coffee.",
       "file": "audio/voice/r-fz-2.mp3",
       "clone": "rook-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-fz-3",
@@ -2555,7 +2555,7 @@
       "text": "Sector cleared ahead of schedule.",
       "file": "audio/voice/r-fz-3.mp3",
       "clone": "sync-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-ar-1",
@@ -2564,7 +2564,7 @@
       "text": "Your plating's in pieces, Ada! Get out of their reach!",
       "file": "audio/voice/r-ar-1.mp3",
       "clone": "rook-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-ar-2",
@@ -2573,7 +2573,7 @@
       "text": "Your armour is failing. Pull back and break contact.",
       "file": "audio/voice/r-ar-2.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-ar-3",
@@ -2582,7 +2582,7 @@
       "text": "I can see daylight through your hull on the feed. Move!",
       "file": "audio/voice/r-ar-3.mp3",
       "clone": "rook-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-dx-07-1",
@@ -2592,7 +2592,7 @@
       "file": "audio/voice/r-dx-07-1.mp3",
       "clone": "dax-voice",
       "filter": "aecho=0.8:0.6:45|95:0.3|0.18",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-dx-07-2",
@@ -2602,7 +2602,7 @@
       "file": "audio/voice/r-dx-07-2.mp3",
       "clone": "dax-voice",
       "filter": "aecho=0.8:0.6:45|95:0.3|0.18",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-dx-08-1",
@@ -2612,7 +2612,7 @@
       "file": "audio/voice/r-dx-08-1.mp3",
       "clone": "dax-voice",
       "filter": "aecho=0.8:0.6:45|95:0.3|0.18",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-dx-08-2",
@@ -2622,7 +2622,7 @@
       "file": "audio/voice/r-dx-08-2.mp3",
       "clone": "dax-voice",
       "filter": "aecho=0.8:0.6:45|95:0.3|0.18",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-dx-09-1",
@@ -2632,7 +2632,7 @@
       "file": "audio/voice/r-dx-09-1.mp3",
       "clone": "dax-voice",
       "filter": "aecho=0.8:0.6:45|95:0.3|0.18",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-dx-09-2",
@@ -2642,7 +2642,7 @@
       "file": "audio/voice/r-dx-09-2.mp3",
       "clone": "dax-voice",
       "filter": "aecho=0.8:0.6:45|95:0.3|0.18",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-dx-10-1",
@@ -2652,7 +2652,7 @@
       "file": "audio/voice/r-dx-10-1.mp3",
       "clone": "dax-voice",
       "filter": "aecho=0.8:0.6:45|95:0.3|0.18",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "r-dx-10-2",
@@ -2662,7 +2662,7 @@
       "file": "audio/voice/r-dx-10-2.mp3",
       "clone": "dax-voice",
       "filter": "aecho=0.8:0.6:45|95:0.3|0.18",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-drop-01",
@@ -2671,7 +2671,7 @@
       "text": "Reactor sync at sixty percent. Pilot vitals... stable.",
       "file": "audio/voice/c-drop-01.mp3",
       "clone": "sync-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-drop-02",
@@ -2680,7 +2680,7 @@
       "text": "Merrow, can you hear me? You're coming down hot.",
       "file": "audio/voice/c-drop-02.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-drop-03",
@@ -2689,7 +2689,7 @@
       "text": "I hear you. Where am I?",
       "file": "audio/voice/c-drop-03.mp3",
       "clone": "ada-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-drop-04",
@@ -2698,7 +2698,7 @@
       "text": "Kessler Yard. What's left of it.",
       "file": "audio/voice/c-drop-04.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-drop-05",
@@ -2707,7 +2707,7 @@
       "text": "Impact in three. Two.",
       "file": "audio/voice/c-drop-05.mp3",
       "clone": "sync-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-drop-06",
@@ -2716,7 +2716,7 @@
       "text": "Ha! Clean drop. Welcome back to the land of the living, pilot.",
       "file": "audio/voice/c-drop-06.mp3",
       "clone": "rook-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-drop-07",
@@ -2725,7 +2725,7 @@
       "text": "Who's that?",
       "file": "audio/voice/c-drop-07.mp3",
       "clone": "ada-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-drop-08",
@@ -2734,7 +2734,7 @@
       "text": "Rook. I keep your frame in one piece. Try to help me with that.",
       "file": "audio/voice/c-drop-08.mp3",
       "clone": "rook-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-tower-01",
@@ -2743,7 +2743,7 @@
       "text": "That's the last ship. The lift is clear. Good work, Ada.",
       "file": "audio/voice/c-tower-01.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-tower-02",
@@ -2752,7 +2752,7 @@
       "text": "Contact. Frame signature, high on the control tower.",
       "file": "audio/voice/c-tower-02.mp3",
       "clone": "sync-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-tower-03",
@@ -2761,7 +2761,7 @@
       "text": "Another frame? Out here?",
       "file": "audio/voice/c-tower-03.mp3",
       "clone": "ada-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-tower-04",
@@ -2770,7 +2770,7 @@
       "text": "There's nobody else out here. There can't be.",
       "file": "audio/voice/c-tower-04.mp3",
       "clone": "rook-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-tower-05",
@@ -2779,7 +2779,7 @@
       "text": "Signature does not match any active unit.",
       "file": "audio/voice/c-tower-05.mp3",
       "clone": "sync-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-tower-06",
@@ -2788,7 +2788,7 @@
       "text": "It's just watching.",
       "file": "audio/voice/c-tower-06.mp3",
       "clone": "ada-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-tower-07",
@@ -2797,7 +2797,7 @@
       "text": "Those shoulder plates. That's a HALBERD pattern.",
       "file": "audio/voice/c-tower-07.mp3",
       "clone": "mirren-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-tower-08",
@@ -2806,7 +2806,7 @@
       "text": "...Bring her home, Ada. Now.",
       "file": "audio/voice/c-tower-08.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-core-01",
@@ -2815,7 +2815,7 @@
       "text": "The mound is dead. All units, you can breathe.",
       "file": "audio/voice/c-core-01.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-core-02",
@@ -2824,7 +2824,7 @@
       "text": "Hear that? That's the whole carrier cheering.",
       "file": "audio/voice/c-core-02.mp3",
       "clone": "rook-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-core-03",
@@ -2833,7 +2833,7 @@
       "text": "Ada, hold position. I'm sending a probe into the core.",
       "file": "audio/voice/c-core-03.mp3",
       "clone": "mirren-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-core-04",
@@ -2842,7 +2842,7 @@
       "text": "There's something inside. It's not tissue. It's... machined.",
       "file": "audio/voice/c-core-04.mp3",
       "clone": "mirren-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-core-05",
@@ -2851,7 +2851,7 @@
       "text": "Reactor-sync coupling identified. Program issue.",
       "file": "audio/voice/c-core-05.mp3",
       "clone": "sync-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-core-06",
@@ -2860,7 +2860,7 @@
       "text": "Program issue? That's one of ours.",
       "file": "audio/voice/c-core-06.mp3",
       "clone": "ada-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-core-07",
@@ -2869,7 +2869,7 @@
       "text": "It's grown right into the core, like it's been there for years.",
       "file": "audio/voice/c-core-07.mp3",
       "clone": "mirren-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-core-08",
@@ -2878,7 +2878,7 @@
       "text": "Cut the feed. Mirren, cut the feed now.",
       "file": "audio/voice/c-core-08.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-handshake-01",
@@ -2887,7 +2887,7 @@
       "text": "Relay at one hundred percent. Long-range channel open.",
       "file": "audio/voice/c-handshake-01.mp3",
       "clone": "sync-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-handshake-02",
@@ -2896,7 +2896,7 @@
       "text": "That's the fleet's ear, Ada. You just bought this whole belt a future. Bring her home.",
       "file": "audio/voice/c-handshake-02.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-handshake-03",
@@ -2905,7 +2905,7 @@
       "text": "And bring my walker home too. It's the only one that still has all its legs.",
       "file": "audio/voice/c-handshake-03.mp3",
       "clone": "rook-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-handshake-04",
@@ -2914,7 +2914,7 @@
       "text": "...Contact on the program band.",
       "file": "audio/voice/c-handshake-04.mp3",
       "clone": "sync-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-handshake-05",
@@ -2923,7 +2923,7 @@
       "text": "There's nobody on the program band.",
       "file": "audio/voice/c-handshake-05.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-handshake-06",
@@ -2932,7 +2932,7 @@
       "text": "Handshake request. Frame identifier: HALBERD.",
       "file": "audio/voice/c-handshake-06.mp3",
       "clone": "sync-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-handshake-07",
@@ -2941,7 +2941,7 @@
       "text": "Say that again.",
       "file": "audio/voice/c-handshake-07.mp3",
       "clone": "ada-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-handshake-08",
@@ -2950,7 +2950,7 @@
       "text": "HALBERD is asking to sync.",
       "file": "audio/voice/c-handshake-08.mp3",
       "clone": "sync-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-handshake-09",
@@ -2959,7 +2959,7 @@
       "text": "SYNC, close the channel. That's an order.",
       "file": "audio/voice/c-handshake-09.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-handshake-10",
@@ -2968,7 +2968,7 @@
       "text": "Don't you dare.",
       "file": "audio/voice/c-handshake-10.mp3",
       "clone": "ada-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-handshake-11",
@@ -2978,7 +2978,7 @@
       "file": "audio/voice/c-handshake-11.mp3",
       "clone": "dax-voice",
       "filter": "aecho=0.8:0.6:45|95:0.3|0.18",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-handshake-12",
@@ -2987,7 +2987,7 @@
       "text": "...Three years. They said you burned up.",
       "file": "audio/voice/c-handshake-12.mp3",
       "clone": "ada-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-handshake-13",
@@ -2997,7 +2997,7 @@
       "file": "audio/voice/c-handshake-13.mp3",
       "clone": "dax-voice",
       "filter": "aecho=0.8:0.6:45|95:0.3|0.18",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-handshake-14",
@@ -3006,7 +3006,7 @@
       "text": "Commander. You told us he was gone.",
       "file": "audio/voice/c-handshake-14.mp3",
       "clone": "rook-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-handshake-15",
@@ -3016,7 +3016,7 @@
       "file": "audio/voice/c-handshake-15.mp3",
       "clone": "dax-voice",
       "filter": "aecho=0.8:0.6:45|95:0.3|0.18",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-handshake-16",
@@ -3025,7 +3025,7 @@
       "text": "Then come up.",
       "file": "audio/voice/c-handshake-16.mp3",
       "clone": "ada-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-handshake-17",
@@ -3035,7 +3035,7 @@
       "file": "audio/voice/c-handshake-17.mp3",
       "clone": "dax-voice",
       "filter": "aecho=0.8:0.6:45|95:0.3|0.18",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-handshake-18",
@@ -3044,7 +3044,7 @@
       "text": "Handshake... accepted?",
       "file": "audio/voice/c-handshake-18.mp3",
       "clone": "sync-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-handshake-19",
@@ -3053,7 +3053,7 @@
       "text": "Ada, cut it!",
       "file": "audio/voice/c-handshake-19.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-handshake-20",
@@ -3063,7 +3063,7 @@
       "file": "audio/voice/c-handshake-20.mp3",
       "clone": "sovereign-voice",
       "filter": "chorus=0.6:0.9:50|60|40:0.4|0.32|0.3:0.25|0.4|0.3:2|2.3|1.3,aecho=0.8:0.8:90|160:0.35|0.2",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-handshake-21",
@@ -3073,7 +3073,7 @@
       "file": "audio/voice/c-handshake-21.mp3",
       "clone": "dax-voice",
       "filter": "aecho=0.8:0.6:45|95:0.3|0.18",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-handshake-22",
@@ -3082,7 +3082,7 @@
       "text": "Commander. When we're back aboard, you're going to tell me everything.",
       "file": "audio/voice/c-handshake-22.mp3",
       "clone": "ada-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-handshake-23",
@@ -3091,7 +3091,7 @@
       "text": "Yes.",
       "file": "audio/voice/c-handshake-23.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-ending-01",
@@ -3101,7 +3101,7 @@
       "file": "audio/voice/c-ending-01.mp3",
       "clone": "sovereign-voice",
       "filter": "chorus=0.6:0.9:50|60|40:0.4|0.32|0.3:0.25|0.4|0.3:2|2.3|1.3,aecho=0.8:0.8:90|160:0.35|0.2",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-ending-02",
@@ -3111,7 +3111,7 @@
       "file": "audio/voice/c-ending-02.mp3",
       "clone": "dax-voice",
       "filter": "aecho=0.8:0.6:45|95:0.3|0.18",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-ending-03",
@@ -3120,7 +3120,7 @@
       "text": "Dax, come with me.",
       "file": "audio/voice/c-ending-03.mp3",
       "clone": "ada-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-ending-04",
@@ -3130,7 +3130,7 @@
       "file": "audio/voice/c-ending-04.mp3",
       "clone": "dax-voice",
       "filter": "aecho=0.8:0.6:45|95:0.3|0.18",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-ending-05",
@@ -3139,7 +3139,7 @@
       "text": "Bloom signal... collapsing. Sync link... degrading.",
       "file": "audio/voice/c-ending-05.mp3",
       "clone": "sync-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-ending-06",
@@ -3148,7 +3148,7 @@
       "text": "SYNC? Stay with me.",
       "file": "audio/voice/c-ending-06.mp3",
       "clone": "ada-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-ending-07",
@@ -3157,7 +3157,7 @@
       "text": "It was... warm, Ada. I'm sorry.",
       "file": "audio/voice/c-ending-07.mp3",
       "clone": "sync-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-ending-08",
@@ -3166,7 +3166,7 @@
       "text": "Ada? Ada, talk to me. Your frame's gone quiet on our boards.",
       "file": "audio/voice/c-ending-08.mp3",
       "clone": "vale-epilogue",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-ending-09",
@@ -3175,7 +3175,7 @@
       "text": "It's gone quiet here too. I'm coming home.",
       "file": "audio/voice/c-ending-09.mp3",
       "clone": "ada-voice",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "c-ending-10",
@@ -3184,7 +3184,7 @@
       "text": "I'll leave the bay lights on.",
       "file": "audio/voice/c-ending-10.mp3",
       "clone": "rook-voice",
-      "enabled": false
+      "enabled": true
     }
   ]
 }
