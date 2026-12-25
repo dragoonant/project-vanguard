@@ -1,0 +1,3226 @@
+{
+  "$comment": "D30 story mode levels: zones joined by links, each zone a chain of objective steps, plus side objectives. Rules in docs/spec/10-rules.md section 16; the story in docs/story.md.",
+  "levels": [
+    {
+      "id": "s01-landfall",
+      "num": 1,
+      "name": "01 Landfall",
+      "theme": "yard",
+      "brief": "The Meridian cannot land while the Bloom holds Kessler Yard. Clear the landing bays, push through the container stacks and get the old relay mast talking so Vale can bring the carrier down.",
+      "threats": "Spores, Lancers and Stalkers; a Mortar at the mast; the elite Stalker Razorback.",
+      "par": 540,
+      "start": {
+        "x": 0,
+        "z": -18,
+        "yaw": 0
+      },
+      "zones": [
+        {
+          "id": "bays",
+          "name": "Landing Bays",
+          "shape": {
+            "kind": "rect",
+            "x": 0,
+            "z": 0,
+            "w": 60,
+            "d": 50
+          },
+          "pillars": [
+            {
+              "x": -14,
+              "z": 4,
+              "r": 4,
+              "h": 10
+            },
+            {
+              "x": 15,
+              "z": -6,
+              "r": 3.5,
+              "h": 8
+            },
+            {
+              "x": 6,
+              "z": 12,
+              "r": 3,
+              "h": 6
+            }
+          ],
+          "vents": [
+            {
+              "x": -25,
+              "z": 20
+            },
+            {
+              "x": 25,
+              "z": 20
+            },
+            {
+              "x": -25,
+              "z": -20
+            },
+            {
+              "x": 25,
+              "z": -20
+            }
+          ],
+          "radio": "bays",
+          "steps": [
+            {
+              "do": "clear",
+              "text": "Clear the landing bays",
+              "waves": [
+                {
+                  "spores": 8,
+                  "lancers": 1
+                },
+                {
+                  "spores": 10,
+                  "stalkers": 2,
+                  "lancers": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "stacks",
+          "name": "Container Stacks",
+          "shape": {
+            "kind": "circle",
+            "x": 0,
+            "z": 85,
+            "r": 34
+          },
+          "pillars": [
+            {
+              "x": -10,
+              "z": 78,
+              "r": 4.5,
+              "h": 12
+            },
+            {
+              "x": 12,
+              "z": 84,
+              "r": 4,
+              "h": 9
+            },
+            {
+              "x": -4,
+              "z": 100,
+              "r": 3.5,
+              "h": 8
+            },
+            {
+              "x": 16,
+              "z": 72,
+              "r": 3,
+              "h": 6
+            }
+          ],
+          "vents": [
+            {
+              "x": -26,
+              "z": 82
+            },
+            {
+              "x": 24,
+              "z": 98
+            },
+            {
+              "x": 0,
+              "z": 112
+            },
+            {
+              "x": -15,
+              "z": 63
+            }
+          ],
+          "radio": "stacks",
+          "steps": [
+            {
+              "do": "destroy",
+              "text": "Burn the nests in the stacks",
+              "targets": [
+                {
+                  "tag": "nest",
+                  "x": -18,
+                  "z": 95
+                },
+                {
+                  "tag": "nest",
+                  "x": 16,
+                  "z": 102
+                }
+              ],
+              "waves": [
+                {
+                  "spores": 6,
+                  "lancers": 2,
+                  "next": 22
+                },
+                {
+                  "spores": 6,
+                  "stalkers": 2
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mast",
+          "name": "Relay Mast",
+          "shape": {
+            "kind": "circle",
+            "x": 90,
+            "z": 130,
+            "r": 36
+          },
+          "pillars": [
+            {
+              "x": 78,
+              "z": 140,
+              "r": 3.5,
+              "h": 9
+            },
+            {
+              "x": 104,
+              "z": 122,
+              "r": 4,
+              "h": 10
+            },
+            {
+              "x": 96,
+              "z": 146,
+              "r": 3,
+              "h": 6
+            }
+          ],
+          "vents": [
+            {
+              "x": 70,
+              "z": 152
+            },
+            {
+              "x": 112,
+              "z": 150
+            },
+            {
+              "x": 116,
+              "z": 114
+            },
+            {
+              "x": 82,
+              "z": 104
+            }
+          ],
+          "radio": "mast",
+          "steps": [
+            {
+              "do": "reach",
+              "text": "Reach the relay mast",
+              "x": 90,
+              "z": 130,
+              "r": 7
+            },
+            {
+              "do": "defend",
+              "text": "Hold the mast while it calls the carrier",
+              "ally": {
+                "kind": "relay",
+                "name": "Relay Mast",
+                "x": 90,
+                "z": 130,
+                "hp": 320,
+                "radius": 3
+              },
+              "sec": 60,
+              "waves": [
+                {
+                  "spores": 10,
+                  "lancers": 2,
+                  "allyShare": 0.4,
+                  "next": 18
+                },
+                {
+                  "spores": 8,
+                  "stalkers": 2,
+                  "mortars": 1,
+                  "allyShare": 0.4,
+                  "next": 20
+                },
+                {
+                  "spores": 10,
+                  "lancers": 2,
+                  "bulwarks": 1,
+                  "allyShare": 0.3,
+                  "elite": {
+                    "kind": "stalker",
+                    "name": "Razorback"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        {
+          "a": "bays",
+          "b": "stacks",
+          "from": {
+            "x": 0,
+            "z": 22
+          },
+          "to": {
+            "x": 0,
+            "z": 56
+          },
+          "w": 16,
+          "gate": "bays"
+        },
+        {
+          "a": "stacks",
+          "b": "mast",
+          "from": {
+            "x": 24,
+            "z": 100
+          },
+          "to": {
+            "x": 62,
+            "z": 118
+          },
+          "w": 16,
+          "gate": "stacks"
+        }
+      ],
+      "sides": [
+        {
+          "id": "dockers",
+          "text": "Rescue the dockworkers in the container stack",
+          "do": "rescue",
+          "zone": "stacks",
+          "x": -24,
+          "z": 70,
+          "r": 5,
+          "holdSec": 6,
+          "reward": {
+            "salvage": 60
+          }
+        },
+        {
+          "id": "baynests",
+          "text": "Burn the two brood nests in the bays",
+          "do": "destroy",
+          "zone": "bays",
+          "targets": [
+            {
+              "tag": "nest",
+              "x": -24,
+              "z": 4
+            },
+            {
+              "tag": "nest",
+              "x": 24,
+              "z": 8
+            }
+          ],
+          "reward": {
+            "salvage": 50,
+            "skill": 1
+          }
+        },
+        {
+          "id": "par",
+          "text": "Finish inside 9 minutes",
+          "do": "par",
+          "sec": 540,
+          "reward": {
+            "salvage": 40
+          }
+        }
+      ]
+    },
+    {
+      "id": "s02-evac-road",
+      "num": 2,
+      "name": "02 Evacuation Road",
+      "theme": "highway",
+      "brief": "Three thousand survivors are packed into the evac convoy at the transit depot. Get it down the transit road to the lift at Lumen, through whatever the Bloom has dropped across the overpass.",
+      "threats": "Spores, Lancers, Stalkers and Skimmers; Bulwarks at the overpass; the elite Bulwark Ironjaw.",
+      "par": 660,
+      "start": {
+        "x": 0,
+        "z": -14,
+        "yaw": 0
+      },
+      "zones": [
+        {
+          "id": "depot",
+          "name": "Transit Depot",
+          "shape": {
+            "kind": "rect",
+            "x": 0,
+            "z": 0,
+            "w": 56,
+            "d": 44
+          },
+          "pillars": [
+            {
+              "x": -16,
+              "z": 6,
+              "r": 3.5,
+              "h": 7
+            },
+            {
+              "x": 16,
+              "z": -4,
+              "r": 3,
+              "h": 6
+            },
+            {
+              "x": 8,
+              "z": 10,
+              "r": 2.5,
+              "h": 5
+            }
+          ],
+          "vents": [
+            {
+              "x": -24,
+              "z": 18
+            },
+            {
+              "x": 24,
+              "z": 18
+            },
+            {
+              "x": -24,
+              "z": -16
+            },
+            {
+              "x": 24,
+              "z": -16
+            }
+          ],
+          "radio": "depot",
+          "steps": [
+            {
+              "do": "clear",
+              "text": "Clear the depot so the convoy can roll",
+              "waves": [
+                {
+                  "spores": 10,
+                  "lancers": 2
+                },
+                {
+                  "spores": 8,
+                  "stalkers": 2,
+                  "skimmers": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "road",
+          "name": "Transit Road",
+          "shape": {
+            "kind": "rect",
+            "x": 0,
+            "z": 76,
+            "w": 28,
+            "d": 72
+          },
+          "pillars": [],
+          "vents": [
+            {
+              "x": -11,
+              "z": 48
+            },
+            {
+              "x": 11,
+              "z": 64
+            },
+            {
+              "x": -11,
+              "z": 84
+            },
+            {
+              "x": 11,
+              "z": 104
+            }
+          ],
+          "radio": "road",
+          "steps": [
+            {
+              "do": "escort",
+              "text": "Escort the evac convoy down the road",
+              "ally": {
+                "kind": "carrier",
+                "name": "Evac Convoy",
+                "x": 0,
+                "z": 46,
+                "hp": 420,
+                "radius": 3.4,
+                "speed": 4
+              },
+              "path": [
+                {
+                  "x": 0,
+                  "z": 46
+                },
+                {
+                  "x": 0,
+                  "z": 106
+                }
+              ],
+              "waves": [
+                {
+                  "spores": 8,
+                  "lancers": 2,
+                  "allyShare": 0.4,
+                  "next": 16
+                },
+                {
+                  "spores": 8,
+                  "stalkers": 2,
+                  "allyShare": 0.4,
+                  "next": 18
+                },
+                {
+                  "spores": 10,
+                  "skimmers": 2,
+                  "lancers": 1,
+                  "allyShare": 0.5
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "overpass",
+          "name": "The Overpass",
+          "shape": {
+            "kind": "circle",
+            "x": 30,
+            "z": 140,
+            "r": 30
+          },
+          "pillars": [
+            {
+              "x": 18,
+              "z": 146,
+              "r": 3.5,
+              "h": 8
+            },
+            {
+              "x": 42,
+              "z": 132,
+              "r": 3,
+              "h": 7
+            },
+            {
+              "x": 36,
+              "z": 154,
+              "r": 2.5,
+              "h": 5
+            }
+          ],
+          "vents": [
+            {
+              "x": 10,
+              "z": 152
+            },
+            {
+              "x": 52,
+              "z": 152
+            },
+            {
+              "x": 50,
+              "z": 124
+            },
+            {
+              "x": 26,
+              "z": 118
+            }
+          ],
+          "radio": "overpass",
+          "steps": [
+            {
+              "do": "destroy",
+              "text": "Burn the growth blocking the overpass",
+              "targets": [
+                {
+                  "tag": "growth",
+                  "x": 22,
+                  "z": 130
+                },
+                {
+                  "tag": "growth",
+                  "x": 40,
+                  "z": 146
+                },
+                {
+                  "tag": "growth",
+                  "x": 28,
+                  "z": 160
+                }
+              ],
+              "waves": [
+                {
+                  "spores": 8,
+                  "bulwarks": 1,
+                  "lancers": 2,
+                  "next": 20
+                },
+                {
+                  "spores": 8,
+                  "stalkers": 2,
+                  "bulwarks": 1,
+                  "elite": {
+                    "kind": "bulwark",
+                    "name": "Ironjaw"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "lower",
+          "name": "Lower Road",
+          "shape": {
+            "kind": "rect",
+            "x": 30,
+            "z": 216,
+            "w": 28,
+            "d": 80
+          },
+          "pillars": [],
+          "vents": [
+            {
+              "x": 19,
+              "z": 184
+            },
+            {
+              "x": 41,
+              "z": 200
+            },
+            {
+              "x": 19,
+              "z": 224
+            },
+            {
+              "x": 41,
+              "z": 246
+            }
+          ],
+          "radio": "lower",
+          "steps": [
+            {
+              "do": "escort",
+              "text": "Get the convoy to the lift",
+              "ally": {
+                "kind": "carrier",
+                "name": "Evac Convoy",
+                "x": 30,
+                "z": 180,
+                "hp": 420,
+                "radius": 3.4,
+                "speed": 4
+              },
+              "path": [
+                {
+                  "x": 30,
+                  "z": 180
+                },
+                {
+                  "x": 30,
+                  "z": 250
+                }
+              ],
+              "waves": [
+                {
+                  "spores": 10,
+                  "skimmers": 2,
+                  "allyShare": 0.5,
+                  "next": 16
+                },
+                {
+                  "spores": 8,
+                  "stalkers": 2,
+                  "lancers": 2,
+                  "allyShare": 0.4,
+                  "next": 18
+                },
+                {
+                  "spores": 10,
+                  "bulwarks": 1,
+                  "skimmers": 2,
+                  "allyShare": 0.4
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        {
+          "a": "depot",
+          "b": "road",
+          "from": {
+            "x": 0,
+            "z": 18
+          },
+          "to": {
+            "x": 0,
+            "z": 44
+          },
+          "w": 18,
+          "gate": "depot"
+        },
+        {
+          "a": "road",
+          "b": "overpass",
+          "from": {
+            "x": 0,
+            "z": 106
+          },
+          "to": {
+            "x": 14,
+            "z": 124
+          },
+          "w": 18,
+          "gate": "road"
+        },
+        {
+          "a": "overpass",
+          "b": "lower",
+          "from": {
+            "x": 30,
+            "z": 164
+          },
+          "to": {
+            "x": 30,
+            "z": 182
+          },
+          "w": 18,
+          "gate": "overpass"
+        }
+      ],
+      "sides": [
+        {
+          "id": "busdepot",
+          "text": "Save the survivors at the bus depot",
+          "do": "rescue",
+          "zone": "depot",
+          "x": -20,
+          "z": 14,
+          "r": 5,
+          "holdSec": 6,
+          "reward": {
+            "salvage": 60
+          }
+        },
+        {
+          "id": "convoy",
+          "text": "Keep the convoy above half armour",
+          "do": "allies",
+          "frac": 0.5,
+          "reward": {
+            "salvage": 70,
+            "part": "convoy-plating"
+          }
+        },
+        {
+          "id": "par",
+          "text": "Finish inside 11 minutes",
+          "do": "par",
+          "sec": 660,
+          "reward": {
+            "salvage": 40
+          }
+        }
+      ]
+    },
+    {
+      "id": "s03-foundry-line",
+      "num": 3,
+      "name": "03 The Foundry Line",
+      "theme": "foundry",
+      "brief": "The Bloom is nesting in the warmth of the Foundry Line. Burn the nests along the line, then blow the furnace vents to collapse the hall on the brood, and get out before it goes.",
+      "threats": "Spores, Lancers, Stalkers and Mortars; the elite Mortar Thunderhead.",
+      "par": 720,
+      "start": {
+        "x": 0,
+        "z": -20,
+        "yaw": 0
+      },
+      "zones": [
+        {
+          "id": "slag",
+          "name": "Slag Yard",
+          "shape": {
+            "kind": "circle",
+            "x": 0,
+            "z": 0,
+            "r": 32
+          },
+          "pillars": [
+            {
+              "x": -12,
+              "z": 4,
+              "r": 3.5,
+              "h": 9
+            },
+            {
+              "x": 13,
+              "z": -2,
+              "r": 3,
+              "h": 7
+            },
+            {
+              "x": 2,
+              "z": 14,
+              "r": 2.5,
+              "h": 5
+            }
+          ],
+          "vents": [
+            {
+              "x": -22,
+              "z": 18
+            },
+            {
+              "x": 22,
+              "z": 18
+            },
+            {
+              "x": -24,
+              "z": -12
+            },
+            {
+              "x": 24,
+              "z": -12
+            }
+          ],
+          "radio": "slag",
+          "steps": [
+            {
+              "do": "clear",
+              "text": "Clear the slag yard",
+              "waves": [
+                {
+                  "spores": 10,
+                  "lancers": 2
+                },
+                {
+                  "spores": 8,
+                  "stalkers": 2,
+                  "mortars": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "line",
+          "name": "The Line",
+          "shape": {
+            "kind": "rect",
+            "x": 0,
+            "z": 90,
+            "w": 40,
+            "d": 70
+          },
+          "pillars": [
+            {
+              "x": -8,
+              "z": 76,
+              "r": 3,
+              "h": 9
+            },
+            {
+              "x": 8,
+              "z": 100,
+              "r": 3,
+              "h": 9
+            },
+            {
+              "x": -6,
+              "z": 114,
+              "r": 2.5,
+              "h": 6
+            }
+          ],
+          "vents": [
+            {
+              "x": -16,
+              "z": 60
+            },
+            {
+              "x": 16,
+              "z": 72
+            },
+            {
+              "x": -16,
+              "z": 96
+            },
+            {
+              "x": 16,
+              "z": 120
+            }
+          ],
+          "radio": "line",
+          "steps": [
+            {
+              "do": "destroy",
+              "text": "Burn the four nests on the line",
+              "targets": [
+                {
+                  "tag": "nest",
+                  "x": -12,
+                  "z": 64
+                },
+                {
+                  "tag": "nest",
+                  "x": 12,
+                  "z": 84
+                },
+                {
+                  "tag": "nest",
+                  "x": -12,
+                  "z": 104
+                },
+                {
+                  "tag": "nest",
+                  "x": 12,
+                  "z": 118
+                }
+              ],
+              "waves": [
+                {
+                  "spores": 8,
+                  "lancers": 2,
+                  "mortars": 1,
+                  "next": 20
+                },
+                {
+                  "spores": 8,
+                  "stalkers": 2,
+                  "next": 20
+                },
+                {
+                  "spores": 8,
+                  "lancers": 2,
+                  "mortars": 1,
+                  "elite": {
+                    "kind": "mortar",
+                    "name": "Thunderhead"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "furnace",
+          "name": "Furnace Hall",
+          "shape": {
+            "kind": "circle",
+            "x": 60,
+            "z": 165,
+            "r": 32
+          },
+          "pillars": [
+            {
+              "x": 56,
+              "z": 166,
+              "r": 4,
+              "h": 12
+            },
+            {
+              "x": 72,
+              "z": 150,
+              "r": 3,
+              "h": 8
+            }
+          ],
+          "vents": [
+            {
+              "x": 38,
+              "z": 172
+            },
+            {
+              "x": 80,
+              "z": 186
+            },
+            {
+              "x": 84,
+              "z": 150
+            },
+            {
+              "x": 62,
+              "z": 140
+            }
+          ],
+          "radio": "furnace",
+          "steps": [
+            {
+              "do": "sabotage",
+              "text": "Plant charges at the three furnace vents",
+              "charges": [
+                {
+                  "x": 48,
+                  "z": 180
+                },
+                {
+                  "x": 74,
+                  "z": 176
+                },
+                {
+                  "x": 62,
+                  "z": 146
+                }
+              ],
+              "plantSec": 3,
+              "fuseSec": 14,
+              "exit": {
+                "x": 42,
+                "z": 152,
+                "r": 7
+              },
+              "waves": [
+                {
+                  "spores": 10,
+                  "stalkers": 2,
+                  "next": 18
+                },
+                {
+                  "spores": 8,
+                  "lancers": 2,
+                  "mortars": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "spur",
+          "name": "Rail Spur",
+          "shape": {
+            "kind": "circle",
+            "x": 110,
+            "z": 205,
+            "r": 24
+          },
+          "pillars": [
+            {
+              "x": 118,
+              "z": 196,
+              "r": 3,
+              "h": 7
+            }
+          ],
+          "vents": [
+            {
+              "x": 96,
+              "z": 220
+            },
+            {
+              "x": 126,
+              "z": 218
+            },
+            {
+              "x": 124,
+              "z": 190
+            }
+          ],
+          "radio": "spur",
+          "steps": [
+            {
+              "do": "defend",
+              "text": "Hold the pad until the lifter lands",
+              "ally": {
+                "kind": "lifter",
+                "name": "Rescue Lifter",
+                "x": 108,
+                "z": 206,
+                "hp": 300,
+                "radius": 3.5
+              },
+              "sec": 40,
+              "waves": [
+                {
+                  "spores": 10,
+                  "lancers": 2,
+                  "allyShare": 0.4,
+                  "next": 14
+                },
+                {
+                  "spores": 8,
+                  "stalkers": 2,
+                  "skimmers": 2,
+                  "allyShare": 0.4
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        {
+          "a": "slag",
+          "b": "line",
+          "from": {
+            "x": 0,
+            "z": 28
+          },
+          "to": {
+            "x": 0,
+            "z": 58
+          },
+          "w": 16,
+          "gate": "slag"
+        },
+        {
+          "a": "line",
+          "b": "furnace",
+          "from": {
+            "x": 14,
+            "z": 120
+          },
+          "to": {
+            "x": 40,
+            "z": 146
+          },
+          "w": 16,
+          "gate": "line"
+        },
+        {
+          "a": "furnace",
+          "b": "spur",
+          "from": {
+            "x": 82,
+            "z": 180
+          },
+          "to": {
+            "x": 94,
+            "z": 192
+          },
+          "w": 16,
+          "gate": "furnace"
+        }
+      ],
+      "sides": [
+        {
+          "id": "datacore",
+          "text": "Recover the foreman's data core",
+          "do": "collect",
+          "items": [
+            {
+              "x": -14,
+              "z": 108
+            }
+          ],
+          "reward": {
+            "salvage": 60,
+            "part": "foundry-heatsink"
+          }
+        },
+        {
+          "id": "par",
+          "text": "Finish inside 12 minutes",
+          "do": "par",
+          "sec": 720,
+          "reward": {
+            "salvage": 40
+          }
+        }
+      ]
+    },
+    {
+      "id": "s04-lumen",
+      "num": 4,
+      "name": "04 Lumen Spaceport",
+      "theme": "spaceport",
+      "brief": "Two dropships came down hard on the Lumen field. Their crews are alive and the Bloom knows it. Reach each crash site and hold it until the rescue lifter takes them off.",
+      "threats": "Skimmers in numbers, Spores, Lancers and Stalkers; the elite Skimmer Kitewing.",
+      "par": 780,
+      "start": {
+        "x": 0,
+        "z": -15,
+        "yaw": 0
+      },
+      "zones": [
+        {
+          "id": "apron",
+          "name": "Terminal Apron",
+          "shape": {
+            "kind": "rect",
+            "x": 0,
+            "z": 0,
+            "w": 64,
+            "d": 44
+          },
+          "pillars": [
+            {
+              "x": -14,
+              "z": 6,
+              "r": 3.5,
+              "h": 8
+            },
+            {
+              "x": 18,
+              "z": -4,
+              "r": 3,
+              "h": 7
+            },
+            {
+              "x": 4,
+              "z": 10,
+              "r": 2.5,
+              "h": 5
+            }
+          ],
+          "vents": [
+            {
+              "x": -28,
+              "z": 16
+            },
+            {
+              "x": 28,
+              "z": 16
+            },
+            {
+              "x": -28,
+              "z": -16
+            },
+            {
+              "x": 28,
+              "z": -16
+            }
+          ],
+          "radio": "apron",
+          "steps": [
+            {
+              "do": "clear",
+              "text": "Clear the terminal apron",
+              "waves": [
+                {
+                  "spores": 10,
+                  "skimmers": 2
+                },
+                {
+                  "spores": 8,
+                  "lancers": 2,
+                  "stalkers": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "alpha",
+          "name": "Crash Site Alpha",
+          "shape": {
+            "kind": "circle",
+            "x": -50,
+            "z": 80,
+            "r": 30
+          },
+          "pillars": [
+            {
+              "x": -62,
+              "z": 74,
+              "r": 3.5,
+              "h": 8
+            },
+            {
+              "x": -38,
+              "z": 92,
+              "r": 3,
+              "h": 7
+            }
+          ],
+          "vents": [
+            {
+              "x": -72,
+              "z": 92
+            },
+            {
+              "x": -34,
+              "z": 100
+            },
+            {
+              "x": -28,
+              "z": 64
+            },
+            {
+              "x": -62,
+              "z": 60
+            }
+          ],
+          "radio": "alpha",
+          "steps": [
+            {
+              "do": "rescue",
+              "text": "Reach the Alpha crew and hold until the lifter lands",
+              "x": -50,
+              "z": 86,
+              "r": 8,
+              "holdSec": 40,
+              "ally": {
+                "kind": "shelter",
+                "name": "Alpha Crew",
+                "x": -50,
+                "z": 86,
+                "hp": 260,
+                "radius": 3
+              },
+              "waves": [
+                {
+                  "spores": 10,
+                  "skimmers": 2,
+                  "allyShare": 0.4,
+                  "next": 14
+                },
+                {
+                  "spores": 8,
+                  "stalkers": 2,
+                  "lancers": 2,
+                  "allyShare": 0.4
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "fuel",
+          "name": "Fuel Field",
+          "shape": {
+            "kind": "rect",
+            "x": 40,
+            "z": 130,
+            "w": 60,
+            "d": 40
+          },
+          "pillars": [
+            {
+              "x": 30,
+              "z": 126,
+              "r": 3,
+              "h": 7
+            },
+            {
+              "x": 52,
+              "z": 136,
+              "r": 3,
+              "h": 7
+            }
+          ],
+          "vents": [
+            {
+              "x": 14,
+              "z": 144
+            },
+            {
+              "x": 66,
+              "z": 144
+            },
+            {
+              "x": 66,
+              "z": 116
+            },
+            {
+              "x": 24,
+              "z": 114
+            }
+          ],
+          "radio": "fuel",
+          "steps": [
+            {
+              "do": "clear",
+              "text": "Break through the fuel field",
+              "waves": [
+                {
+                  "spores": 8,
+                  "skimmers": 3,
+                  "next": 18
+                },
+                {
+                  "spores": 8,
+                  "lancers": 2,
+                  "skimmers": 2,
+                  "elite": {
+                    "kind": "skimmer",
+                    "name": "Kitewing"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "bravo",
+          "name": "Crash Site Bravo",
+          "shape": {
+            "kind": "circle",
+            "x": 80,
+            "z": 205,
+            "r": 30
+          },
+          "pillars": [
+            {
+              "x": 68,
+              "z": 212,
+              "r": 3,
+              "h": 7
+            },
+            {
+              "x": 94,
+              "z": 196,
+              "r": 3,
+              "h": 7
+            }
+          ],
+          "vents": [
+            {
+              "x": 62,
+              "z": 220
+            },
+            {
+              "x": 98,
+              "z": 220
+            },
+            {
+              "x": 100,
+              "z": 192
+            },
+            {
+              "x": 60,
+              "z": 190
+            }
+          ],
+          "radio": "bravo",
+          "steps": [
+            {
+              "do": "rescue",
+              "text": "Reach the Bravo crew and hold until the lifter lands",
+              "x": 84,
+              "z": 212,
+              "r": 8,
+              "holdSec": 45,
+              "ally": {
+                "kind": "shelter",
+                "name": "Bravo Crew",
+                "x": 84,
+                "z": 212,
+                "hp": 260,
+                "radius": 3
+              },
+              "waves": [
+                {
+                  "spores": 10,
+                  "skimmers": 3,
+                  "allyShare": 0.4,
+                  "next": 14
+                },
+                {
+                  "spores": 8,
+                  "stalkers": 2,
+                  "bulwarks": 1,
+                  "allyShare": 0.4
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        {
+          "a": "apron",
+          "b": "alpha",
+          "from": {
+            "x": -20,
+            "z": 18
+          },
+          "to": {
+            "x": -38,
+            "z": 56
+          },
+          "w": 16,
+          "gate": "apron"
+        },
+        {
+          "a": "alpha",
+          "b": "fuel",
+          "from": {
+            "x": -30,
+            "z": 98
+          },
+          "to": {
+            "x": 16,
+            "z": 122
+          },
+          "w": 16,
+          "gate": "alpha"
+        },
+        {
+          "a": "fuel",
+          "b": "bravo",
+          "from": {
+            "x": 60,
+            "z": 146
+          },
+          "to": {
+            "x": 70,
+            "z": 180
+          },
+          "w": 16,
+          "gate": "fuel"
+        }
+      ],
+      "sides": [
+        {
+          "id": "recorders",
+          "text": "Recover three flight recorders",
+          "do": "collect",
+          "items": [
+            {
+              "x": -24,
+              "z": 10
+            },
+            {
+              "x": -64,
+              "z": 70
+            },
+            {
+              "x": 44,
+              "z": 140
+            }
+          ],
+          "reward": {
+            "salvage": 70,
+            "part": "lumen-optics"
+          }
+        },
+        {
+          "id": "crews",
+          "text": "Keep both crews above half armour",
+          "do": "allies",
+          "frac": 0.5,
+          "reward": {
+            "salvage": 60,
+            "skill": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "s05-brood-mound",
+      "num": 5,
+      "name": "05 The Brood Mound",
+      "theme": "hive",
+      "brief": "Every swarm we have fought came out of one mound in the old residential district. Three spore towers shield it. Break them, then kill the mound.",
+      "threats": "Weavers and creep, Stalkers, Spores and Mortars; then the Brood Mound.",
+      "par": 840,
+      "start": {
+        "x": 0,
+        "z": -22,
+        "yaw": 0
+      },
+      "zones": [
+        {
+          "id": "district",
+          "name": "Choked District",
+          "shape": {
+            "kind": "rect",
+            "x": 0,
+            "z": 0,
+            "w": 50,
+            "d": 60
+          },
+          "pillars": [
+            {
+              "x": -12,
+              "z": 6,
+              "r": 3.5,
+              "h": 9
+            },
+            {
+              "x": 12,
+              "z": -8,
+              "r": 3,
+              "h": 7
+            },
+            {
+              "x": 6,
+              "z": 16,
+              "r": 2.5,
+              "h": 6
+            }
+          ],
+          "vents": [
+            {
+              "x": -20,
+              "z": 24
+            },
+            {
+              "x": 20,
+              "z": 24
+            },
+            {
+              "x": -20,
+              "z": -6
+            },
+            {
+              "x": 20,
+              "z": -20
+            }
+          ],
+          "radio": "district",
+          "steps": [
+            {
+              "do": "clear",
+              "text": "Cut through the choked district",
+              "waves": [
+                {
+                  "spores": 10,
+                  "weavers": 1,
+                  "stalkers": 1
+                },
+                {
+                  "spores": 8,
+                  "stalkers": 2,
+                  "weavers": 1,
+                  "lancers": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "towers",
+          "name": "Spore Towers",
+          "shape": {
+            "kind": "circle",
+            "x": 0,
+            "z": 85,
+            "r": 36
+          },
+          "pillars": [
+            {
+              "x": -12,
+              "z": 80,
+              "r": 3.5,
+              "h": 9
+            },
+            {
+              "x": 14,
+              "z": 90,
+              "r": 3,
+              "h": 8
+            }
+          ],
+          "vents": [
+            {
+              "x": -28,
+              "z": 96
+            },
+            {
+              "x": 28,
+              "z": 76
+            },
+            {
+              "x": 0,
+              "z": 114
+            },
+            {
+              "x": -22,
+              "z": 62
+            }
+          ],
+          "radio": "towers",
+          "steps": [
+            {
+              "do": "destroy",
+              "text": "Break the three spore towers",
+              "targets": [
+                {
+                  "tag": "tower",
+                  "x": -20,
+                  "z": 96
+                },
+                {
+                  "tag": "tower",
+                  "x": 20,
+                  "z": 104
+                },
+                {
+                  "tag": "tower",
+                  "x": 6,
+                  "z": 66
+                }
+              ],
+              "waves": [
+                {
+                  "spores": 8,
+                  "weavers": 1,
+                  "mortars": 1,
+                  "next": 20
+                },
+                {
+                  "spores": 8,
+                  "stalkers": 2,
+                  "lancers": 2,
+                  "next": 22
+                },
+                {
+                  "spores": 10,
+                  "weavers": 1,
+                  "bulwarks": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mound",
+          "name": "The Mound",
+          "shape": {
+            "kind": "circle",
+            "x": 0,
+            "z": 180,
+            "r": 44
+          },
+          "pillars": [
+            {
+              "x": -24,
+              "z": 170,
+              "r": 4,
+              "h": 10
+            },
+            {
+              "x": 24,
+              "z": 192,
+              "r": 4,
+              "h": 10
+            }
+          ],
+          "vents": [
+            {
+              "x": -34,
+              "z": 200
+            },
+            {
+              "x": 34,
+              "z": 160
+            },
+            {
+              "x": -26,
+              "z": 152
+            },
+            {
+              "x": 26,
+              "z": 208
+            }
+          ],
+          "radio": "mound",
+          "steps": [
+            {
+              "do": "boss",
+              "text": "Kill the Brood Mound",
+              "boss": "hive",
+              "x": 0,
+              "z": 192
+            }
+          ]
+        }
+      ],
+      "links": [
+        {
+          "a": "district",
+          "b": "towers",
+          "from": {
+            "x": 0,
+            "z": 26
+          },
+          "to": {
+            "x": 0,
+            "z": 52
+          },
+          "w": 18,
+          "gate": "district"
+        },
+        {
+          "a": "towers",
+          "b": "mound",
+          "from": {
+            "x": 0,
+            "z": 118
+          },
+          "to": {
+            "x": 0,
+            "z": 140
+          },
+          "w": 20,
+          "gate": "towers"
+        }
+      ],
+      "sides": [
+        {
+          "id": "eggs",
+          "text": "Burn the egg fields",
+          "do": "destroy",
+          "zone": "towers",
+          "targets": [
+            {
+              "tag": "eggs",
+              "x": -25,
+              "z": 70
+            },
+            {
+              "tag": "eggs",
+              "x": 24,
+              "z": 98
+            },
+            {
+              "tag": "eggs",
+              "x": -10,
+              "z": 110
+            }
+          ],
+          "reward": {
+            "salvage": 60
+          }
+        },
+        {
+          "id": "armour",
+          "text": "Finish with half your armour",
+          "do": "armour",
+          "frac": 0.5,
+          "reward": {
+            "salvage": 60,
+            "part": "mound-carapace"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s06-reservoir",
+      "num": 6,
+      "name": "06 The Reservoir",
+      "theme": "pumps",
+      "brief": "The Bloom has rooted itself in the belt's water. Three pump stations are feeding it. Rook needs cover to patch the spillway gate, then burn the pumps before the swarm floods the lower belt.",
+      "threats": "Weavers and creep in the channels, Spores, Lancers and Bulwarks; the elite Weaver Broodmother.",
+      "par": 780,
+      "start": {
+        "x": 0,
+        "z": -18,
+        "yaw": 0
+      },
+      "zones": [
+        {
+          "id": "spill",
+          "name": "Spillway",
+          "shape": {
+            "kind": "circle",
+            "x": 0,
+            "z": 0,
+            "r": 30
+          },
+          "pillars": [
+            {
+              "x": -12,
+              "z": -4,
+              "r": 3,
+              "h": 7
+            },
+            {
+              "x": 12,
+              "z": 10,
+              "r": 3,
+              "h": 7
+            }
+          ],
+          "vents": [
+            {
+              "x": -22,
+              "z": 14
+            },
+            {
+              "x": 22,
+              "z": -12
+            },
+            {
+              "x": 0,
+              "z": 24
+            },
+            {
+              "x": -20,
+              "z": -16
+            }
+          ],
+          "radio": "spill",
+          "steps": [
+            {
+              "do": "defend",
+              "text": "Cover Rook's crew while they open the spillway gate",
+              "ally": {
+                "kind": "walker",
+                "name": "Rook's Crew",
+                "x": 0,
+                "z": 6,
+                "hp": 280,
+                "radius": 3
+              },
+              "sec": 40,
+              "waves": [
+                {
+                  "spores": 10,
+                  "lancers": 2,
+                  "allyShare": 0.4,
+                  "next": 14
+                },
+                {
+                  "spores": 8,
+                  "weavers": 1,
+                  "stalkers": 2,
+                  "allyShare": 0.4
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "channels",
+          "name": "Pump Channels",
+          "shape": {
+            "kind": "rect",
+            "x": 75,
+            "z": 75,
+            "w": 70,
+            "d": 56
+          },
+          "pillars": [
+            {
+              "x": 64,
+              "z": 72,
+              "r": 3,
+              "h": 7
+            },
+            {
+              "x": 88,
+              "z": 80,
+              "r": 3,
+              "h": 7
+            }
+          ],
+          "vents": [
+            {
+              "x": 44,
+              "z": 98
+            },
+            {
+              "x": 106,
+              "z": 98
+            },
+            {
+              "x": 106,
+              "z": 54
+            },
+            {
+              "x": 50,
+              "z": 52
+            }
+          ],
+          "radio": "channels",
+          "steps": [
+            {
+              "do": "destroy",
+              "text": "Burn the three pump stations",
+              "limit": 180,
+              "failText": "The pumps flooded the lower belt",
+              "targets": [
+                {
+                  "tag": "pump",
+                  "x": 52,
+                  "z": 90
+                },
+                {
+                  "tag": "pump",
+                  "x": 80,
+                  "z": 58
+                },
+                {
+                  "tag": "pump",
+                  "x": 100,
+                  "z": 92
+                }
+              ],
+              "waves": [
+                {
+                  "spores": 8,
+                  "weavers": 2,
+                  "next": 20
+                },
+                {
+                  "spores": 8,
+                  "bulwarks": 1,
+                  "lancers": 2,
+                  "next": 22
+                },
+                {
+                  "spores": 10,
+                  "weavers": 1,
+                  "stalkers": 2
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "intake",
+          "name": "Intake Tower",
+          "shape": {
+            "kind": "circle",
+            "x": 130,
+            "z": 160,
+            "r": 28
+          },
+          "pillars": [
+            {
+              "x": 122,
+              "z": 166,
+              "r": 3.5,
+              "h": 9
+            }
+          ],
+          "vents": [
+            {
+              "x": 112,
+              "z": 174
+            },
+            {
+              "x": 150,
+              "z": 174
+            },
+            {
+              "x": 148,
+              "z": 144
+            },
+            {
+              "x": 118,
+              "z": 142
+            }
+          ],
+          "radio": "intake",
+          "steps": [
+            {
+              "do": "clear",
+              "text": "Kill what guards the intake",
+              "waves": [
+                {
+                  "spores": 10,
+                  "weavers": 1,
+                  "lancers": 2,
+                  "next": 18
+                },
+                {
+                  "spores": 8,
+                  "stalkers": 2,
+                  "weavers": 1,
+                  "elite": {
+                    "kind": "weaver",
+                    "name": "Broodmother"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        {
+          "a": "spill",
+          "b": "channels",
+          "from": {
+            "x": 17,
+            "z": 17
+          },
+          "to": {
+            "x": 52,
+            "z": 54
+          },
+          "w": 16,
+          "gate": "spill"
+        },
+        {
+          "a": "channels",
+          "b": "intake",
+          "from": {
+            "x": 104,
+            "z": 100
+          },
+          "to": {
+            "x": 122,
+            "z": 140
+          },
+          "w": 16,
+          "gate": "channels"
+        }
+      ],
+      "sides": [
+        {
+          "id": "rook",
+          "text": "Keep Rook's crew above 60%",
+          "do": "allies",
+          "frac": 0.6,
+          "reward": {
+            "salvage": 70,
+            "part": "rook-servos"
+          }
+        },
+        {
+          "id": "par",
+          "text": "Finish inside 13 minutes",
+          "do": "par",
+          "sec": 780,
+          "reward": {
+            "salvage": 40
+          }
+        }
+      ]
+    },
+    {
+      "id": "s07-signal-hill",
+      "num": 7,
+      "name": "07 Signal Hill",
+      "theme": "ridge",
+      "brief": "The Meridian needs a long-range fix on the hive heart. The engineer walker can raise the old relay on Signal Hill, if it gets up the road alive and the relay survives its charge.",
+      "threats": "Skimmer flocks from the roosts, Lancers and Mortars on the slopes; the elite Skimmer queen Shriek.",
+      "par": 780,
+      "start": {
+        "x": 0,
+        "z": -2,
+        "yaw": 0
+      },
+      "zones": [
+        {
+          "id": "hillroad",
+          "name": "Hill Road",
+          "shape": {
+            "kind": "rect",
+            "x": 0,
+            "z": 40,
+            "w": 28,
+            "d": 100
+          },
+          "pillars": [],
+          "vents": [
+            {
+              "x": -11,
+              "z": 14
+            },
+            {
+              "x": 11,
+              "z": 36
+            },
+            {
+              "x": -11,
+              "z": 58
+            },
+            {
+              "x": 11,
+              "z": 80
+            }
+          ],
+          "radio": "hillroad",
+          "steps": [
+            {
+              "do": "escort",
+              "text": "Escort the engineer walker up the hill",
+              "ally": {
+                "kind": "walker",
+                "name": "Engineer Walker",
+                "x": 0,
+                "z": 6,
+                "hp": 380,
+                "radius": 3,
+                "speed": 3.5
+              },
+              "path": [
+                {
+                  "x": 0,
+                  "z": 6
+                },
+                {
+                  "x": 0,
+                  "z": 84
+                }
+              ],
+              "waves": [
+                {
+                  "spores": 8,
+                  "skimmers": 2,
+                  "lancers": 1,
+                  "allyShare": 0.4,
+                  "next": 16
+                },
+                {
+                  "spores": 8,
+                  "mortars": 1,
+                  "stalkers": 2,
+                  "allyShare": 0.4,
+                  "next": 18
+                },
+                {
+                  "spores": 10,
+                  "skimmers": 3,
+                  "allyShare": 0.5
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "summit",
+          "name": "Summit",
+          "shape": {
+            "kind": "circle",
+            "x": 40,
+            "z": 140,
+            "r": 36
+          },
+          "pillars": [
+            {
+              "x": 28,
+              "z": 150,
+              "r": 3,
+              "h": 8
+            },
+            {
+              "x": 54,
+              "z": 128,
+              "r": 3,
+              "h": 8
+            }
+          ],
+          "vents": [
+            {
+              "x": 14,
+              "z": 156
+            },
+            {
+              "x": 66,
+              "z": 160
+            },
+            {
+              "x": 64,
+              "z": 120
+            },
+            {
+              "x": 30,
+              "z": 112
+            }
+          ],
+          "radio": "summit",
+          "steps": [
+            {
+              "do": "defend",
+              "text": "Hold the relay through its three charge stages",
+              "ally": {
+                "kind": "relay",
+                "name": "Long-range Relay",
+                "x": 40,
+                "z": 140,
+                "hp": 360,
+                "radius": 3
+              },
+              "sec": 90,
+              "waves": [
+                {
+                  "spores": 10,
+                  "skimmers": 2,
+                  "lancers": 2,
+                  "allyShare": 0.4,
+                  "next": 22
+                },
+                {
+                  "spores": 8,
+                  "mortars": 2,
+                  "stalkers": 2,
+                  "allyShare": 0.4,
+                  "next": 24
+                },
+                {
+                  "spores": 10,
+                  "skimmers": 3,
+                  "bulwarks": 1,
+                  "allyShare": 0.4,
+                  "elite": {
+                    "kind": "skimmer",
+                    "name": "Shriek"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        {
+          "a": "hillroad",
+          "b": "summit",
+          "from": {
+            "x": 0,
+            "z": 86
+          },
+          "to": {
+            "x": 22,
+            "z": 114
+          },
+          "w": 18,
+          "gate": "hillroad"
+        }
+      ],
+      "sides": [
+        {
+          "id": "roosts",
+          "text": "Burn the skimmer roosts",
+          "do": "destroy",
+          "zone": "summit",
+          "targets": [
+            {
+              "tag": "roost",
+              "x": 18,
+              "z": 164
+            },
+            {
+              "tag": "roost",
+              "x": 64,
+              "z": 118
+            }
+          ],
+          "reward": {
+            "salvage": 60
+          }
+        },
+        {
+          "id": "relay",
+          "text": "Keep the walker and the relay above 75%",
+          "do": "allies",
+          "frac": 0.75,
+          "reward": {
+            "salvage": 80,
+            "part": "ridge-antenna"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s08-burrows",
+      "num": 8,
+      "name": "08 The Burrows",
+      "theme": "mines",
+      "brief": "The Bloom has been tunnelling under the belt. The Burrows mine is full of its egg chambers, and a shift of miners is trapped at the lift gallery below them.",
+      "threats": "Stalkers in the dark, Spores, Weavers and Bulwarks in the tunnels; the elite Stalker pair Kesh and Vey.",
+      "par": 780,
+      "start": {
+        "x": 0,
+        "z": -14,
+        "yaw": 0
+      },
+      "zones": [
+        {
+          "id": "shaft",
+          "name": "Shaft Head",
+          "shape": {
+            "kind": "circle",
+            "x": 0,
+            "z": 0,
+            "r": 26
+          },
+          "pillars": [
+            {
+              "x": -10,
+              "z": 4,
+              "r": 3,
+              "h": 8
+            },
+            {
+              "x": 10,
+              "z": -6,
+              "r": 2.5,
+              "h": 6
+            }
+          ],
+          "vents": [
+            {
+              "x": -18,
+              "z": 14
+            },
+            {
+              "x": 18,
+              "z": 14
+            },
+            {
+              "x": -18,
+              "z": -12
+            },
+            {
+              "x": 18,
+              "z": -12
+            }
+          ],
+          "radio": "shaft",
+          "steps": [
+            {
+              "do": "clear",
+              "text": "Clear the shaft head",
+              "waves": [
+                {
+                  "spores": 10,
+                  "stalkers": 2
+                },
+                {
+                  "spores": 8,
+                  "weavers": 1,
+                  "stalkers": 2
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "chambers",
+          "name": "Egg Chambers",
+          "shape": {
+            "kind": "circle",
+            "x": 0,
+            "z": 90,
+            "r": 30
+          },
+          "pillars": [
+            {
+              "x": -10,
+              "z": 84,
+              "r": 3,
+              "h": 8
+            },
+            {
+              "x": 12,
+              "z": 96,
+              "r": 3,
+              "h": 8
+            }
+          ],
+          "vents": [
+            {
+              "x": -24,
+              "z": 100
+            },
+            {
+              "x": 24,
+              "z": 80
+            },
+            {
+              "x": 0,
+              "z": 114
+            },
+            {
+              "x": -22,
+              "z": 74
+            }
+          ],
+          "radio": "chambers",
+          "steps": [
+            {
+              "do": "destroy",
+              "text": "Burn the egg chambers",
+              "targets": [
+                {
+                  "tag": "eggs",
+                  "x": -18,
+                  "z": 100
+                },
+                {
+                  "tag": "eggs",
+                  "x": 18,
+                  "z": 104
+                },
+                {
+                  "tag": "eggs",
+                  "x": 4,
+                  "z": 72
+                }
+              ],
+              "waves": [
+                {
+                  "spores": 8,
+                  "stalkers": 2,
+                  "weavers": 1,
+                  "next": 18,
+                  "elite": {
+                    "kind": "stalker",
+                    "name": "Kesh"
+                  }
+                },
+                {
+                  "spores": 8,
+                  "bulwarks": 1,
+                  "stalkers": 2,
+                  "elite": {
+                    "kind": "stalker",
+                    "name": "Vey"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "gallery",
+          "name": "Lift Gallery",
+          "shape": {
+            "kind": "rect",
+            "x": 80,
+            "z": 140,
+            "w": 50,
+            "d": 40
+          },
+          "pillars": [
+            {
+              "x": 70,
+              "z": 140,
+              "r": 3,
+              "h": 7
+            },
+            {
+              "x": 92,
+              "z": 132,
+              "r": 3,
+              "h": 7
+            }
+          ],
+          "vents": [
+            {
+              "x": 60,
+              "z": 156
+            },
+            {
+              "x": 100,
+              "z": 156
+            },
+            {
+              "x": 100,
+              "z": 124
+            },
+            {
+              "x": 62,
+              "z": 124
+            }
+          ],
+          "radio": "gallery",
+          "steps": [
+            {
+              "do": "rescue",
+              "text": "Reach the miners and cover their lift",
+              "x": 90,
+              "z": 148,
+              "r": 8,
+              "holdSec": 45,
+              "ally": {
+                "kind": "shelter",
+                "name": "Trapped Miners",
+                "x": 90,
+                "z": 150,
+                "hp": 260,
+                "radius": 3
+              },
+              "waves": [
+                {
+                  "spores": 10,
+                  "stalkers": 2,
+                  "allyShare": 0.4,
+                  "next": 14
+                },
+                {
+                  "spores": 8,
+                  "weavers": 1,
+                  "bulwarks": 1,
+                  "allyShare": 0.4
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        {
+          "a": "shaft",
+          "b": "chambers",
+          "from": {
+            "x": 0,
+            "z": 22
+          },
+          "to": {
+            "x": 0,
+            "z": 64
+          },
+          "w": 12,
+          "gate": "shaft"
+        },
+        {
+          "a": "chambers",
+          "b": "gallery",
+          "from": {
+            "x": 22,
+            "z": 104
+          },
+          "to": {
+            "x": 58,
+            "z": 128
+          },
+          "w": 12,
+          "gate": "chambers"
+        }
+      ],
+      "sides": [
+        {
+          "id": "survey",
+          "text": "Recover the survey charges",
+          "do": "collect",
+          "items": [
+            {
+              "x": -14,
+              "z": 8
+            },
+            {
+              "x": 12,
+              "z": 108
+            },
+            {
+              "x": 70,
+              "z": 128
+            }
+          ],
+          "reward": {
+            "salvage": 60
+          }
+        },
+        {
+          "id": "miners",
+          "text": "Keep the miners above half",
+          "do": "allies",
+          "frac": 0.5,
+          "reward": {
+            "salvage": 70,
+            "part": "burrow-lamps"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s09-the-scar",
+      "num": 9,
+      "name": "09 The Scar",
+      "theme": "scar",
+      "brief": "The hive heart lies under the Scar, behind a wall of living chitin. Burn the wall's nodes, then take the siege bore down the throat and hold it while it cuts.",
+      "threats": "Everything the Bloom has; the elites Ironjaw and Thunderhead return.",
+      "par": 900,
+      "start": {
+        "x": 0,
+        "z": -60,
+        "yaw": 0
+      },
+      "zones": [
+        {
+          "id": "camp",
+          "name": "Forward Camp",
+          "shape": {
+            "kind": "circle",
+            "x": 0,
+            "z": -50,
+            "r": 24
+          },
+          "pillars": [
+            {
+              "x": -10,
+              "z": -46,
+              "r": 2.5,
+              "h": 6
+            }
+          ],
+          "vents": [
+            {
+              "x": -16,
+              "z": -36
+            },
+            {
+              "x": 16,
+              "z": -36
+            },
+            {
+              "x": 16,
+              "z": -62
+            }
+          ],
+          "radio": "camp",
+          "steps": [
+            {
+              "do": "clear",
+              "text": "Secure the forward camp",
+              "waves": [
+                {
+                  "spores": 10,
+                  "stalkers": 2,
+                  "lancers": 2
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "edge",
+          "name": "Scar Edge",
+          "shape": {
+            "kind": "rect",
+            "x": 0,
+            "z": 0,
+            "w": 70,
+            "d": 40
+          },
+          "pillars": [
+            {
+              "x": -14,
+              "z": 4,
+              "r": 3,
+              "h": 8
+            },
+            {
+              "x": 16,
+              "z": -6,
+              "r": 3,
+              "h": 8
+            }
+          ],
+          "vents": [
+            {
+              "x": -30,
+              "z": 14
+            },
+            {
+              "x": 30,
+              "z": 14
+            },
+            {
+              "x": -30,
+              "z": -12
+            },
+            {
+              "x": 30,
+              "z": -12
+            }
+          ],
+          "radio": "edge",
+          "steps": [
+            {
+              "do": "destroy",
+              "text": "Burn the four nodes of the chitin wall",
+              "targets": [
+                {
+                  "tag": "node",
+                  "x": -26,
+                  "z": 12
+                },
+                {
+                  "tag": "node",
+                  "x": -8,
+                  "z": 14
+                },
+                {
+                  "tag": "node",
+                  "x": 8,
+                  "z": 14
+                },
+                {
+                  "tag": "node",
+                  "x": 26,
+                  "z": 12
+                }
+              ],
+              "waves": [
+                {
+                  "spores": 8,
+                  "bulwarks": 1,
+                  "lancers": 2,
+                  "next": 20
+                },
+                {
+                  "spores": 8,
+                  "mortars": 1,
+                  "stalkers": 2,
+                  "next": 20
+                },
+                {
+                  "spores": 10,
+                  "bulwarks": 1,
+                  "weavers": 1,
+                  "elite": {
+                    "kind": "bulwark",
+                    "name": "Ironjaw"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "throat",
+          "name": "The Throat",
+          "shape": {
+            "kind": "rect",
+            "x": 0,
+            "z": 100,
+            "w": 30,
+            "d": 100
+          },
+          "pillars": [],
+          "vents": [
+            {
+              "x": -12,
+              "z": 60
+            },
+            {
+              "x": 12,
+              "z": 80
+            },
+            {
+              "x": -12,
+              "z": 110
+            },
+            {
+              "x": 12,
+              "z": 140
+            }
+          ],
+          "radio": "throat",
+          "steps": [
+            {
+              "do": "escort",
+              "text": "Take the siege bore down the throat",
+              "ally": {
+                "kind": "bore",
+                "name": "Siege Bore",
+                "x": 0,
+                "z": 54,
+                "hp": 460,
+                "radius": 3.6,
+                "speed": 3.5
+              },
+              "path": [
+                {
+                  "x": 0,
+                  "z": 54
+                },
+                {
+                  "x": 0,
+                  "z": 140
+                }
+              ],
+              "waves": [
+                {
+                  "spores": 10,
+                  "stalkers": 2,
+                  "allyShare": 0.4,
+                  "next": 16
+                },
+                {
+                  "spores": 8,
+                  "skimmers": 2,
+                  "mortars": 1,
+                  "allyShare": 0.4,
+                  "next": 18
+                },
+                {
+                  "spores": 10,
+                  "lancers": 2,
+                  "stalkers": 2,
+                  "allyShare": 0.4
+                }
+              ]
+            },
+            {
+              "do": "defend",
+              "text": "Hold the bore while it cuts",
+              "ally": {
+                "kind": "bore",
+                "name": "Siege Bore",
+                "x": 0,
+                "z": 140,
+                "hp": 460,
+                "radius": 3.6
+              },
+              "sec": 60,
+              "waves": [
+                {
+                  "spores": 10,
+                  "bulwarks": 1,
+                  "lancers": 2,
+                  "allyShare": 0.4,
+                  "next": 18
+                },
+                {
+                  "spores": 10,
+                  "mortars": 2,
+                  "skimmers": 2,
+                  "allyShare": 0.4,
+                  "elite": {
+                    "kind": "mortar",
+                    "name": "Thunderhead"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        {
+          "a": "camp",
+          "b": "edge",
+          "from": {
+            "x": 0,
+            "z": -30
+          },
+          "to": {
+            "x": 0,
+            "z": -14
+          },
+          "w": 20,
+          "gate": "camp"
+        },
+        {
+          "a": "edge",
+          "b": "throat",
+          "from": {
+            "x": 0,
+            "z": 16
+          },
+          "to": {
+            "x": 0,
+            "z": 56
+          },
+          "w": 20,
+          "gate": "edge"
+        }
+      ],
+      "sides": [
+        {
+          "id": "pits",
+          "text": "Burn the brood pits",
+          "do": "destroy",
+          "zone": "throat",
+          "targets": [
+            {
+              "tag": "pit",
+              "x": -10,
+              "z": 74
+            },
+            {
+              "tag": "pit",
+              "x": 10,
+              "z": 128
+            }
+          ],
+          "reward": {
+            "salvage": 70
+          }
+        },
+        {
+          "id": "par",
+          "text": "Finish inside 15 minutes",
+          "do": "par",
+          "sec": 900,
+          "reward": {
+            "salvage": 50,
+            "part": "scar-plating"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s10-hive-heart",
+      "num": 10,
+      "name": "10 The Hive Heart",
+      "theme": "heart",
+      "brief": "This is what thinks for the swarm. Go down through the heart's chambers, break the three ganglia that feed it, and kill the Bloom Sovereign.",
+      "threats": "The whole brood and the Bloom Sovereign.",
+      "par": 960,
+      "start": {
+        "x": 0,
+        "z": -16,
+        "yaw": 0
+      },
+      "zones": [
+        {
+          "id": "gate",
+          "name": "Heart Gate",
+          "shape": {
+            "kind": "circle",
+            "x": 0,
+            "z": 0,
+            "r": 28
+          },
+          "pillars": [
+            {
+              "x": -10,
+              "z": 4,
+              "r": 3,
+              "h": 8
+            },
+            {
+              "x": 11,
+              "z": -6,
+              "r": 3,
+              "h": 8
+            }
+          ],
+          "vents": [
+            {
+              "x": -18,
+              "z": 16
+            },
+            {
+              "x": 18,
+              "z": 16
+            },
+            {
+              "x": -20,
+              "z": -14
+            },
+            {
+              "x": 20,
+              "z": -14
+            }
+          ],
+          "radio": "gate",
+          "steps": [
+            {
+              "do": "clear",
+              "text": "Force the heart gate",
+              "waves": [
+                {
+                  "spores": 10,
+                  "stalkers": 2,
+                  "weavers": 1
+                },
+                {
+                  "spores": 10,
+                  "bulwarks": 1,
+                  "lancers": 2,
+                  "skimmers": 2
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ganglia",
+          "name": "Ganglia Chamber",
+          "shape": {
+            "kind": "circle",
+            "x": 0,
+            "z": 85,
+            "r": 34
+          },
+          "pillars": [
+            {
+              "x": -12,
+              "z": 80,
+              "r": 3,
+              "h": 9
+            },
+            {
+              "x": 14,
+              "z": 92,
+              "r": 3,
+              "h": 9
+            }
+          ],
+          "vents": [
+            {
+              "x": -26,
+              "z": 96
+            },
+            {
+              "x": 26,
+              "z": 76
+            },
+            {
+              "x": 0,
+              "z": 114
+            },
+            {
+              "x": -22,
+              "z": 64
+            }
+          ],
+          "radio": "ganglia",
+          "steps": [
+            {
+              "do": "destroy",
+              "text": "Break the three ganglia",
+              "targets": [
+                {
+                  "tag": "ganglion",
+                  "x": -20,
+                  "z": 96
+                },
+                {
+                  "tag": "ganglion",
+                  "x": 20,
+                  "z": 104
+                },
+                {
+                  "tag": "ganglion",
+                  "x": 4,
+                  "z": 66
+                }
+              ],
+              "waves": [
+                {
+                  "spores": 10,
+                  "weavers": 1,
+                  "mortars": 1,
+                  "next": 20
+                },
+                {
+                  "spores": 10,
+                  "stalkers": 2,
+                  "lancers": 2,
+                  "next": 20
+                },
+                {
+                  "spores": 10,
+                  "bulwarks": 1,
+                  "skimmers": 2,
+                  "elite": {
+                    "kind": "stalker",
+                    "name": "Heartguard"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "heart",
+          "name": "The Heart",
+          "shape": {
+            "kind": "circle",
+            "x": 0,
+            "z": 185,
+            "r": 46
+          },
+          "pillars": [
+            {
+              "x": -26,
+              "z": 176,
+              "r": 4,
+              "h": 10
+            },
+            {
+              "x": 26,
+              "z": 196,
+              "r": 4,
+              "h": 10
+            }
+          ],
+          "vents": [
+            {
+              "x": -36,
+              "z": 206
+            },
+            {
+              "x": 36,
+              "z": 166
+            },
+            {
+              "x": -32,
+              "z": 156
+            },
+            {
+              "x": 28,
+              "z": 214
+            }
+          ],
+          "radio": "heart",
+          "steps": [
+            {
+              "do": "boss",
+              "text": "Kill the Bloom Sovereign",
+              "boss": "hive",
+              "x": 0,
+              "z": 198,
+              "name": "Bloom Sovereign",
+              "hpMul": 1.6
+            }
+          ]
+        }
+      ],
+      "links": [
+        {
+          "a": "gate",
+          "b": "ganglia",
+          "from": {
+            "x": 0,
+            "z": 24
+          },
+          "to": {
+            "x": 0,
+            "z": 54
+          },
+          "w": 18,
+          "gate": "gate"
+        },
+        {
+          "a": "ganglia",
+          "b": "heart",
+          "from": {
+            "x": 0,
+            "z": 115
+          },
+          "to": {
+            "x": 0,
+            "z": 142
+          },
+          "w": 20,
+          "gate": "ganglia"
+        }
+      ],
+      "sides": [
+        {
+          "id": "noretry",
+          "text": "Finish without a retry",
+          "do": "noRetry",
+          "reward": {
+            "salvage": 100,
+            "part": "sovereign-core"
+          }
+        },
+        {
+          "id": "par",
+          "text": "Finish inside 16 minutes",
+          "do": "par",
+          "sec": 960,
+          "reward": {
+            "salvage": 60
+          }
+        }
+      ]
+    }
+  ]
+}

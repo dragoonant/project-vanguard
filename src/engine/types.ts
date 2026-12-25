@@ -163,6 +163,11 @@ export interface Enemy {
   chargeIn?: number // the hive's seconds to its next charge (phase 2) or shockwave (phase 3)
   barrageIn?: number // the hive's seconds to its next barrage
   phaseT?: number // the hive's seconds in its current phase
+  // D30 story mode; absent in Survival
+  tag?: string // [OBJ-5] a destroy target's name ('tower', 'pump', 'node', ...); the client dresses it by this
+  elite?: string // [ELT-1] a named elite's name
+  allyTarget?: number // [ALY-3] the ally this enemy goes for instead of the frame
+  side?: string // [OBJ-9] the side objective this enemy belongs to
 }
 
 /** [WEA-2] A patch of creep a Weaver laid: it slows the frame and stops it skating. */
@@ -225,6 +230,96 @@ export interface Stats {
 
 export type Status = 'playing' | 'won' | 'lost'
 
+// ---------------------------------------------------------------- story mode (D30) [LVL, OBJ, ALY, NAV, CHK, RNK]
+export type ZoneShape = { kind: 'circle'; x: number; z: number; r: number } | { kind: 'rect'; x: number; z: number; w: number; d: number }
+export interface PillarDef { x: number; z: number; r: number; h: number }
+/** A wave: how many of each kind (the Survival surge keys), when the next wave may start, and an optional elite. */
+export type WaveDef = { [k in 'spores' | 'lancers' | 'stalkers' | 'mortars' | 'bulwarks' | 'weavers' | 'skimmers']?: number } & {
+  /** seconds after this wave starts that the next may start even if this one is still alive (default: when it is cleared) */
+  next?: number
+  elite?: { kind: EnemyKind; name: string }
+  /** a share of this wave's ground kinds that go for the step's ally instead of the frame [ALY-3] */
+  allyShare?: number
+}
+export type AllyKind = 'relay' | 'carrier' | 'shelter' | 'lifter' | 'walker' | 'bore'
+export interface AllyDef { kind: AllyKind; name: string; x: number; z: number; hp: number; radius?: number; speed?: number }
+export interface TargetDef { tag: string; x: number; z: number; kind?: 'nest' }
+/** [OBJ-11] Any step may have a time limit; past it the level is lost with failText. */
+export interface StepLimit { limit?: number; failText?: string }
+export type StepDef = StepLimit & (
+  | { do: 'reach'; text: string; x: number; z: number; r: number; waves?: WaveDef[] }
+  | { do: 'clear'; text: string; waves: WaveDef[] }
+  | { do: 'destroy'; text: string; targets: TargetDef[]; waves?: WaveDef[] }
+  | { do: 'defend'; text: string; ally: AllyDef; sec: number; waves: WaveDef[] }
+  | { do: 'escort'; text: string; ally: AllyDef; path: Vec2[]; waves: WaveDef[] }
+  | { do: 'rescue'; text: string; x: number; z: number; r: number; holdSec: number; ally: AllyDef; waves: WaveDef[] }
+  | { do: 'sabotage'; text: string; charges: Vec2[]; plantSec: number; fuseSec: number; exit: { x: number; z: number; r: number }; waves?: WaveDef[] }
+  | { do: 'boss'; text: string; boss: 'hive'; x: number; z: number; name?: string; hpMul?: number }
+)
+export interface ZoneDef { id: string; name: string; shape: ZoneShape; pillars: PillarDef[]; vents: Vec2[]; steps: StepDef[]; radio?: string }
+/** A corridor between two zones; `gate` names the zone whose steps must be done before it opens [LVL-3]. */
+export interface LinkDef { a: string; b: string; from: Vec2; to: Vec2; w: number; gate?: string }
+export type SideDef =
+  | { id: string; text: string; do: 'destroy'; zone: string; targets: TargetDef[]; reward: Reward }
+  | { id: string; text: string; do: 'rescue'; zone: string; x: number; z: number; r: number; holdSec: number; reward: Reward }
+  | { id: string; text: string; do: 'collect'; items: Vec2[]; reward: Reward }
+  | { id: string; text: string; do: 'par'; sec: number; reward: Reward }
+  | { id: string; text: string; do: 'armour'; frac: number; reward: Reward }
+  | { id: string; text: string; do: 'allies'; frac: number; reward: Reward }
+  | { id: string; text: string; do: 'noRetry'; reward: Reward }
+export interface Reward { salvage: number; part?: string; skill?: number }
+export interface LevelDef {
+  id: string
+  num: number
+  name: string
+  theme: string
+  brief: string
+  threats: string
+  par: number // seconds for rank S time [RNK-1]
+  start: { x: number; z: number; yaw: number }
+  zones: ZoneDef[]
+  links: LinkDef[]
+  sides: SideDef[]
+}
+
+export interface Ally {
+  id: number
+  kind: AllyKind
+  name: string
+  pos: Vec3
+  hp: number
+  hpMax: number
+  radius: number
+  speed: number
+  path: Vec2[]
+  pathI: number
+  state: 'idle' | 'moving' | 'blocked' | 'done' | 'dead'
+  minFrac: number // lowest armour fraction it reached [OBJ-9 'allies']
+}
+
+export interface WaveRun { list: WaveDef[]; index: number; queue: EnemyKind[]; timer: number; spawnTimer: number; ids: number[] }
+
+export interface LevelState {
+  zone: number // the zone whose steps run [LVL-4]
+  entered: boolean // the frame has entered it, so its steps run
+  step: number
+  stepT: number
+  done: string[] // zones finished (their gates are open)
+  waves: WaveRun
+  targets: number[] // the step's destroy targets still standing
+  allies: Ally[]
+  ally: number // the step's ally id, or -1
+  reached: boolean // rescue: the frame has reached the site
+  charges: { x: number; z: number; t: number; planted: boolean }[]
+  fuse: number // sabotage: seconds left, or -1
+  hold: number // rescue / defend seconds held
+  sides: { id: string; state: 'open' | 'done' | 'failed'; got: number; ids: number[]; started: boolean }[]
+  retries: number
+  time: number
+  failed: string | null
+  checkpoints: number
+}
+
 export interface GameState {
   v: 5
   setup: Setup
@@ -238,6 +333,8 @@ export interface GameState {
   drones: Drone[]
   creep: Creep[]
   surge: SurgeState
+  /** D30 story mode only: the level's progress [LVL]. Absent in Survival. */
+  level?: LevelState
   slowmo: number // real seconds of Phase Step slow motion left [PHASE-3]
   stats: Stats
 }
@@ -256,6 +353,16 @@ export type GameEvent =
   | { type: 'hit'; target: 'frame' | number; source: FrameSource | EnemySource; base: number; final: number; hpAfter: number; pos: Vec3 }
   | { type: 'kill'; id: number; kind: EnemyKind; source: FrameSource; pos: Vec3 }
   | { type: 'burst'; id: number; pos: Vec3 }
+  | { type: 'step'; zone: number; step: number; text: string } // [OBJ-1] a new objective step starts
+  | { type: 'zoneDone'; zone: number; id: string } // [CHK-1] a checkpoint: the client saves here
+  | { type: 'gate'; link: number } // [LVL-3] a gated link opens
+  | { type: 'sideDone'; id: string } // [OBJ-9]
+  | { type: 'sideFailed'; id: string }
+  | { type: 'allyHit'; id: number; hpAfter: number; pos: Vec3 } // [ALY-2]
+  | { type: 'allyDown'; id: number; pos: Vec3 }
+  | { type: 'planted'; index: number; pos: Vec3 } // [OBJ-7]
+  | { type: 'blast'; pos: Vec3; radius: number }
+  | { type: 'elite'; id: number; name: string; kind: EnemyKind } // [ELT-1]
   | { type: 'boltFired'; id: number; from: Vec3 }
   | { type: 'dash'; dir: Vec2; cancel: DashCancel | null; chain: number }
   | { type: 'dodged'; source: EnemySource }
@@ -290,6 +397,23 @@ export type GameEvent =
   | { type: 'blocked'; id: number; pos: Vec3 }
 
 export interface StepResult { state: GameState; events: GameEvent[] }
+
+/** [OBJ-10] The story level's line, marker, allies and sides. */
+export interface StoryHud {
+  level: string
+  zone: string
+  zoneIndex: number
+  zones: number
+  text: string
+  progress: string
+  marker: Vec2 | null
+  allies: { id: number; kind: AllyKind; name: string; hp: number; hpMax: number; x: number; z: number; state: Ally['state'] }[]
+  sides: { id: string; text: string; state: 'open' | 'done' | 'failed'; got: number }[]
+  charges: { x: number; z: number; t: number; planted: boolean }[]
+  time: number
+  par: number
+  failed: string | null
+}
 
 /** [ARCH-4] Every number the HUD shows. */
 export interface Hud {
@@ -342,6 +466,7 @@ export interface Hud {
   // M3 [HIV-8]
   boss: { name: string; hp: number; hpMax: number; phase: 1 | 2 | 3; marks: [number, number]; plates: number; sacs: number } | null
   objective: string // [CMP-2] the top line's progress, e.g. 'NESTS 2 / 4'
+  story: StoryHud | null // D30 [OBJ-10]
 }
 
 /** [SAV-2] What Continue names. */

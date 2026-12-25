@@ -1,6 +1,7 @@
 // [INV-1..6] Checked by tools/sim.ts after every tick and by the unit tests.
 import type { GameState } from './types.ts'
-import { getMission, resolveTuning } from './tuning.ts'
+import { getLevel, getMission, resolveTuning } from './tuning.ts'
+import { buildNav, depth } from './nav.ts'
 import { view } from './engine.ts'
 
 const TOL = 0.05
@@ -19,9 +20,11 @@ export function checkInvariants(prev: GameState | null, s: GameState): string[] 
   if (f.dash && !(f.dash.speed >= T.dash.speed - 1e-9)) bad.push(`INV-1 dash speed ${f.dash.speed}`)
   for (const e of s.enemies) if (!(e.hp > 0 && e.hp <= e.hpMax)) bad.push(`INV-1 enemy ${e.id} hp ${e.hp}`)
   // INV-2
+  const L = s.level ? getLevel(s.setup.missionId) : null
+  const nav = L && s.level ? buildNav(L, s.level.done) : null
   const inside = (x: number, z: number, r: number, who: string) => {
     if (!finite(x, z)) { bad.push(`INV-2 ${who} not finite`); return }
-    if (Math.hypot(x, z) > M.arena.radius - r + TOL) bad.push(`INV-2 ${who} outside arena`)
+    if (nav ? depth(nav, x, z, r) < -TOL : Math.hypot(x, z) > M.arena.radius - r + TOL) bad.push(`INV-2 ${who} outside ${nav ? 'the ground' : 'arena'}`)
     for (const p of M.arena.pillars) if (Math.hypot(x - p.x, z - p.z) < p.r + r - TOL) bad.push(`INV-2 ${who} inside pillar`)
   }
   if (!finite(f.pos.x, f.pos.y, f.pos.z, f.vel.x, f.vel.y, f.vel.z, f.yaw)) bad.push('INV-2 frame not finite')

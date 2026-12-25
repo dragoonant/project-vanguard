@@ -438,5 +438,47 @@
     "salvagePerKill": 4,
     "salvageLoss": 2,
     "replayMul": 0.5
+  },
+  "story": {
+    "allyRange": [
+      1.5,
+      2.5,
+      3,
+      22,
+      30,
+      18,
+      12
+    ],
+    "allyDamage": [
+      9,
+      6,
+      11,
+      4,
+      8,
+      4,
+      3
+    ],
+    "allyEvery": 1.6,
+    "aggroFrame": 9,
+    "escortThreat": 10,
+    "escortWait": 40,
+    "escortSpeed": 4,
+    "ventMin": 16,
+    "plantRange": 3.5,
+    "pickupRange": 3,
+    "blastFrac": 0.45,
+    "eliteHp": 3.5,
+    "eliteRadius": 1.25,
+    "eliteStagger": 2,
+    "rankS": 85,
+    "rankA": 70,
+    "rankB": 50,
+    "baseSalvage": 120,
+    "rankSalvage": [
+      120,
+      80,
+      40,
+      0
+    ]
   }
 }

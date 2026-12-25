@@ -5,7 +5,9 @@
 // candidates, charges the beam on far Lancers, Wing Storms a crowd and Blade Rushes a far Lancer.
 import type { Enemy, GameState, PilotInput } from './types.ts'
 import { idleInput } from './types.ts'
-import { getMission, resolveTuning } from './tuning.ts'
+import { getLevel, getMission, resolveTuning } from './tuning.ts'
+import { buildNav, clear, depth, pieceAt, route } from './nav.ts'
+import { curStep, markerOf } from './story.ts'
 import { dashHeatNext, lockCandidates } from './query.ts'
 
 const SPORE_BAND: [number, number] = [14, 20]
@@ -34,7 +36,11 @@ export function autopilot(s: GameState, style: PilotStyle = 'fight'): PilotInput
   const T = resolveTuning(s.setup)
   const M = getMission(s.setup.missionId)
   const f = s.frame
-  const live = s.enemies.filter((e) => e.hp > 0)
+  // [SIM-3] in a story level the pilot fights what it can see and otherwise walks to the objective marker
+  const L = s.level ? getLevel(s.setup.missionId) : null
+  const nav = L && s.level ? buildNav(L, s.level.done) : null
+  const all = s.enemies.filter((e) => e.hp > 0)
+  const live = nav ? all.filter((e) => Math.hypot(e.pos.x - f.pos.x, e.pos.z - f.pos.z) < 70 && clear(nav, f.pos.x, f.pos.z, e.pos.x, e.pos.z, 0.2)) : all
   const out = idleInput(f.yaw)
   const fcY = f.pos.y + T.frame.hitHeight
   const hd = (e: Enemy) => Math.hypot(e.pos.x - f.pos.x, e.pos.z - f.pos.z)
@@ -65,6 +71,14 @@ export function autopilot(s: GameState, style: PilotStyle = 'fight'): PilotInput
         z += (dz / d) * w
       }
     }
+    if (nav) { // [SIM-3] keep off the walls of the level's ground
+      const dp = depth(nav, f.pos.x, f.pos.z, T.frame.radius)
+      if (dp < 3) {
+        const pc = nav.pieces[pieceAt(nav, f.pos.x, f.pos.z)]
+        const dx = pc.x - f.pos.x, dz = pc.z - f.pos.z, dl = Math.hypot(dx, dz)
+        if (dl > 1e-6) { x += (dx / dl) * (3 - dp) / 3; z += (dz / dl) * (3 - dp) / 3 }
+      }
+    }
     if (fight) for (const k of s.creep) { // keep off creep
       const dx = f.pos.x - k.x, dz = f.pos.z - k.z
       const d = Math.hypot(dx, dz)
@@ -72,6 +86,34 @@ export function autopilot(s: GameState, style: PilotStyle = 'fight'): PilotInput
       if (d < lim && d > 1e-6) { x += (dx / d) * 1.2 * (lim - d) / lim; z += (dz / d) * 1.2 * (lim - d) / lim }
     }
     return { x, z }
+  }
+
+  // [SIM-3] the story objective: where to be, how close, and how hard to pull while fighting
+  const goal = L ? markerOf(s, L) : null
+  const lv = s.level
+  const st = L && lv && lv.entered ? curStep(L, lv) : null
+  let stopAt = 2, leash = Infinity, pullW = 0
+  if (st) {
+    if (st.do === 'sabotage') { stopAt = lv && lv.fuse >= 0 ? 1 : T.story.plantRange - 1.2; leash = stopAt; pullW = lv && lv.fuse >= 0 ? 5 : 3 }
+    else if (st.do === 'escort') { stopAt = 7; leash = 14; pullW = 1.5 }
+    else if (st.do === 'defend' || (st.do === 'rescue' && lv?.reached)) { stopAt = 8; leash = 16; pullW = 1.2 }
+    else if (st.do === 'reach' || st.do === 'rescue') { stopAt = 1.5; leash = 0; pullW = 0.8 }
+    else if (st.do === 'clear' || st.do === 'destroy') { stopAt = 6 }
+  }
+  const toGoal = (): { x: number; z: number; d: number } | null => {
+    if (!goal || !nav) return null
+    const r = route(nav, f.pos, goal, T.frame.radius + 0.5)
+    const p = r ?? goal
+    return { x: p.x - f.pos.x, z: p.z - f.pos.z, d: Math.hypot(goal.x - f.pos.x, goal.z - f.pos.z) }
+  }
+  if (live.length === 0 && goal && nav) {
+    const g = toGoal()
+    if (g && g.d > stopAt) {
+      const a = avoid()
+      out.camYaw = Math.atan2(g.x, g.z)
+      setMove(g.x / Math.max(1, Math.hypot(g.x, g.z)) + a.x * 0.3, g.z / Math.max(1, Math.hypot(g.x, g.z)) + a.z * 0.3, out.camYaw)
+    }
+    return out
   }
 
   if (live.length === 0) {
@@ -160,6 +202,8 @@ export function autopilot(s: GameState, style: PilotStyle = 'fight'): PilotInput
   const a = avoid()
   wx += a.x
   wz += a.z
+  const g = pullW > 0 ? toGoal() : null
+  if (g && g.d > leash) { const gl = Math.hypot(g.x, g.z) || 1; wx += (g.x / gl) * pullW; wz += (g.z / gl) * pullW } // [SIM-3]
   setMove(wx, wz, out.camYaw)
 
   // --- weapons

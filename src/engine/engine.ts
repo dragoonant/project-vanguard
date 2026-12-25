@@ -6,11 +6,13 @@
 // -> surge/spawn -> win/lose -> tick++.
 // Every point of damage the frame deals goes through dealDamage (Overdrive scale, damageDealt, gauge, kill source).
 import type {
-  DashCancel, DroneKind, Enemy, EnemyKind, EnemySource, FrameSource, GameEvent, GameState, MissionData, PilotInput, Projectile, Setup, StepResult, Tuning, Vec2, Vec3,
+  Ally, DashCancel, DroneKind, Enemy, EnemyKind, EnemySource, FrameSource, GameEvent, GameState, LevelDef, MissionData, PilotInput, Projectile, Setup, StepResult, Tuning, Vec2, Vec3, WaveDef,
 } from './types.ts'
 import { rand, seedRng } from './rng.ts'
 import { ENEMY_KINDS } from './types.ts'
-import { getMission, resolveTuning } from './tuning.ts'
+import { getLevel, getMission, resolveTuning } from './tuning.ts'
+import { type Nav, buildNav, clampInto, clear, depth, inside, route } from './nav.ts'
+import { allyAi, newLevelState, storyStage } from './story.ts'
 import { camDir, dashHeatNext, lockCandidates, rushTarget } from './query.ts'
 
 const PI = Math.PI
@@ -25,6 +27,8 @@ interface Ctx {
   wdt: number // world time (slowed by a Phase Step) [PHASE-3]
   killedBy: Map<number, FrameSource>
   burst: Set<number> // Spores that self-destructed (not kills) [SPR-4]
+  L: LevelDef | null // D30: the story level, or null in Survival
+  nav: Nav | null // [LVL-2] the level's ground this tick (open links)
 }
 
 // ---------------------------------------------------------------- small maths
@@ -66,7 +70,8 @@ export function sanitiseInput(raw: unknown): PilotInput {
 }
 
 /** Push a circle out of the arena wall and the pillars (shortest way out). [MOVE-4, SWM-2] */
-function resolveCircle(pos: { x: number; z: number }, radius: number, M: MissionData) {
+function resolveCircle(pos: { x: number; z: number }, radius: number, c: { M: MissionData; nav: Nav | null }) {
+  const M = c.M
   for (let i = 0; i < 4; i++) {
     for (const p of M.arena.pillars) {
       const dx = pos.x - p.x, dz = pos.z - p.z
@@ -77,10 +82,28 @@ function resolveCircle(pos: { x: number; z: number }, radius: number, M: Mission
         pos.z = p.z + (dz / d) * min
       }
     }
+    if (c.nav) { clampInto(c.nav, pos, radius); continue } // [LVL-2] the level's ground
     const lim = M.arena.radius - radius
     const d = Math.hypot(pos.x, pos.z)
     if (d > lim) { pos.x = (pos.x / d) * lim; pos.z = (pos.z / d) * lim }
   }
+}
+
+/** [LVL-2] Whether a point is off the ground: past the arena's edge, or in a story level outside every zone and open link. */
+function offGround(c: Ctx, x: number, z: number): boolean {
+  return c.nav ? !inside(c.nav, x, z, -0.5) : Math.hypot(x, z) > c.M.arena.radius
+}
+
+/** Whether a point is within `margin` of the ground's edge. */
+function nearEdge(c: Ctx, x: number, z: number, margin: number): boolean {
+  return c.nav ? depth(c.nav, x, z, 0) < margin : Math.hypot(x, z) >= c.M.arena.radius - margin
+}
+
+/** An aim point kept 2 m inside the ground. */
+function aimInside(c: Ctx, p: Vec3): Vec3 {
+  if (c.nav) { const q = { x: p.x, z: p.z }; clampInto(c.nav, q, 2); return { x: q.x, y: 0, z: q.z } }
+  const pr = Math.hypot(p.x, p.z), lim = c.M.arena.radius - 2
+  return pr > lim ? { x: (p.x / pr) * lim, y: 0, z: (p.z / pr) * lim } : { x: p.x, y: 0, z: p.z }
 }
 
 /** Heat gain: clipped at max, resets the cool-down timer, may start a vent. [HEAT-1..4] */
@@ -114,6 +137,7 @@ export function createGame(setup: Setup): GameState {
   const T = resolveTuning(stored)
   stored.loadout = { drones: sanitiseLoadout(stored.loadout, T.drones.slots) } // [DRN-1, DRN-6]
   const st = M.arena.playerStart
+  const L = getLevel(setup.missionId)
   return {
     v: 5,
     setup: stored,
@@ -153,6 +177,7 @@ export function createGame(setup: Setup): GameState {
     projectiles: [],
     creep: [],
     surge: { index: -1, queue: [], spawnTimer: 0, delay: T.mission.firstSurgeDelay, spawned: 0, packLeft: 0, packVent: 0, packs: 0 },
+    ...(L ? { level: newLevelState(L) } : {}),
     slowmo: 0,
     stats: { kills: 0, shots: 0, shotHits: 0, meleeHits: 0, dashes: 0, dodges: 0, phaseSteps: 0, overheats: 0, damageTaken: 0, damageDealt: 0,
       overdrives: 0, breaks: 0, beams: 0, beamHits: 0, missiles: 0, missileHits: 0, pikeShots: 0, shielded: 0, storms: 0, rushes: 0, swings: 0, cancels: 0, staggers: 0, staggered: 0, nests: 0,
@@ -161,12 +186,23 @@ export function createGame(setup: Setup): GameState {
 }
 
 // ---------------------------------------------------------------- step
+/** [LVL-4] What the story runner may do to the world. */
+function storyApi(c: Ctx) {
+  return {
+    spawn: (kind: EnemyKind, at: Vec2) => { spawnEnemy(c, kind, at); return c.s.enemies[c.s.enemies.length - 1] },
+    spawnHive: (at: Vec2) => { spawnHive(c, at); return c.s.enemies.find((e) => e.kind === 'hive' && e.hp > 0) as Enemy },
+    queue: (def: WaveDef) => surgeQueue(def as unknown as Record<string, number>),
+    hurtFrame: (base: number, pos: Vec3) => hitFrame(c, 'shell', base, null, pos),
+  }
+}
+
 /** Mutating core of `step`: the caller owns `s`. Used by `advance` and the sim to avoid a clone per tick. */
 export function stepInPlace(s: GameState, rawInput: unknown): GameEvent[] {
   const ev: GameEvent[] = []
   if (s.status !== 'playing') { s.tick++; return ev } // [MIS-4]
   const T = resolveTuning(s.setup)
-  const c: Ctx = { s, T, M: getMission(s.setup.missionId), ev, dt: T.dt, wdt: s.slowmo > 0 ? T.dt * T.phase.slowScale : T.dt, killedBy: new Map(), burst: new Set() }
+  const L = s.level ? getLevel(s.setup.missionId) : null
+  const c: Ctx = { s, T, M: getMission(s.setup.missionId), ev, dt: T.dt, wdt: s.slowmo > 0 ? T.dt * T.phase.slowScale : T.dt, killedBy: new Map(), burst: new Set(), L, nav: L && s.level ? buildNav(L, s.level.done) : null }
   const raw = sanitiseInput(rawInput)
   const f0 = s.frame
   // [STG-4] a staggered frame takes no moves, shots, dashes or blows; held weapons stay as they are
@@ -192,7 +228,8 @@ export function stepInPlace(s: GameState, rawInput: unknown): GameEvent[] {
   placeParts(c)
   projectileStage(c)
   deathStage(c)
-  surgeStage(c)
+  if (c.L) storyStage(c, storyApi(c)) // [LVL-4]
+  else surgeStage(c)
   outcomeStage(c)
 
   s.slowmo = Math.max(0, s.slowmo - c.dt)
@@ -224,6 +261,20 @@ export function advance(state: GameState, inputOrPilot: PilotInput | ((s: GameSt
 /** [ARCH-5] One player, no hidden information: the identity. */
 export function view(state: GameState): GameState {
   return state
+}
+
+/**
+ * [CHK-2] Retry a story level from its last checkpoint (the state the client kept at the last zoneDone, or the level's
+ * first state): full armour, a cold reactor, the retry counted and the clock kept from the failed run.
+ */
+export function retryFrom(checkpoint: GameState, failed: GameState): GameState {
+  const s: GameState = structuredClone(checkpoint)
+  const T = resolveTuning(s.setup)
+  s.status = 'playing'
+  const f = s.frame
+  f.hp = T.frame.hpMax; f.heat = 0; f.vent = 0; f.poise = 0; f.staggered = 0; f.invuln = 0
+  if (s.level && failed.level) { s.level.retries = failed.level.retries + 1; s.level.time = failed.level.time; s.level.failed = null }
+  return s
 }
 
 /** JSON turns -0 into 0 and Vitest's toEqual does not; keep the state free of -0. */
@@ -744,7 +795,7 @@ function moveFrame(c: Ctx, inp: PilotInput) {
     }
   }
   if (f.pos.y > F.hoverMax) { f.pos.y = F.hoverMax; f.vel.y = Math.min(f.vel.y, 0) }
-  resolveCircle(f.pos, F.radius, M) // [MOVE-4]
+  resolveCircle(f.pos, F.radius, c) // [MOVE-4]
 }
 
 // ---------------------------------------------------------------- Overdrive [OVD]
@@ -1118,7 +1169,7 @@ function phaseStep(c: Ctx, attacker: Enemy | null, auto: boolean) {
     if (d < EPS) { const b = fwd(f.yaw); dx = b.x; dz = b.z; d = 1 }
     f.pos.x = attacker.pos.x + (dx / d) * T.phase.behind
     f.pos.z = attacker.pos.z + (dz / d) * T.phase.behind
-    resolveCircle(f.pos, T.frame.radius, M)
+    resolveCircle(f.pos, T.frame.radius, c)
     f.yaw = Math.atan2(attacker.pos.x - f.pos.x, attacker.pos.z - f.pos.z)
   }
   f.dash = null
@@ -1166,7 +1217,7 @@ function spawnEnemy(c: Ctx, kind: EnemyKind, at?: { x: number; z: number }) {
   }
   e.facing = Math.atan2(f.pos.x - e.pos.x, f.pos.z - e.pos.z)
   e.attackIn = attackTimer(c, kind)
-  resolveCircle(e.pos, e.radius, M)
+  resolveCircle(e.pos, e.radius, c)
   s.enemies.push(e)
   s.surge.spawned++
   c.ev.push({ type: 'spawn', id: e.id, kind, pos: { ...e.pos } })
@@ -1206,12 +1257,24 @@ function enemyStage(c: Ctx) {
     if (e.kind !== 'nest') e.stagger = Math.max(0, e.stagger - T.stagger.decay * wdt)
     let mx = 0, mz = 0 // own movement velocity
     const dx = f.pos.x - e.pos.x, dz = f.pos.z - e.pos.z
-    const d = Math.hypot(dx, dz)
-    const ux = d > EPS ? dx / d : 0, uz = d > EPS ? dz / d : 0
+    let d = Math.hypot(dx, dz)
+    let ux = d > EPS ? dx / d : 0, uz = d > EPS ? dz / d : 0
     const move = (v: { x: number; z: number }) => { mx = v.x; mz = v.z }
+    // [ALY-3] an enemy sent at an ally goes for it until the frame comes close
+    let foe: Ally | null = null
+    if (s.level && e.allyTarget !== undefined) {
+      foe = s.level.allies.find((a) => a.id === e.allyTarget && a.state !== 'dead' && a.state !== 'done') ?? null
+      if (!foe || d <= T.story.aggroFrame) { delete e.allyTarget; foe = null }
+    }
+    // [NAV-2, NAV-3] in a level, an enemy that cannot walk straight to the frame follows the zone graph and does not see it
+    if (c.nav && !foe && e.parent === undefined && e.kind !== 'nest' && e.kind !== 'hive' && !clear(c.nav, e.pos.x, e.pos.z, f.pos.x, f.pos.z, e.radius)) {
+      const r = route(c.nav, e.pos, f.pos, e.radius)
+      if (r) { const wx = r.x - e.pos.x, wz = r.z - e.pos.z, wl = Math.hypot(wx, wz); if (wl > EPS) { ux = wx / wl; uz = wz / wl } d = Math.max(d, r.len, 60) }
+    }
     if (e.mode === 'stagger') { // [STG-2] open: no moves, no attacks
       if (e.t >= T.stagger.staggerSec) { e.mode = START_MODE[e.kind]; e.t = 0; e.attackIn = attackTimer(c, e.kind); e.aim = null }
-    } else switch (e.kind) {
+    } else if (foe) allyAi(c, e, foe, move, (kt as unknown as { speed?: number }).speed ?? 6)
+    else switch (e.kind) {
       case 'spore': sporeAi(c, e, d, ux, uz, move); break
       case 'lancer': lancerAi(c, e, d, ux, uz, move); break
       case 'stalker': stalkerAi(c, e, d, ux, uz, move); break
@@ -1364,8 +1427,7 @@ function mortarAi(c: Ctx, e: Enemy, d: number, ux: number, uz: number, move: (v:
   } else if (e.mode === 'windup' && e.t >= R.windupSec) {
     const from: Vec3 = { x: e.pos.x, y: e.pos.y + R.aimHeight, z: e.pos.z }
     const p = predict(c, R.flightSec, R.lead)
-    const pr = Math.hypot(p.x, p.z), lim = M.arena.radius - 2
-    const aim: Vec3 = pr > lim ? { x: (p.x / pr) * lim, y: 0, z: (p.z / pr) * lim } : { x: p.x, y: 0, z: p.z }
+    const aim: Vec3 = aimInside(c, p)
     const g = T.frame.gravity, tf = R.flightSec
     const id = s.nextId++
     s.projectiles.push({
@@ -1628,7 +1690,7 @@ function hiveAi(c: Ctx, e: Enemy, d: number, ux: number, uz: number, move: (v: {
       e.shots = 1
       hitFrame(c, 'charge', H.chargeDamage, e, f.pos, H.chargePoise)
     }
-    const wall = Math.hypot(e.pos.x, e.pos.z) >= M.arena.radius - e.radius - 6
+    const wall = nearEdge(c, e.pos.x, e.pos.z, e.radius + 6)
     if (e.t >= H.chargeSec || wall) { e.mode = 'recover'; e.t = 0; e.chargeIn = H.chargeEvery }
   } else if (e.mode === 'recover') {
     if (e.t >= H.recoverSec) { e.mode = 'chase'; e.t = 0; e.attackIn = H.sweepEvery }
@@ -1652,8 +1714,7 @@ function sacAi(c: Ctx, e: Enemy) {
 function lobShell(c: Ctx, e: Enemy, aim0: Vec3, up: number) {
   const { s, T, M } = c
   const from: Vec3 = { x: e.pos.x, y: e.pos.y + up, z: e.pos.z }
-  const pr = Math.hypot(aim0.x, aim0.z), lim = M.arena.radius - 2
-  const aim: Vec3 = pr > lim ? { x: (aim0.x / pr) * lim, y: 0, z: (aim0.z / pr) * lim } : { x: aim0.x, y: 0, z: aim0.z }
+  const aim: Vec3 = aimInside(c, aim0)
   const g = T.frame.gravity, tf = T.mortar.flightSec
   const id = s.nextId++
   s.projectiles.push({
@@ -1708,9 +1769,9 @@ function separationStage(c: Ctx) {
       const d = Math.hypot(dx, dz), min = T.frame.radius + e.radius
       if (d < min && f.pos.y < e.radius * 1.4) {
         if (d < EPS) { f.pos.x = e.pos.x + min } else { f.pos.x = e.pos.x + (dx / d) * min; f.pos.z = e.pos.z + (dz / d) * min }
-        resolveCircle(f.pos, T.frame.radius, M)
+        resolveCircle(f.pos, T.frame.radius, c)
       }
-      resolveCircle(e.pos, e.radius, M)
+      resolveCircle(e.pos, e.radius, c)
       continue
     }
     if (f.pos.y <= e.pos.y + e.radius * 2) { // a hovering frame does not shove what is below it
@@ -1720,7 +1781,7 @@ function separationStage(c: Ctx) {
         if (d < EPS) { e.pos.x = f.pos.x + min; e.pos.z = f.pos.z } else { e.pos.x = f.pos.x + (dx / d) * min; e.pos.z = f.pos.z + (dz / d) * min }
       }
     }
-    resolveCircle(e.pos, e.radius, M)
+    resolveCircle(e.pos, e.radius, c)
   }
 }
 
@@ -1867,7 +1928,7 @@ function projectileStage(c: Ctx) {
       p.pos.x += d.x; p.pos.y += d.y; p.pos.z += d.z
       p.life -= pdt
       if (p.kind === 'missile' && p.pos.y <= 0) { explodeMissile(c, { x: p.pos.x, y: 0, z: p.pos.z }, null); removed = true } // the ground
-      else if (p.life <= 0 || p.pos.y < 0 || Math.hypot(p.pos.x, p.pos.z) > M.arena.radius) removed = true
+      else if (p.life <= 0 || p.pos.y < 0 || offGround(c, p.pos.x, p.pos.z)) removed = true
     }
     if (!removed) keep.push(p)
   }
@@ -1992,7 +2053,9 @@ function surgeStage(c: Ctx) {
 
 function outcomeStage(c: Ctx) {
   const { s, M } = c
+  if (s.status !== 'playing') return
   if (s.frame.hp <= 0) { s.frame.hp = 0; s.status = 'lost'; c.ev.push({ type: 'missionFailed' }); return }
+  if (c.L) return // [LVL-5] a story level is won or lost by its runner
   const sg = s.surge
   // [CMP-2] a nest sortie is won when the last surge is out and every nest is dead: the rest of the swarm bursts
   if (M.objective === 'nests' && sg.index === M.surges.length - 1 && sg.delay < 0 && sg.queue.length === 0 && s.stats.nests > 0 && !s.enemies.some((e) => e.kind === 'nest')) {

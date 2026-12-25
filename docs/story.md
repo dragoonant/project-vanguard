@@ -9,7 +9,7 @@ briefings, the radio cast and a camera fly-in with a title card; the three sorti
 kept as an optional Survival mode; the arc pushes to the hive heart; side objectives pay salvage, some unlock a part or
 skill, every level ends with a rank; two bosses plus named elites.
 
-The rules go into `docs/spec/10-rules.md` section 16 (LVL, OBJ, ALY, NAV, CHK, RNK, ELT) as they are built. This file is
+The rules go into `docs/spec/10-rules.md` section 24 (LVL, OBJ, ALY, NAV, CHK, RNK, ELT) as they are built. This file is
 the plan and the story; the spec is the product.
 
 ## The premise

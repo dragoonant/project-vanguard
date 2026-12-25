@@ -1,6 +1,7 @@
 // [ARCH-4] Every number the UI shows. The client never does rules maths.
-import type { GameState, Hud, SaveSummary } from './types.ts'
-import { getMission, resolveTuning } from './tuning.ts'
+import type { GameState, Hud, LevelDef, SaveSummary, StoryHud } from './types.ts'
+import { getLevel, getMission, resolveTuning } from './tuning.ts'
+import { curStep, markerOf, progressOf, rankOf } from './story.ts'
 
 /** Unit vector of the camera's forward ray; positive pitch looks up. */
 export function camDir(yaw: number, pitch: number): { x: number; y: number; z: number } {
@@ -60,7 +61,7 @@ function bossHud(s: GameState, T: ReturnType<typeof resolveTuning>): Hud['boss']
   const h = s.enemies.find((e) => e.kind === 'hive' && e.hp > 0)
   if (!h) return null
   const parts = (k: string) => s.enemies.filter((e) => e.parent === h.id && e.kind === k && e.hp > 0).length
-  return { name: 'BROOD MOUND', hp: h.hp, hpMax: h.hpMax, phase: h.phase ?? 1, marks: [T.hive.phase2At, T.hive.phase3At], plates: parts('plate'), sacs: parts('sac') }
+  return { name: h.elite ? h.elite.toUpperCase() : 'BROOD MOUND', hp: h.hp, hpMax: h.hpMax, phase: h.phase ?? 1, marks: [T.hive.phase2At, T.hive.phase3At], plates: parts('plate'), sacs: parts('sac') }
 }
 
 /** [DASH-1] The heat the next quick boost adds: dearer with each boost of a chain (none reaches the reactor in Overdrive, OVD-3). */
@@ -129,8 +130,39 @@ export function hud(s: GameState): Hud {
     })),
     shieldUp: s.drones.some((d) => d.kind === 'aegis' && d.cd <= 0),
     boss: bossHud(s, T),
-    objective: objectiveText(s, M),
+    objective: s.level ? progressOf(s, getLevel(s.setup.missionId) as LevelDef) : objectiveText(s, M),
+    story: storyHud(s),
   }
+}
+
+/** [OBJ-10] */
+export function storyHud(s: GameState): StoryHud | null {
+  const lv = s.level
+  const L = lv ? getLevel(s.setup.missionId) : null
+  if (!lv || !L) return null
+  const zone = L.zones[Math.min(lv.zone, L.zones.length - 1)]
+  const st = lv.entered ? curStep(L, lv) : null
+  return {
+    level: L.name,
+    zone: zone.name,
+    zoneIndex: lv.zone,
+    zones: L.zones.length,
+    text: st ? st.text : lv.zone < L.zones.length ? `Move to ${zone.name}` : '',
+    progress: progressOf(s, L),
+    marker: markerOf(s, L),
+    allies: lv.allies.filter((a) => a.state !== 'done').map((a) => ({ id: a.id, kind: a.kind, name: a.name, hp: a.hp, hpMax: a.hpMax, x: a.pos.x, z: a.pos.z, state: a.state })),
+    sides: L.sides.map((d, i) => ({ id: d.id, text: d.text, state: lv.sides[i].state, got: lv.sides[i].got })),
+    charges: lv.charges.map((c) => ({ ...c })),
+    time: lv.time,
+    par: L.par,
+    failed: lv.failed,
+  }
+}
+
+/** [RNK-1] The rank at the end of a story level (null in Survival). */
+export function rank(s: GameState) {
+  const L = s.level ? getLevel(s.setup.missionId) : null
+  return L ? rankOf(s, L, resolveTuning(s.setup)) : null
 }
 
 /** [SAV-2] What Continue names. */
@@ -139,13 +171,14 @@ export function saveSummary(s: GameState): SaveSummary {
   const M = getMission(s.setup.missionId)
   const n = M.surges.length
   const cur = s.status === 'won' ? n : Math.min(n, Math.max(0, s.surge.index) + 1)
+  const L = s.level ? getLevel(s.setup.missionId) : null
   return {
     missionName: M.name,
-    surgeLabel: `Surge ${cur} of ${n}`,
+    surgeLabel: L && s.level ? `Zone ${Math.min(L.zones.length, s.level.zone + 1)} of ${L.zones.length}` : `Surge ${cur} of ${n}`,
     kills: s.stats.kills,
     armourPct: Math.round((s.frame.hp / T.frame.hpMax) * 100),
     timeSec: s.tick * T.dt,
   }
 }
 
-export const query = { hud, lockCandidates, saveSummary, camDir, rushTarget, dashHeatNext }
+export const query = { hud, lockCandidates, saveSummary, camDir, rushTarget, dashHeatNext, storyHud, rank }
