@@ -7,9 +7,10 @@ const fresh = () => createGame({ missionId: 'm1-yard', seed: 7 })
 
 describe('ARCH engine contract', () => {
   it('ARCH-1 createGame builds a state from a setup and merges tuning per group', () => {
-    const s = createGame({ missionId: 'm1-yard', seed: 3, tuning: { dash: { charges: 5 } } })
+    const s = createGame({ missionId: 'm1-yard', seed: 3, tuning: { dash: { heat: 5 } } })
     expect(s.setup.seed).toBe(3)
-    expect(s.frame.dashCharges).toBe(5)
+    expect(resolveTuning(s.setup).dash.heat).toBe(5)
+    expect(query.hud(s).dashHeatNext).toBe(5)
     expect(resolveTuning(s.setup).dash.time).toBe(0.22) // the other dash keys are kept
     expect(() => createGame({ missionId: 'nope', seed: 1 })).toThrow()
   })
@@ -36,9 +37,10 @@ describe('ARCH engine contract', () => {
   })
 
   it('ARCH-3 an input that cannot act is ignored and emits nothing; the hud says why', () => {
-    const s = game({ dash: { charges: 0 } })
+    const s = game()
+    s.frame.skill = { kind: 'storm', t: 0, targetId: null, struck: false } // [ARC-4] a skill is a commitment
     const r = step(s, inp({ dash: true }))
-    expect(r.events).toEqual([])
+    expect(ofType(r.events, 'dash')).toEqual([])
     expect(r.state.stats.dashes).toBe(0)
     expect(query.hud(r.state).dashReady).toBe(false)
     // venting: boost 4 s overheats, then fire and dash do nothing
@@ -69,7 +71,7 @@ describe('ARCH engine contract', () => {
   it('ARCH-4 query.hud computes every number the UI shows', () => {
     let s = fresh()
     const h0 = query.hud(s)
-    expect(h0).toMatchObject({ hp: 100, hpMax: 100, heat: 0, heatMax: 100, dashCharges: 3, dashMax: 3, dashReady: true, gunReady: true, surgeIndex: -1, surgeCount: 3, lockId: null, status: 'playing' })
+    expect(h0).toMatchObject({ hp: 100, hpMax: 100, heat: 0, heatMax: 100, dashHeatNext: 16, dashChain: 0, dashOverheats: false, dashReady: true, gunReady: true, surgeIndex: -1, surgeCount: 3, lockId: null, status: 'playing' })
     expect(h0.nextSurgeIn).toBeCloseTo(2, 6)
     expect(h0.missionName).toBe('Sortie 01: Kessler Yard')
     s = advance(s, inp({ boost: true }), 1).state
@@ -79,8 +81,9 @@ describe('ARCH engine contract', () => {
     expect(h1.heat).toBeCloseTo(26 * 0.9, 0) // after the 0.1 s takeoff squat [MOVE-3]
     expect(h1.timeSec).toBeCloseTo(1, 6)
     s = advance(s, inp({ dash: true }), DT).state
-    expect(query.hud(s).dashCharges).toBe(2)
-    expect(query.hud(s).dashReady).toBe(false) // already dashing
+    expect(query.hud(s).dashChain).toBe(1)
+    expect(query.hud(s).dashHeatNext).toBe(16 + 5) // the next boost of the chain costs more [DASH-1]
+    expect(query.hud(s).dashReady).toBe(false) // already dashing, before chainFrom
   })
 
   it('ARCH-5 view is the identity', () => {

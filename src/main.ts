@@ -57,6 +57,7 @@ preloadFrame().catch(() => {}) // rule 26: the frame model loads while the title
 preloadBloom().catch(() => {}) // [D15] the Bloom models too; any that fail keep their procedural stand-ins
 const frameModel = new VanguardModel()
 world.scene.add(frameModel.root)
+frameModel.ghostLayer = world.scene // [DASH-7..10] the afterimages are left in the world
 const enemyRoot = new THREE.Group()
 world.scene.add(enemyRoot)
 const bloomViews = new BloomViews(enemyRoot)
@@ -378,7 +379,7 @@ function refreshHangar(hub: HTMLElement): void {
   ;(hub.querySelector('[data-power-text]') as HTMLElement).textContent = `POWER ${st.power} / ${st.powerMax}`
   const grid = hub.querySelector('[data-stat-grid]') as HTMLElement
   grid.textContent = ''
-  const rows: [string, number, number][] = [['ARMOUR', st.armour, stock.armour], ['SPEED', st.speed, stock.speed], ['BOOSTS', st.boosts, stock.boosts], ['RIFLE DPS', st.rifleDps, stock.rifleDps], ['BEAM', st.beam, stock.beam], ['MISSILES', st.missiles, stock.missiles], ['HEAT', st.heat, stock.heat]]
+  const rows: [string, number, number][] = [['ARMOUR', st.armour, stock.armour], ['SPEED', st.speed, stock.speed], ['QB CHAIN', st.boosts, stock.boosts], ['RIFLE DPS', st.rifleDps, stock.rifleDps], ['BEAM', st.beam, stock.beam], ['MISSILES', st.missiles, stock.missiles], ['HEAT', st.heat, stock.heat]]
   for (const [k, v, ref] of rows) {
     const d = document.createElement('div')
     const b = document.createElement('b')
@@ -632,12 +633,19 @@ function present(events: GameEvent[]): void {
       case 'partBreak': fx.shatter(e.pos); fx.burst(e.pos, e.kind === 'plate' ? 5 : 3.5); cam.kick(e.kind === 'plate' ? 10 : 6); rumble(0.8, 0.6, 260); hud.say(e.kind === 'plate' ? 'PLATE BROKEN' : 'SAC BURST', true); break
       case 'phase': hud.alert(e.phase === 2 ? 'THE MOUND ENRAGES' : 'CORE EXPOSED', 2.2); cam.kick(14); rumble(1, 1, 500); break
       case 'bossDown': fx.breakBlast(e.pos, 16); fx.burst(e.pos, 12); fx.shatter(e.pos); cam.kick(22); rumble(1, 1, 900); hud.alert('BROOD MOUND DOWN', 3); break
-      case 'dash': fx.dash(state.frame.pos, e.dir); frameModel.onDash(e.dir, state.frame.legYaw); cam.kick(7); rumble(0.35, 0.5, 90); break
+      case 'dash':
+        if (e.cancel) frameModel.onCancel(e.cancel) // before onDash: the afterimage keeps the pose it cut from
+        fx.dash(state.frame.pos, e.dir); frameModel.onDash(e.dir, state.frame.legYaw); cam.kick(7); rumble(0.35, 0.5, 90)
+        if (e.cancel) { fx.cancel(state.frame.pos, e.dir); cam.kick(4); rumble(0.6, 0.7, 70) }
+        break
       case 'takeoff': fx.takeoff(e.pos); rumble(0.15, 0.2, 60); break
       case 'land': fx.land(e.pos, e.strength); frameModel.onLand(e.strength); rumble(0.3 + e.strength * 0.5, 0.2 + e.strength * 0.4, 90 + e.strength * 120); break
       case 'dodged': hud.say('EVADED'); break
       case 'phaseStep': fx.phase(e.from, e.to); hud.say('PHASE STEP', true); rumble(0.9, 0.9, 220); break
-      case 'slash': frameModel.onSlash(e.step, state.frame); break // the step starts: pick the move; the arc is drawn at the strike
+      case 'slash': // the step starts: pick the move; the arc is drawn at the strike, so a cancelled swing draws none
+        if (e.fromDash) { frameModel.onCancel('boost'); fx.cancel(state.frame.pos, { x: Math.sin(state.frame.yaw), z: Math.cos(state.frame.yaw) }); rumble(0.5, 0.6, 60) } // [DASH-7] boost into lunge
+        frameModel.onSlash(e.step, state.frame)
+        break
       case 'overheat': hud.say('OVERHEAT · VENTING', true); fx.vent(state.frame.pos); rumble(0.5, 0.2, 300); break
       case 'vented': hud.say('REACTOR STABLE'); break
       case 'surge': hud.say(`SURGE ${e.index + 1} OF ${e.of} INBOUND`, true); save(); break
@@ -845,7 +853,7 @@ function draw(dt: number): void {
   }
   hud.threats(chevrons.sort((a, b) => b.k - a.k).slice(0, 3)) // the three soonest
   touchControls.update(screen === 'play' && !modal && lastDevice === 'touch', {
-    dashCharges: h.dashCharges, gunReady: h.gunReady, locked: h.lockId !== null,
+    dashReady: h.dashReady, dashHot: h.dashOverheats, gunReady: h.gunReady, locked: h.lockId !== null,
     odReady: h.odReady, odActive: h.odActive, beamReady: h.beamReady, beamArmed: h.beamArmed, missilesReady: h.missilesReady,
     painted: h.painted.length, stormReady: h.stormReady, rushReady: h.rushReady,
   })
@@ -910,7 +918,7 @@ declare global {
       save(): void
       fill(o: { od?: number; arc?: number }): void
       look(yaw: number, pitch: number): { x: number; y: number; z: number } | null
-      model(): { status: string; clip: string; clips: string[]; bones: string[]; kit: string | null; cannonsOut: number }
+      model(): { status: string; clip: string; clips: string[]; bones: string[]; kit: string | null; cannonsOut: number; ghosts: number }
       fold(t: number | null): number
       cannonTips(): { x: number; y: number; z: number }[]
       audio(): { context: string; enabled: boolean; music: string | null; played: string[]; said: string[]; failures: string[]; settings: AudioSettings }
@@ -972,7 +980,7 @@ window.__pv = {
     return cam.origin()
   },
   /** Test hook: the frame model's load state, the clip it plays now, and its clips and bones. */
-  model: () => ({ ...frameModel.describe(), clip: frameModel.clip, kit: frameModel.kitShown, cannonsOut: frameModel.cannonsOut }),
+  model: () => ({ ...frameModel.describe(), clip: frameModel.clip, kit: frameModel.kitShown, cannonsOut: frameModel.cannonsOut, ghosts: frameModel.ghostCount }),
   /** Hold the back cannons' fold at t (0 upright .. 1 seated forward); null gives it back to the frame. */
   fold: (t: number | null) => { frameModel.foldOverride = t; return frameModel.cannonsOut },
   cannonTips: () => frameModel.cannonTips(),

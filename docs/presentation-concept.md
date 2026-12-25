@@ -20,7 +20,7 @@ Owner, 2026-10-30: "The look and feel is too much like Lorecannae. I wanted it t
 | Typefaces (display, body, numerals) | Display: wide-tracked uppercase in the system's condensed sans (`"Bahnschrift", "DIN Alternate", "Arial Narrow", sans-serif`), letter-spacing 0.3em; numerals tabular (`font-variant-numeric: tabular-nums`). No web fonts in M1 |
 | Frame shapes, corners, ornaments | No boxes. Hairline (1 px) amber strokes, open corner ticks, arcs; nothing has a filled background except smoked glass |
 | Title screen and menu | The reactor coming up to sync: a pulsing amber ring behind the codename, a sync percentage counting to 100, menu items as filament lines that ignite on focus |
-| HUD | Left: armour as a vertical filament stack. Centre-bottom: the reactor ring (heat) with three dash cells set into it. Top: surge strip and contact count. Lock: a cyan bracket on the target with its integrity arc |
+| HUD | Left: armour as a vertical filament stack. Centre-bottom: the reactor ring (heat); the next quick boost's heat ghosted on the ring past the heat (red when it would overheat), with five pips for the boosts of the current chain (D28). Top: surge strip and contact count. Lock: a cyan bracket on the target with its integrity arc |
 | Event feed / log | One line of cockpit-AI callouts above the reactor ring, fading after 2.5 s ("PHASE STEP", "VENTING", "SURGE 2 INBOUND") |
 | Unit cards | None in M1; the lock bracket shows the target's integrity arc |
 | Prompts and modals | Pause and end screens as a full-screen smoked-glass layer with a centred filament column |

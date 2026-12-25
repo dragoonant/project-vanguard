@@ -184,6 +184,15 @@ export class VanguardModel {
   private comboFlip = false
   private slashMove: SlashMove = 'dd'
   private finisherSpin = false
+  // D28 cancels: the next pose snaps with no blend; afterimages trail the frame [DASH-7..10]
+  private snapNext = false
+  private ghosts: { root: THREE.Object3D; bones: THREE.Object3D[]; mat: THREE.MeshBasicMaterial; t: number }[] = []
+  private ghostSrc: THREE.Object3D | null = null
+  private ghostBones: THREE.Object3D[] = []
+  private ghostDue: number[] = [] // seconds until the next afterimages of a trail
+  ghostLayer: THREE.Object3D | null = null // where the afterimages live (the scene)
+  /** Test hook: afterimages spawned so far. */
+  ghostCount = 0
 
   constructor() {
     const slate = mat(COLORS.slate)
@@ -581,6 +590,70 @@ export class VanguardModel {
     this.yawS.v += x * 5
   }
 
+  /**
+   * [DASH-7..10] A cancel: the pose cuts straight to the new move (no blend), and a short afterimage trail is left
+   * behind. A double dash also whips the whole body round harder into the new line.
+   */
+  onCancel(kind: 'lunge' | 'swing' | 'chain' | 'beam' | 'paint' | 'boost'): void {
+    this.snapNext = true
+    if (kind === 'beam' || kind === 'paint') return
+    this.spawnGhost() // the pose it had before the cut, where it was
+    this.ghostDue.push(0.045, 0.09)
+    if (kind === 'chain') { this.yawS.v += this.qbDir.x * 7; this.roll.v -= this.qbDir.x * 3 } // the whip round into the second line
+  }
+
+  /** Copy the live rig's pose into the next afterimage and light it. */
+  private spawnGhost(): void {
+    const src = this.model
+    if (!src || this.status !== 'rigged' || !this.ghostLayer) return
+    if (this.ghostSrc !== src) { // build (or rebuild for a new kit) the pool: clones sharing the rig's geometry
+      for (const g of this.ghosts) g.root.removeFromParent()
+      this.ghosts = []
+      this.ghostBones = []
+      src.traverse((o) => { if ((o as THREE.Bone).isBone) this.ghostBones.push(o) })
+      for (let i = 0; i < 4; i++) {
+        const root = skeletonClone(src)
+        const mat = new THREE.MeshBasicMaterial({ color: 0x3f9fc8, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: true, fog: false, toneMapped: false })
+        const bones: THREE.Object3D[] = []
+        root.traverse((o) => {
+          if ((o as THREE.Bone).isBone) bones.push(o)
+          const m = o as THREE.Mesh
+          if (m.isMesh) { m.material = mat; m.castShadow = false; m.receiveShadow = false }
+        })
+        root.matrixAutoUpdate = false
+        root.visible = false
+        this.ghostLayer.add(root)
+        this.ghosts.push({ root, bones, mat, t: 9 })
+      }
+      this.ghostSrc = src
+    }
+    const g = this.ghosts.reduce((a, b) => (b.t > a.t ? b : a)) // the oldest
+    src.updateWorldMatrix(true, true)
+    g.root.matrix.copy(src.matrixWorld)
+    g.root.matrixWorldNeedsUpdate = true
+    for (let i = 0; i < g.bones.length && i < this.ghostBones.length; i++) {
+      const a = this.ghostBones[i], b = g.bones[i]
+      b.position.copy(a.position); b.quaternion.copy(a.quaternion); b.scale.copy(a.scale)
+    }
+    g.t = 0
+    g.root.visible = true
+    this.ghostCount++
+  }
+
+  private ghostStep(dt: number): void {
+    for (let i = this.ghostDue.length - 1; i >= 0; i--) {
+      this.ghostDue[i] -= dt
+      if (this.ghostDue[i] <= 0) { this.ghostDue.splice(i, 1); this.spawnGhost() }
+    }
+    for (const g of this.ghosts) {
+      if (!g.root.visible) continue
+      g.t += dt
+      const life = 0.3
+      if (g.t >= life) { g.root.visible = false; continue }
+      g.mat.opacity = 0.16 * (1 - g.t / life) ** 1.5 // faint: the parts overlap and add up
+    }
+  }
+
   /** [BEAM-2] Heavy fire: brace, and the recoil shoves the whole frame back. */
   onBeam(charge01: number): void {
     this.braceT = 0
@@ -662,10 +735,11 @@ export class VanguardModel {
     const aLeft = ax * cl - az * sl, aFwd = ax * sl + az * cl
     // in the burst the body leans hard into it; after, it lags the acceleration (a hard stop pitches it forward)
     const inBurst = this.qbT < 0.22
+    const lunging = !!f.melee?.lunging // [MEL-7] a hard forward lean while the lunge flies in
     this.slideS += ((f.slide && grounded ? 1 : 0) - this.slideS) * (1 - Math.exp(-6 * dt))
     const bank = 0.2 + 0.22 * this.slideS // a slide banks hard into its wide turns
-    const p = this.pitch.step(inBurst ? this.qbDir.y * QB_LEAN : THREE.MathUtils.clamp(-aFwd * 0.0045, -0.2, 0.24) + 0.16 * this.slideS, sdt)
-    const r = this.roll.step(inBurst ? -this.qbDir.x * QB_LEAN : THREE.MathUtils.clamp(aLeft * (0.0045 + 0.004 * this.slideS), -bank, bank), sdt)
+    const p = this.pitch.step(lunging ? QB_LEAN * 1.5 : inBurst ? this.qbDir.y * QB_LEAN : THREE.MathUtils.clamp(-aFwd * 0.0045, -0.2, 0.24) + 0.16 * this.slideS, sdt)
+    const r = this.roll.step(lunging ? 0 : inBurst ? -this.qbDir.x * QB_LEAN : THREE.MathUtils.clamp(aLeft * (0.0045 + 0.004 * this.slideS), -bank, bank), sdt)
     this.yawS.step(0, sdt)
     this.rig.rotation.x = p
     this.rig.rotation.z = r
@@ -676,6 +750,7 @@ export class VanguardModel {
     this.qbT += dt
     if (this.status === 'rigged') this.poseRig(f, dt)
     else this.poseStandIn(f, time, k, grounded, amp)
+    this.ghostStep(dt)
     this.effects(f, dt, time)
   }
 
@@ -767,6 +842,7 @@ export class VanguardModel {
       if (f.skill.kind === 'storm') return { clip: 'slash_fh', t: 7 / FPS }
       return { clip: 'slash_th', t: (f.skill.struck ? 9 : 4) / FPS }
     }
+    if (f.melee?.lunging) return { clip: 'slash_th', t: 3 / FPS } // [MEL-7] flying in: the blade held drawn back
     if (f.melee) {
       // wind-up to the strike key (7) by the engine's hit moment, then the follow-through over the rest of the step
       const st = f.melee.step, hit = tuning.melee.hitAt[st], len = tuning.melee.stepTime[st]
@@ -796,7 +872,8 @@ export class VanguardModel {
   private poseRig(f: Frame, dt: number): void {
     const pick = this.choose(f, dt)
     this.clip = pick.clip
-    const fade = 1 - Math.exp(-(pick.clip.startsWith('qb_') || pick.clip.startsWith('slash_') ? 40 : 18) * dt) // boosts and blows snap in
+    const fade = this.snapNext ? 1 : 1 - Math.exp(-(pick.clip.startsWith('qb_') || pick.clip.startsWith('slash_') ? 40 : 18) * dt) // boosts and blows snap in; a cancel cuts
+    this.snapNext = false
     for (const [name, act] of this.actions) {
       const w0 = this.weights.get(name) ?? 0
       const w = name === pick.clip ? w0 + (1 - w0) * fade : w0 * (1 - fade)

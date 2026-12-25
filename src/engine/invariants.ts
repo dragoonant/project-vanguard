@@ -15,7 +15,8 @@ export function checkInvariants(prev: GameState | null, s: GameState): string[] 
   // INV-1
   if (!(f.hp >= 0 && f.hp <= T.frame.hpMax)) bad.push(`INV-1 hp ${f.hp}`)
   if (!(f.heat >= 0 && f.heat <= T.heat.max)) bad.push(`INV-1 heat ${f.heat}`)
-  if (!(f.dashCharges >= 0 && f.dashCharges <= T.dash.charges)) bad.push(`INV-1 dashCharges ${f.dashCharges}`)
+  if (!(f.dashChain >= 0 && Number.isInteger(f.dashChain))) bad.push(`INV-1 dashChain ${f.dashChain}`)
+  if (f.dash && !(f.dash.speed >= T.dash.speed - 1e-9)) bad.push(`INV-1 dash speed ${f.dash.speed}`)
   for (const e of s.enemies) if (!(e.hp > 0 && e.hp <= e.hpMax)) bad.push(`INV-1 enemy ${e.id} hp ${e.hp}`)
   // INV-2
   const inside = (x: number, z: number, r: number, who: string) => {

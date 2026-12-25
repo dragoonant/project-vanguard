@@ -51,7 +51,7 @@ describe('M5 hangar', () => {
     expect(T.heat.coolPerSec).toBeCloseTo(tuning.heat.coolPerSec * 1.25 * 1.25, 6) // the cooling core, then Cool running
   })
 
-  it('HNG-4 the SKIRMISHER kit: less armour, faster, one more quick boost, half the missiles, a light beam', () => {
+  it('HNG-4 the SKIRMISHER kit: less armour, faster, one more quick boost in a chain, half the missiles, a light beam', () => {
     const st = loadoutStats(stockLoadout('skirmisher'))
     const vg = loadoutStats(stockLoadout('vanguard'))
     expect(st.armour).toBeLessThan(vg.armour)
@@ -60,7 +60,8 @@ describe('M5 hangar', () => {
     expect(st.missiles).toBe(vg.missiles / 2)
     expect(st.beam).toBeLessThan(vg.beam)
     const s = fly(stockLoadout('skirmisher'))
-    expect(s.frame.dashCharges).toBe(4)
+    expect(resolveTuning(s.setup).dash.heat).toBeCloseTo(16 * 0.8, 6) // cooler boosts [DASH-1]
+    expect(st.boosts).toBe(5)
   })
 
   it('HNG-5 the difficulty scales the swarm, not the frame', () => {

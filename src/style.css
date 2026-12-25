@@ -77,9 +77,12 @@ dd { margin: 0; color: #d6cfbb; }
 .ring-heat.red { stroke: var(--redline); }
 .ring-heat.venting { animation: blink 0.25s steps(2) infinite; }
 @keyframes blink { 50% { opacity: 0.35; } }
-.dash-cell { fill: none; stroke: var(--filament-dim); stroke-width: 1; }
-.dash-cell.full { fill: var(--filament); stroke: var(--filament); }
-.dash-recharge { fill: var(--filament); }
+.ring-qb { fill: none; stroke: var(--ivory); stroke-width: 4; opacity: 0.45; }
+.ring-qb.hot { stroke: var(--redline); opacity: 0.9; animation: qbhot 0.35s steps(2) infinite; }
+@keyframes qbhot { 50% { opacity: 0.35; } }
+.qb-pip { fill: none; stroke: var(--filament-dim); stroke-width: 1; }
+.qb-pip.lit { fill: var(--filament); stroke: var(--filament); }
+.qb-pip.lit.hot { fill: var(--redline); stroke: var(--redline); }
 .hud-heat-num { position: absolute; left: 0; right: 0; top: 70px; text-align: center; font-size: 26px; color: var(--ivory); }
 .hud-heat-num.red { color: var(--redline); font-size: 18px; letter-spacing: 0.15em; }
 .hud-heat-label { position: absolute; left: 0; right: 0; top: 104px; text-align: center; font-size: 10px; letter-spacing: 0.32em; color: var(--filament); }
@@ -150,6 +153,7 @@ body.touch .hud-od-label { bottom: -16px; font-size: 9px; }
 .t-btn small { font-size: 8px; letter-spacing: 0.1em; color: var(--filament-dim); }
 .t-btn.on { background: rgba(224, 163, 71, 0.4); color: var(--ivory); border-color: var(--filament); box-shadow: 0 0 16px rgba(224, 163, 71, 0.55); }
 .t-btn.empty { opacity: 0.4; }
+.t-btn.hot { border-color: var(--redline); color: var(--redline); box-shadow: 0 0 10px rgba(255, 70, 40, 0.55); }
 .t-btn.active { border-color: var(--bloom); color: var(--bloom); }
 .t-fire { --s: 96px; --x: calc(18px + env(safe-area-inset-right)); --y: calc(92px + env(safe-area-inset-bottom)); font-size: 13px; border-width: 2px; }
 .t-melee { --s: 72px; --x: calc(128px + env(safe-area-inset-right)); --y: calc(150px + env(safe-area-inset-bottom)); }

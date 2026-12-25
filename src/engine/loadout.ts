@@ -87,7 +87,7 @@ export function loadoutTuning(l: FrameLoadout): NonNullable<Setup['tuning']> {
   for (const id of l.skills) { const k = skillById(id); if (k) mods.push(k.mods) }
   for (const m of mods) for (const [k, v] of Object.entries(m)) apply(k, v)
   // whole-number counts stay whole
-  for (const [g, f] of [['dash', 'charges'], ['missiles', 'ammo'], ['missiles', 'maxTargets']] as const) {
+  for (const [g, f] of [['missiles', 'ammo'], ['missiles', 'maxTargets']] as const) {
     const v = get(g, f)
     if (typeof v === 'number' && out[g] && f in out[g]) set(g, f, Math.max(1, Math.round(v)))
   }
@@ -105,6 +105,13 @@ export function mergeTuning(a: Setup['tuning'] = {}, b: Setup['tuning'] = {}): N
   return out as NonNullable<Setup['tuning']>
 }
 
+/** [HNG-6] Quick boosts in one chain from a cold reactor before the next would overheat it [DASH-1]. */
+function qbChain(heat: number, step: number, max: number): number {
+  let n = 0, h = 0
+  while (n < 20 && h + heat + step * n < max) { h += heat + step * n; n++ }
+  return n
+}
+
 /** [HNG-6] The numbers the hangar shows for a loadout. */
 export function loadoutStats(l: FrameLoadout) {
   const o = loadoutTuning(l) as unknown as Record<string, Record<string, number | number[]>>
@@ -113,7 +120,7 @@ export function loadoutStats(l: FrameLoadout) {
   return {
     armour: Math.round(n('frame', 'hpMax')),
     speed: +n('frame', 'moveSpeed').toFixed(1),
-    boosts: n('dash', 'charges'),
+    boosts: qbChain(n('dash', 'heat'), n('dash', 'chainHeat'), n('heat', 'max')),
     rifleDps: Math.round(n('gun', 'damage') / n('gun', 'interval')),
     beam: Math.round(n('beam', 'damageMax')),
     missiles: n('missiles', 'ammo'),

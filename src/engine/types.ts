@@ -52,7 +52,11 @@ export const idleInput = (camYaw = 0): PilotInput => ({
 export interface DashState {
   t: number // seconds since the dash started
   dir: Vec2 // unit direction
+  speed: number // m/s along dir: dash.speed, or more when it carries a lunge's speed [DASH-8]
 }
+
+/** [DASH-7..10] What a quick boost cut short, for the presentation (snap, flash, afterimage). */
+export type DashCancel = 'lunge' | 'swing' | 'chain' | 'beam' | 'paint'
 
 export interface MeleeState {
   step: 0 | 1 | 2
@@ -60,6 +64,8 @@ export interface MeleeState {
   queued: boolean
   struck: boolean // the hit moment of this step has happened
   targetId: number | null // lunge target [MEL-2]
+  lunging: boolean // [MEL-7] flying in at the target; the step's clock waits until it arrives
+  lunge: number // seconds spent lunging
 }
 
 export interface SkillState {
@@ -77,8 +83,9 @@ export interface Frame {
   heat: number
   heatIdle: number // seconds since the last heat gain [HEAT-2]
   vent: number // seconds of venting left; 0 = not venting [HEAT-3]
-  dashCharges: number
-  dashRecharge: number // seconds accumulated toward the next charge [DASH-1]
+  dashChain: number // quick boosts in the current chain [DASH-1]
+  dashIdle: number // seconds since the last quick boost started
+  dashBuffered: boolean // a press that came before chainFrom, fired when the chain opens [DASH-2]
   dash: DashState | null
   invuln: number // seconds of invulnerability left [DASH-3, PHASE-2]
   melee: MeleeState | null
@@ -210,6 +217,7 @@ export interface Stats {
   storms: number
   rushes: number
   swings: number // melee steps started (M2b)
+  cancels: number // blade steps cut short by a quick boost [DASH-7]
   staggers: number // enemies staggered (M2b)
   staggered: number // times the frame was staggered (M2b)
   nests: number // nests destroyed (M2b)
@@ -218,7 +226,7 @@ export interface Stats {
 export type Status = 'playing' | 'won' | 'lost'
 
 export interface GameState {
-  v: 4
+  v: 5
   setup: Setup
   tick: number
   status: Status
@@ -249,10 +257,10 @@ export type GameEvent =
   | { type: 'kill'; id: number; kind: EnemyKind; source: FrameSource; pos: Vec3 }
   | { type: 'burst'; id: number; pos: Vec3 }
   | { type: 'boltFired'; id: number; from: Vec3 }
-  | { type: 'dash'; dir: Vec2 }
+  | { type: 'dash'; dir: Vec2; cancel: DashCancel | null; chain: number }
   | { type: 'dodged'; source: EnemySource }
   | { type: 'phaseStep'; from: Vec3; to: Vec3; attackerId: number | null }
-  | { type: 'slash'; step: 0 | 1 | 2 }
+  | { type: 'slash'; step: 0 | 1 | 2; fromDash: boolean; lunge: boolean }
   | { type: 'strike'; step: 0 | 1 | 2 | 'rush'; pos: Vec3; yaw: number; hits: { id: number; pos: Vec3 }[] }
   | { type: 'overheat' }
   | { type: 'vented' }
@@ -291,9 +299,9 @@ export interface Hud {
   heatMax: number
   venting: boolean
   ventLeft: number
-  dashCharges: number
-  dashMax: number
-  dashRechargeFrac: number // 0..1 toward the next charge
+  dashHeatNext: number // heat the next quick boost would add [DASH-1]
+  dashChain: number // quick boosts in the current chain
+  dashOverheats: boolean // the next quick boost would overheat the reactor
   dashReady: boolean
   gunReady: boolean
   boosting: boolean

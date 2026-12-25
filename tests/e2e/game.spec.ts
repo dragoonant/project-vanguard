@@ -353,7 +353,7 @@ test('SAV-1 (M2b): a version 2 save from before the movement change still contin
   await expect(cont).toBeVisible()
   await cont.click()
   const f = await page.evaluate(() => { const s = window.__pv.state(); return { v: s.v, tick: s.tick, gait: s.frame.gait, legYaw: s.frame.legYaw, yaw: s.frame.yaw } })
-  expect(f.v).toBe(4) // v2 -> v3 -> v4
+  expect(f.v).toBe(5) // v2 -> v3 -> v4 -> v5 (D28)
   expect(f.tick).toBe(v2)
   expect(f.gait).toBe('stand')
   expect(f.legYaw).toBe(f.yaw)
@@ -568,4 +568,75 @@ test('VFX-5, VFX-9: a kill throws chunks and sparks and leaves a falling body', 
     return seen.falling > 0 && seen.gibs > 0 && seen.streaks > 0
   }, { timeout: 60000, intervals: [100] }).toBe(true)
   expect(errors).toEqual([])
+})
+
+test('D28 (DASH-7..9, FRM-9): keyboard and controller both reach the lunge cancel, the boost-to-lunge and the double dash; cancels snap and leave afterimages', async ({ page }) => {
+  // a stand-in controller the input reads like a real one (B dash, X melee)
+  await page.addInitScript(() => {
+    const pad = { id: 'test pad', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0, touched: false })) }
+    ;(window as unknown as { __pad: typeof pad }).__pad = pad
+    Object.defineProperty(navigator, 'getGamepads', { value: () => [pad] })
+  })
+  await page.goto('./?seed=7')
+  await expect.poll(() => page.evaluate(() => window.__pv.model().status), { timeout: 20000 }).toBe('rigged')
+  await page.evaluate(() => { const pv = window.__pv; pv.action('new'); if (pv.modal()) pv.action('yes'); pv.advance(7); pv.freeze(true) })
+  // put the nearest enemy 24 m straight ahead of the frame and look at it: a far lunge target
+  const place = () => page.evaluate(() => {
+    const pv = window.__pv
+    const s = pv.state()
+    const f = s.frame
+    const e = s.enemies.filter((x) => x.mode !== 'emerge' && x.kind !== 'nest').sort((a, b) => Math.hypot(a.pos.x - f.pos.x, a.pos.z - f.pos.z) - Math.hypot(b.pos.x - f.pos.x, b.pos.z - f.pos.z))[0]
+    f.pos = { x: 0, y: 0, z: -40 }; f.vel = { x: 0, y: 0, z: 0 }; f.yaw = 0; f.legYaw = 0; f.heat = 0; f.melee = null; f.dash = null; f.lockId = null
+    for (const o of s.enemies) if (o !== e) o.pos = { x: o.pos.x > 0 ? 60 : -60, y: o.pos.y, z: 40 } // out of the way
+    e.pos = { x: 0, y: e.pos.y, z: -16 }; e.hp = e.hpMax = 5000; e.mode = 'hold'; e.t = 0; e.attackIn = 1e9
+    pv.look(0, -0.05)
+    return e.id
+  })
+  const press = async (key: string) => { await page.keyboard.down(key); await page.evaluate(() => window.__pv.advance(1 / 60)); await page.keyboard.up(key) }
+  const padPress = async (i: number) => {
+    await page.evaluate((i) => { const p = (window as unknown as { __pad: { buttons: { pressed: boolean; value: number }[] } }).__pad; p.buttons[i].pressed = true; p.buttons[i].value = 1; window.__pv.advance(1 / 60); p.buttons[i].pressed = false; p.buttons[i].value = 0 }, i)
+  }
+  const read = () => page.evaluate(() => { const pv = window.__pv; const f = pv.state().frame; return { lunging: !!f.melee?.lunging, melee: !!f.melee, dash: f.dash ? { x: f.dash.dir.x, z: f.dash.dir.z, speed: f.dash.speed } : null, chain: f.dashChain, cancels: pv.state().stats.cancels, ghosts: pv.model().ghosts, clip: pv.model().clip } })
+  const adv = (s: number) => page.evaluate((s) => window.__pv.advance(s), s)
+
+  for (const dev of ['keyboard', 'controller'] as const) {
+    await place()
+    const dashP = () => (dev === 'keyboard' ? press('ShiftLeft') : padPress(1))
+    const meleeP = () => (dev === 'keyboard' ? press('KeyF') : padPress(2))
+    await meleeP()
+    await adv(0.15)
+    const lunge = await read()
+    expect(lunge.lunging, dev).toBe(true)
+    expect(lunge.clip, dev).toBe('slash_th') // the lunge pose: blade drawn back
+    await dashP()
+    const cut = await read()
+    expect(cut.melee, dev).toBe(false)
+    expect(cut.dash, dev).not.toBeNull()
+    expect(cut.dash!.z, dev).toBeGreaterThan(0.9) // on along the lunge
+    expect(cut.dash!.speed, dev).toBeGreaterThan(45) // the lunge's speed carried
+    expect(cut.cancels, dev).toBe(lunge.cancels + 1)
+    expect(cut.ghosts, dev).toBeGreaterThan(lunge.ghosts) // the afterimage
+    expect(cut.clip, dev).toMatch(/^qb_/) // snapped straight into the boost
+    await adv(0.1)
+    await meleeP() // out of the boost into the next lunge
+    const again = await read()
+    expect(again.dash, dev).toBeNull()
+    expect(again.melee, dev).toBe(true)
+    await adv(1.2)
+  }
+
+  // the double dash, by keyboard: left, then a quick tap right; the second snaps onto its own line
+  await place()
+  await page.keyboard.down('KeyA'); await press('ShiftLeft')
+  const first = await read()
+  await adv(0.04)
+  await page.keyboard.up('KeyA'); await page.keyboard.down('KeyD'); await press('ShiftLeft') // inside chainFrom: held
+  await adv(0.08)
+  const second = await read()
+  await page.keyboard.up('KeyD')
+  expect(first.dash).not.toBeNull()
+  expect(second.chain).toBe(2)
+  expect(Math.sign(second.dash!.x)).toBe(-Math.sign(first.dash!.x))
+  expect(second.ghosts).toBeGreaterThan(first.ghosts)
+  await page.evaluate(() => window.__pv.freeze(false))
 })

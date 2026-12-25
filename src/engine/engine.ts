@@ -1,17 +1,17 @@
 // The pure game engine. Spec: docs/spec/10-rules.md sections 0-15. Every number comes from tuning.json / missions.json.
-// Tick order (M2): sanitise -> frame timers (invuln, dash, heat, cooldowns, Overdrive-scaled dash recharge) -> lock
+// Tick order (M2): sanitise -> frame timers (invuln, dash, heat, cooldowns, the quick-boost chain clock) -> lock
 // -> Overdrive (timer, end, start, Break) -> dash -> skills (Wing Storm / Blade Rush) -> melee -> beam cannons
 // -> rifle -> missile grids (paint / fire / reload) -> Overdrive arsenal (free volley + beam) -> drones (Pike, Aegis)
 // -> frame movement -> enemies -> separation -> projectiles (rounds, bolts, missiles, pike shots) -> deaths
 // -> surge/spawn -> win/lose -> tick++.
 // Every point of damage the frame deals goes through dealDamage (Overdrive scale, damageDealt, gauge, kill source).
 import type {
-  DroneKind, Enemy, EnemyKind, EnemySource, FrameSource, GameEvent, GameState, MissionData, PilotInput, Projectile, Setup, StepResult, Tuning, Vec3,
+  DashCancel, DroneKind, Enemy, EnemyKind, EnemySource, FrameSource, GameEvent, GameState, MissionData, PilotInput, Projectile, Setup, StepResult, Tuning, Vec2, Vec3,
 } from './types.ts'
 import { rand, seedRng } from './rng.ts'
 import { ENEMY_KINDS } from './types.ts'
 import { getMission, resolveTuning } from './tuning.ts'
-import { camDir, lockCandidates, rushTarget } from './query.ts'
+import { camDir, dashHeatNext, lockCandidates, rushTarget } from './query.ts'
 
 const PI = Math.PI
 const EPS = 1e-6
@@ -115,7 +115,7 @@ export function createGame(setup: Setup): GameState {
   stored.loadout = { drones: sanitiseLoadout(stored.loadout, T.drones.slots) } // [DRN-1, DRN-6]
   const st = M.arena.playerStart
   return {
-    v: 4,
+    v: 5,
     setup: stored,
     tick: 0,
     status: 'playing',
@@ -129,8 +129,9 @@ export function createGame(setup: Setup): GameState {
       heat: 0,
       heatIdle: 0,
       vent: 0,
-      dashCharges: T.dash.charges,
-      dashRecharge: 0,
+      dashChain: 0,
+      dashIdle: T.dash.chainWindow,
+      dashBuffered: false,
       dash: null,
       invuln: 0,
       melee: null,
@@ -154,7 +155,7 @@ export function createGame(setup: Setup): GameState {
     surge: { index: -1, queue: [], spawnTimer: 0, delay: T.mission.firstSurgeDelay, spawned: 0, packLeft: 0, packVent: 0, packs: 0 },
     slowmo: 0,
     stats: { kills: 0, shots: 0, shotHits: 0, meleeHits: 0, dashes: 0, dodges: 0, phaseSteps: 0, overheats: 0, damageTaken: 0, damageDealt: 0,
-      overdrives: 0, breaks: 0, beams: 0, beamHits: 0, missiles: 0, missileHits: 0, pikeShots: 0, shielded: 0, storms: 0, rushes: 0, swings: 0, staggers: 0, staggered: 0, nests: 0,
+      overdrives: 0, breaks: 0, beams: 0, beamHits: 0, missiles: 0, missileHits: 0, pikeShots: 0, shielded: 0, storms: 0, rushes: 0, swings: 0, cancels: 0, staggers: 0, staggered: 0, nests: 0,
     },
   }
 }
@@ -248,23 +249,15 @@ function frameTimers(c: Ctx) {
   if (f.dash) {
     f.dash.t += dt
     if (f.dash.t >= T.dash.time) { // [DASH-5] the burst ends; part of its speed carries into a skate or a skid
-      f.vel.x = f.dash.dir.x * T.dash.speed * T.dash.carry
-      f.vel.z = f.dash.dir.z * T.dash.speed * T.dash.carry
+      f.vel.x = f.dash.dir.x * f.dash.speed * T.dash.carry
+      f.vel.z = f.dash.dir.z * f.dash.speed * T.dash.carry
       f.dash = null
     }
   }
   f.landLag = Math.max(0, f.landLag - dt)
   f.staggered = Math.max(0, f.staggered - dt)
   if (f.staggered <= 0) f.poise = Math.max(0, f.poise - T.stagger.framePoiseRegen * dt) // [STG-4]
-  // [DASH-1] recharge while below the maximum
-  if (f.dashCharges >= T.dash.charges) f.dashRecharge = 0
-  else {
-    f.dashRecharge += dt * (f.odLeft > 0 ? T.overdrive.dashRechargeScale : 1) // [OVD-3]
-    if (f.dashRecharge >= T.dash.rechargeSec) {
-      f.dashCharges++
-      f.dashRecharge = f.dashCharges >= T.dash.charges ? 0 : f.dashRecharge - T.dash.rechargeSec
-    }
-  }
+  f.dashIdle = Math.min(f.dashIdle + dt, T.dash.chainWindow) // [DASH-1] the chain clock
   // [HEAT-2, HEAT-3]
   if (f.vent > 0) {
     f.vent -= dt
@@ -306,20 +299,36 @@ function lockStage(c: Ctx, inp: PilotInput) {
 function dashStage(c: Ctx, inp: PilotInput) {
   const { s, T } = c
   const f = s.frame
-  if (!inp.dash || f.dashCharges <= 0 || f.vent > 0 || f.skill) return // [ARCH-3] ignored, emits nothing
-  if (f.dash && f.dash.t < T.dash.chainFrom) return // [DASH-2] a quick boost chains only after chainFrom
+  if (f.vent > 0 || f.skill) { f.dashBuffered = false; return } // [ARCH-3] ignored, emits nothing
+  if (!inp.dash && !f.dashBuffered) return
+  if (f.dash && f.dash.t < T.dash.chainFrom) { f.dashBuffered = true; return } // [DASH-2] held until the chain opens
+  f.dashBuffered = false
+  const m = f.melee
+  // [DASH-7, DASH-9, DASH-10] what this boost cuts short
+  const cancel: DashCancel | null = m ? (m.struck ? 'swing' : 'lunge') : f.dash ? 'chain' : f.beamCharge > 0 ? 'beam' : f.painted.length > 0 ? 'paint' : null
   const w = worldMove(inp)
   const len = Math.hypot(w.x, w.z)
-  const dir = len > 1e-3 ? { x: w.x / len, z: w.z / len } : (() => { const b = fwd(f.yaw); return { x: -b.x, z: -b.z } })()
-  f.dashCharges--
-  f.dash = { t: 0, dir }
+  const hs = Math.hypot(f.vel.x, f.vel.z)
+  let dir: Vec2
+  if (len > 1e-3) dir = { x: w.x / len, z: w.z / len }
+  else if (cancel === 'lunge' && hs > 1) dir = { x: f.vel.x / hs, z: f.vel.z / hs } // [DASH-8] centred: on along the lunge
+  else { const b = fwd(f.yaw); dir = { x: -b.x, z: -b.z } }
+  // [DASH-8] a lunge's speed carries into the boost; [DASH-9] a chained boost snaps onto its own line at dash speed
+  const carried = cancel === 'lunge' ? Math.max(0, f.vel.x * dir.x + f.vel.z * dir.z) : 0
+  const heat = dashHeatNext(s) // [DASH-1] dearer with each boost of a chain
+  f.dashChain = (f.dashIdle < T.dash.chainWindow ? f.dashChain : 0) + 1
+  f.dashIdle = 0
+  f.dash = { t: 0, dir, speed: Math.max(T.dash.speed, carried) }
   f.invuln = Math.max(f.invuln, T.dash.invuln)
-  f.melee = null // [DASH-4]
+  f.melee = null // [DASH-4, DASH-7] no hit, no damage
+  f.beamCharge = 0 // [DASH-10] a charge or a paint is dropped unfired
+  f.painted = []
   f.landLag = 0 // [MOVE-7] a quick boost cancels the landing
   f.spool = T.frame.skateSpool // [MOVE-5] the boosters are lit: it comes out of the burst skating
   s.stats.dashes++
-  addHeat(c, T.dash.heat)
-  c.ev.push({ type: 'dash', dir: { x: dir.x, z: dir.z } })
+  if (cancel === 'lunge' || cancel === 'swing') s.stats.cancels++
+  c.ev.push({ type: 'dash', dir: { x: dir.x, z: dir.z }, cancel, chain: f.dashChain })
+  addHeat(c, heat)
 }
 
 /** [IN-2] */
@@ -333,13 +342,21 @@ function worldMove(inp: PilotInput): { x: number; z: number } {
 }
 
 // ---------------------------------------------------------------- melee [MEL]
-function startMeleeStep(c: Ctx, step: 0 | 1 | 2) {
+function startMeleeStep(c: Ctx, step: 0 | 1 | 2, fromDash = false) {
   const { s, T } = c
   const f = s.frame
-  f.melee = { step, t: 0, queued: false, struck: false, targetId: pickLungeTarget(c) }
+  const targetId = pickLungeTarget(c)
+  const t = findEnemy(s, targetId)
+  const lunging = !!t && Math.hypot(t.pos.x - f.pos.x, t.pos.z - f.pos.z) > lungeArrive(T, step) // [MEL-7]
+  f.melee = { step, t: 0, queued: false, struck: false, targetId, lunging, lunge: 0 }
   if (step === 2) addHeat(c, T.melee.heat[2]) // [MEL-5]
   s.stats.swings++
-  c.ev.push({ type: 'slash', step })
+  c.ev.push({ type: 'slash', step, fromDash, lunge: lunging })
+}
+
+/** [MEL-7] Close enough that the step's own approach brings the frame to lungeStop at the hit moment. */
+function lungeArrive(T: Tuning, step: 0 | 1 | 2): number {
+  return T.melee.lungeStop + T.melee.lungeSpeed * T.melee.hitAt[step]
 }
 
 /** [MEL-2] */
@@ -368,11 +385,19 @@ function meleeStage(c: Ctx, inp: PilotInput) {
   const { s, T, dt } = c
   const f = s.frame
   if (inp.melee) {
-    if (!f.melee) { if (!f.dash && !f.skill) startMeleeStep(c, 0) } // a dash is a commitment: the press is ignored [ARCH-3]
-    else if (f.melee.step < 2 && f.melee.t >= T.melee.queueFrom) f.melee.queued = true // [MEL-4]
+    if (!f.melee) {
+      if (f.skill) { /* [ARC-4] ignored */ } else if (!f.dash) startMeleeStep(c, 0)
+      else if (f.dash.t > 0) { f.dash = null; f.slide = false; startMeleeStep(c, 0, true) } // [DASH-7] a boost breaks into a lunge; not on the boost's own tick
+    } else if (f.melee.step < 2 && f.melee.t >= T.melee.queueFrom) f.melee.queued = true // [MEL-4]
   }
   const m = f.melee
   if (!m) return
+  if (m.lunging) { // [MEL-7] the step's clock waits while the frame flies in
+    m.lunge += dt
+    const t = findEnemy(s, m.targetId)
+    if (!t || Math.hypot(t.pos.x - f.pos.x, t.pos.z - f.pos.z) <= lungeArrive(T, m.step) || m.lunge >= T.melee.lungeMaxSec) m.lunging = false
+    else return
+  }
   m.t += dt
   if (!m.struck && m.t >= T.melee.hitAt[m.step]) { m.struck = true; meleeStrike(c, m.step) }
   if (m.t >= T.melee.stepTime[m.step]) {
@@ -589,8 +614,8 @@ function moveFrame(c: Ctx, inp: PilotInput) {
   let wantYaw: number | null = null // turned toward at turnRate
   const hs = Math.hypot(f.vel.x, f.vel.z)
   if (f.dash) {
-    f.vel.x = f.dash.dir.x * T.dash.speed
-    f.vel.z = f.dash.dir.z * T.dash.speed
+    f.vel.x = f.dash.dir.x * f.dash.speed // [DASH-8] dash.speed, or a lunge's speed carried on
+    f.vel.z = f.dash.dir.z * f.dash.speed
     f.gait = 'dash'
   } else if (f.skill) {
     f.gait = 'stand'
@@ -1099,7 +1124,7 @@ function phaseStep(c: Ctx, attacker: Enemy | null, auto: boolean) {
   f.dash = null
   f.vel.x = 0; f.vel.z = 0
   f.invuln = Math.max(f.invuln, T.phase.invulnSec)
-  f.dashCharges = Math.min(T.dash.charges, f.dashCharges + T.phase.refundCharges)
+  f.dashChain = 0 // [PHASE-2] the chain starts over: the next boost costs the base heat
   if (f.vent <= 0) f.heat = Math.max(0, f.heat - T.phase.heatVent)
   if (!auto) {
     s.slowmo = T.phase.slowmoSec // restarts, does not stack [PHASE-3]

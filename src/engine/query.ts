@@ -63,6 +63,14 @@ function bossHud(s: GameState, T: ReturnType<typeof resolveTuning>): Hud['boss']
   return { name: 'BROOD MOUND', hp: h.hp, hpMax: h.hpMax, phase: h.phase ?? 1, marks: [T.hive.phase2At, T.hive.phase3At], plates: parts('plate'), sacs: parts('sac') }
 }
 
+/** [DASH-1] The heat the next quick boost adds: dearer with each boost of a chain (none reaches the reactor in Overdrive, OVD-3). */
+export function dashHeatNext(s: GameState): number {
+  const T = resolveTuning(s.setup)
+  const f = s.frame
+  const n = f.dashIdle < T.dash.chainWindow ? f.dashChain : 0
+  return T.dash.heat + T.dash.chainHeat * n
+}
+
 export function hud(s: GameState): Hud {
   const T = resolveTuning(s.setup)
   const M = getMission(s.setup.missionId)
@@ -77,10 +85,10 @@ export function hud(s: GameState): Hud {
     heatMax: T.heat.max,
     venting,
     ventLeft: f.vent,
-    dashCharges: f.dashCharges,
-    dashMax: T.dash.charges,
-    dashRechargeFrac: f.dashCharges >= T.dash.charges ? 1 : Math.min(1, f.dashRecharge / T.dash.rechargeSec),
-    dashReady: f.dashCharges > 0 && !venting && f.skill === null && (f.dash === null || f.dash.t >= T.dash.chainFrom), // [DASH-2] chains
+    dashHeatNext: dashHeatNext(s),
+    dashChain: f.dashIdle < T.dash.chainWindow ? f.dashChain : 0,
+    dashOverheats: !venting && f.heat + dashHeatNext(s) >= T.heat.max,
+    dashReady: !venting && f.skill === null && (f.dash === null || f.dash.t >= T.dash.chainFrom), // [DASH-2] chains
     gunReady: !venting && f.melee === null,
     boosting: f.boosting,
     altitude: f.pos.y,
@@ -140,4 +148,4 @@ export function saveSummary(s: GameState): SaveSummary {
   }
 }
 
-export const query = { hud, lockCandidates, saveSummary, camDir, rushTarget }
+export const query = { hud, lockCandidates, saveSummary, camDir, rushTarget, dashHeatNext }

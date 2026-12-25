@@ -61,11 +61,12 @@ describe('OVD Overdrive', () => {
     expect(step(s, inp({ dash: true })).state.frame.heat).toBe(0)
   })
 
-  it('OVD-3 dash charges recharge 3x as fast and speed is x1.15', () => {
-    const a = game(); a.frame.dashCharges = 0
-    const b = running(game()); b.frame.dashCharges = 0
-    expect(advance(a, idleInput(0), 0.4).state.frame.dashCharges).toBe(0)
-    expect(advance(b, idleInput(0), 0.4).state.frame.dashCharges).toBe(1)
+  it('OVD-3 quick boosts chain without heat, so a chain runs as long as Overdrive; speed is x1.15', () => {
+    let b = running(game())
+    for (let i = 0; i < 8; i++) b = advance(b, (st) => inp({ dash: !st.frame.dash || st.frame.dash.t >= 0.1, moveX: i % 2 ? 1 : -1 }), 0.12).state
+    expect(b.stats.dashes).toBeGreaterThanOrEqual(7) // seven boosts in a row would overheat a frame out of Overdrive [DASH-1]
+    expect(b.frame.heat).toBe(0)
+    expect(b.frame.vent).toBe(0)
     const v = (s: GameState) => Math.hypot(s.frame.vel.x, s.frame.vel.z) // skating flat out [MOVE-5]
     expect(v(advance(running(game()), inp({ moveY: 1 }), 3).state) / v(advance(game(), inp({ moveY: 1 }), 3).state)).toBeCloseTo(1.15, 2)
   })

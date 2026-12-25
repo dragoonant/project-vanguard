@@ -22,8 +22,8 @@ export class HudView {
   private heatArc: SVGPathElement
   private heatNum: HTMLElement
   private heatLabel: HTMLElement
-  private dashCells: SVGRectElement[] = []
-  private dashRecharge: SVGRectElement[] = []
+  private qbArc: SVGPathElement
+  private qbPips: SVGRectElement[] = []
   private surge: HTMLElement
   private contacts: HTMLElement
   private callout: HTMLElement
@@ -101,24 +101,22 @@ export class HudView {
     this.heatArc.setAttribute('class', 'ring-heat')
     this.heatArc.setAttribute('stroke-dasharray', `0 999`)
     svg.appendChild(this.heatArc)
-    for (let i = 0; i < 3; i++) {
-      const x = -27 + i * 19
+    // [DASH-1] the heat the next quick boost would add, ghosted on the ring past the heat; red when it would overheat
+    this.qbArc = document.createElementNS(SVGNS, 'path')
+    this.qbArc.setAttribute('d', arcPath(RING_R))
+    this.qbArc.setAttribute('class', 'ring-qb')
+    this.qbArc.setAttribute('stroke-dasharray', '0 999')
+    svg.appendChild(this.qbArc)
+    // the quick boosts of the current chain, one pip each
+    for (let i = 0; i < 5; i++) {
       const cell = document.createElementNS(SVGNS, 'rect')
-      cell.setAttribute('x', String(x))
-      cell.setAttribute('y', '26')
-      cell.setAttribute('width', '16')
-      cell.setAttribute('height', '7')
-      cell.setAttribute('class', 'dash-cell')
+      cell.setAttribute('x', String(-27 + i * 11))
+      cell.setAttribute('y', '27')
+      cell.setAttribute('width', '10')
+      cell.setAttribute('height', '6')
+      cell.setAttribute('class', 'qb-pip')
       svg.appendChild(cell)
-      this.dashCells.push(cell)
-      const rc = document.createElementNS(SVGNS, 'rect')
-      rc.setAttribute('x', String(x))
-      rc.setAttribute('y', '35')
-      rc.setAttribute('height', '1.6')
-      rc.setAttribute('width', '0')
-      rc.setAttribute('class', 'dash-recharge')
-      svg.appendChild(rc)
-      this.dashRecharge.push(rc)
+      this.qbPips.push(cell)
     }
     // Overdrive gauge: a second, outer 270-degree filament around the reactor [OVD-1]
     const odTrack = document.createElementNS(SVGNS, 'path')
@@ -274,8 +272,10 @@ export class HudView {
     this.heatNum.textContent = h.venting ? `VENT ${h.ventLeft.toFixed(1)}` : `${Math.round(h.heat)}`
     this.heatNum.classList.toggle('red', h.venting)
     this.heatLabel.textContent = h.venting ? 'OVERHEAT' : h.boosting ? 'BOOST' : 'REACTOR'
-    this.dashCells.forEach((c, i) => c.classList.toggle('full', i < h.dashCharges))
-    this.dashRecharge.forEach((c, i) => c.setAttribute('width', i === h.dashCharges ? (16 * h.dashRechargeFrac).toFixed(1) : '0'))
+    const qbFrac = h.venting ? 0 : Math.max(0, Math.min(1, (h.heat + h.dashHeatNext) / h.heatMax) - heatFrac)
+    this.qbArc.setAttribute('stroke-dasharray', `0 ${(RING_LEN * heatFrac).toFixed(1)} ${(RING_LEN * qbFrac).toFixed(1)} 999`)
+    this.qbArc.classList.toggle('hot', h.dashOverheats)
+    this.qbPips.forEach((c, i) => { c.classList.toggle('lit', i < h.dashChain); c.classList.toggle('hot', h.dashOverheats) })
 
     this.surge.textContent = h.surgeIndex < 0
       ? `${h.missionName.toUpperCase()}  ·  SWARM INBOUND ${h.nextSurgeIn.toFixed(0)}`

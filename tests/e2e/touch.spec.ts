@@ -248,3 +248,37 @@ test('M2 HUD at phone size: no HUD block overlaps another or a button, in portra
   expect(await hudClashes(page, f)).toEqual([])
   await page.screenshot({ path: 'test-results/touch-portrait-m2.png' })
 })
+
+test('D28 (DASH-7, DASH-1): on touch, DASH during a lunge cancels it into a boost; the button turns red when the next boost would overheat', async ({ page }) => {
+  const f = await start(page, 'sturdy')
+  await adv(page, 7) // the first surge is out of the vents
+  await page.evaluate(() => window.__pv.freeze(true))
+  // a far target ahead: the first enemy of the surge, moved 24 m in front of the frame
+  const placed = await page.evaluate(() => {
+    const pv = window.__pv
+    const s = pv.state()
+    for (let i = 0; i < 600 && !s.enemies.some((x) => x.mode !== 'emerge'); i++) pv.advance(1 / 60)
+    const e = s.enemies.find((x) => x.mode !== 'emerge')
+    if (!e) return false
+    s.frame.pos = { x: 0, y: 0, z: -40 }; s.frame.vel = { x: 0, y: 0, z: 0 }; s.frame.yaw = 0; s.frame.legYaw = 0; s.frame.heat = 0; s.frame.melee = null; s.frame.dash = null
+    for (const o of s.enemies) if (o !== e) o.pos = { x: 60, y: o.pos.y, z: 40 }
+    e.pos = { x: 0, y: e.pos.y, z: -16 }; e.hp = e.hpMax = 5000; e.mode = 'hold'; e.attackIn = 1e9
+    pv.look(0, -0.05)
+    return true
+  })
+  expect(placed).toBe(true)
+  const tap = async (b: string) => { const c = await centre(page, b); await f.down(9, c.x, c.y); await adv(page, 1 / 60); await f.up(9) }
+  await tap('melee')
+  await adv(page, 0.12)
+  expect((await st(page)).frame.melee?.lunging).toBe(true)
+  const c0 = (await st(page)).stats.cancels
+  await tap('dash')
+  const s1 = await st(page)
+  expect(s1.frame.melee).toBeNull()
+  expect(s1.frame.dash).not.toBeNull()
+  expect(s1.stats.cancels).toBe(c0 + 1)
+  // near the redline the DASH button warns
+  await page.evaluate(() => { window.__pv.state().frame.heat = 90; window.__pv.advance(1 / 60) })
+  await expect(page.locator('.t-dash')).toHaveClass(/hot/)
+  await page.evaluate(() => window.__pv.freeze(false))
+})

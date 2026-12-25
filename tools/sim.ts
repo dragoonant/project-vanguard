@@ -38,7 +38,7 @@ const winTimes: number[] = []
 const armourLeft: number[] = []
 let staggers = 0, staggered = 0, nests = 0, dmg = 0
 let phase = 0, dodges = 0, overheats = 0, shots = 0, hits = 0, kills = 0
-const tot = { overdrives: 0, breaks: 0, beams: 0, beamHits: 0, missiles: 0, missileHits: 0, pikeShots: 0, shielded: 0, storms: 0, rushes: 0 }
+const tot = { dashes: 0, cancels: 0, swings: 0, overdrives: 0, breaks: 0, beams: 0, beamHits: 0, missiles: 0, missileHits: 0, pikeShots: 0, shielded: 0, storms: 0, rushes: 0 }
 const failures: string[] = []
 let failureCount = 0
 
@@ -75,6 +75,7 @@ console.log(`armour left (wins): mean ${mean(armourLeft).toFixed(1)}`)
 console.log(`per game: phase steps ${(phase / games).toFixed(2)}  dodges ${(dodges / games).toFixed(2)}  overheats ${(overheats / games).toFixed(2)}  kills ${(kills / games).toFixed(1)}`)
 const pg = (k: keyof typeof tot) => (tot[k] / games).toFixed(2)
 console.log(`per game (M2): overdrives ${pg('overdrives')}  breaks ${pg('breaks')}  beams ${pg('beams')} (hits ${pg('beamHits')})  missiles ${pg('missiles')} (hits ${pg('missileHits')})  pike shots ${pg('pikeShots')}  shielded ${pg('shielded')}  storms ${pg('storms')}  rushes ${pg('rushes')}`)
+console.log(`per game (D28): quick boosts ${pg('dashes')}  blade steps ${pg('swings')}  boost cancels ${pg('cancels')}`)
 console.log(`per game (M2b): enemies staggered ${(staggers / games).toFixed(2)}  frame staggered ${(staggered / games).toFixed(2)}  nests ${(nests / games).toFixed(2)}  damage taken ${(dmg / games).toFixed(1)}`)
 console.log(`shots hit: ${shots ? ((hits / shots) * 100).toFixed(1) : '0.0'}% (${hits}/${shots})`)
 console.log(`invariant failures: ${failureCount}`)

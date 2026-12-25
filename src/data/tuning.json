@@ -35,18 +35,18 @@
     "ventMoveScale": 0.45
   },
   "dash": {
-    "charges": 3,
-    "rechargeSec": 1.1,
     "time": 0.22,
-    "chainFrom": 0.12,
+    "chainFrom": 0.1,
     "carry": 0.55,
     "speed": 42,
     "invuln": 0.25,
-    "heat": 18,
+    "heat": 16,
     "slideSpeed": 27,
     "slideTurn": 2.4,
     "slideAccel": 3,
-    "slideHeatPerSec": 14
+    "slideHeatPerSec": 14,
+    "chainHeat": 5,
+    "chainWindow": 0.8
   },
   "phase": {
     "window": 0.15,
@@ -54,7 +54,6 @@
     "slowmoSec": 0.5,
     "slowScale": 0.3,
     "invulnSec": 0.5,
-    "refundCharges": 1,
     "heatVent": 15
   },
   "melee": {
@@ -87,10 +86,11 @@
     "arcDeg": 150,
     "maxDy": 4.5,
     "queueFrom": 0.08,
-    "lungeRange": 16,
+    "lungeRange": 30,
     "lungeConeDeg": 70,
-    "lungeSpeed": 26,
-    "lungeStop": 4.0
+    "lungeSpeed": 50,
+    "lungeStop": 4.0,
+    "lungeMaxSec": 0.7
   },
   "gun": {
     "interval": 0.11,
@@ -162,7 +162,6 @@
     "perDamage": 0.12,
     "perPhase": 12,
     "duration": 12,
-    "dashRechargeScale": 3,
     "arcScale": 3,
     "speedScale": 1.15,
     "damageScale": 1.2,

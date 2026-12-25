@@ -19,7 +19,7 @@
     {
       "id": "skirmisher",
       "name": "SKIRMISHER",
-      "desc": "The A2 kit: lighter and faster, more boost and quick-boost charges, less armour and a lighter arsenal.",
+      "desc": "The A2 kit: lighter and faster, more boost and cooler quick boosts, less armour and a lighter arsenal.",
       "power": 100,
       "stock": {
         "arms": "rr4",
@@ -54,13 +54,13 @@
           "mul",
           1.2
         ],
-        "dash.charges": [
-          "add",
-          1
-        ],
-        "dash.rechargeSec": [
+        "dash.heat": [
           "mul",
           0.8
+        ],
+        "dash.chainHeat": [
+          "mul",
+          0.7
         ],
         "dash.speed": [
           "mul",
@@ -372,15 +372,15 @@
       "name": "QB-X quick-boost legs",
       "rarity": "prototype",
       "power": 24,
-      "desc": "One more quick-boost charge, recharging faster.",
+      "desc": "Quick boosts run cooler and chain further before the reactor redlines.",
       "mods": {
-        "dash.charges": [
-          "add",
-          1
-        ],
-        "dash.rechargeSec": [
+        "dash.heat": [
           "mul",
           0.8
+        ],
+        "dash.chainHeat": [
+          "mul",
+          0.7
         ]
       }
     },
@@ -547,15 +547,15 @@
       "branch": "REACTOR",
       "tier": 2,
       "name": "Phase master",
-      "desc": "A wider Phase Step window, faster quick-boost recharge.",
+      "desc": "A wider Phase Step window, cheaper quick-boost chains.",
       "mods": {
         "phase.window": [
           "add",
           0.05
         ],
-        "dash.rechargeSec": [
+        "dash.chainHeat": [
           "mul",
-          0.85
+          0.75
         ]
       }
     },

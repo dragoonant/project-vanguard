@@ -6,7 +6,7 @@
 import type { Enemy, GameState, PilotInput } from './types.ts'
 import { idleInput } from './types.ts'
 import { getMission, resolveTuning } from './tuning.ts'
-import { lockCandidates } from './query.ts'
+import { dashHeatNext, lockCandidates } from './query.ts'
 
 const SPORE_BAND: [number, number] = [14, 20]
 const LANCER_BAND: [number, number] = [16, 24]
@@ -17,6 +17,8 @@ const ARC_BUILD_REACH = 14
 const SPORE_NEAR_DANGER = 8
 const DASH_BOLT_LEAD = 0.1
 const DASH_SPORE_LEAD = 0.12
+const GAP_FROM = 13 // [DASH-7] past this a far target is closed on with the lunge-cancel chain
+const GAP_HEAT_SPARE = 22 // the chain stops while this much heat is left before the redline
 const WALL_MARGIN = 20
 const PILLAR_MARGIN = 9
 
@@ -172,6 +174,25 @@ export function autopilot(s: GameState, style: PilotStyle = 'fight'): PilotInput
   const shieldNear = emerged.some((e) => e.kind === 'bulwark' && e.shield > 0 && hd(e) - e.radius <= MELEE_REACH && e.mode !== 'windup')
   if (fight && (openNear || shieldNear || (closeEnemy && winding.length === 0))) { out.melee = true; out.fire = false }
   if (f.melee || f.skill) out.fire = false
+  if (f.dash) out.melee = false // [DASH-7] a press in a boost breaks it into a lunge: only the gap close below does that
+
+  // --- [DASH-7, DASH-8] the gap close: lunge, cancel into a boost that carries the speed, lunge out of the boost, ...
+  // The last lunge arrives and strikes. Only at shooters and pests that the fight pilot goes for, never into a crowd.
+  const qbHeat = dashHeatNext(s)
+  const heatRoom = f.vent <= 0 && f.heat + qbHeat < T.heat.max - GAP_HEAT_SPARE
+  const gapKind = target.kind === 'lancer' || target.kind === 'mortar' || target.kind === 'weaver' || target.kind === 'nest' || target.kind === 'skimmer'
+  const crowded = emerged.filter((e) => hd(e) <= 9).length >= 3
+  if (fight && gapKind && target.mode !== 'emerge' && !crowded && !f.skill && winding.length === 0) {
+    const arrive = T.melee.lungeStop + T.melee.lungeSpeed * T.melee.hitAt[0] + target.radius
+    const m = f.melee
+    if (m && m.lunging && m.targetId === target.id && m.lunge >= 0.18 && td > arrive + 8 && heatRoom) {
+      out.dash = true; out.melee = false; out.moveX = 0; out.moveY = 0 // centred: on along the lunge
+    } else if (f.dash && f.dash.t >= 0.12 && td > arrive && td <= T.melee.lungeRange) {
+      out.melee = true; out.fire = false // out of the boost into the next lunge
+    } else if (!m && !f.dash && td >= GAP_FROM && td <= T.melee.lungeRange && f.lockId === target.id) {
+      out.melee = true; out.fire = false
+    }
+  }
 
   // --- M2 weapons (all stateless: held buttons are read back from the frame's own flags)
   const d3 = (e: Enemy) => Math.hypot(e.pos.x - f.pos.x, e.pos.y + e.radius - fcY, e.pos.z - f.pos.z)
@@ -207,7 +228,7 @@ export function autopilot(s: GameState, style: PilotStyle = 'fight'): PilotInput
   if (fight && hive && hive.mode === 'windup' && !hive.aim && hive.t >= T.hive.waveWarn - 0.15) out.boost = true
 
   // --- dash toward an attack that is about to land (a Phase Step when it connects inside the window)
-  if (f.dashCharges > 0 && f.vent <= 0 && !f.dash) {
+  if (f.vent <= 0 && !f.dash) {
     const fc = { x: f.pos.x, y: fcY, z: f.pos.z }
     let dashAt: { x: number; z: number } | null = null
     for (const e of spores) {
@@ -238,6 +259,15 @@ export function autopilot(s: GameState, style: PilotStyle = 'fight'): PilotInput
       out.moveX = 0; out.moveY = 0
       setMove(dx, dz, out.camYaw)
     }
+  }
+
+  // --- [DASH-9] the double dash: a dodge hooks round the attacker with a second boost across the first
+  if (fight && f.dash && f.dashChain === 1 && !out.dash && !out.melee && td <= 18 && f.heat + qbHeat < T.heat.max - GAP_HEAT_SPARE
+    && f.dash.t >= T.dash.chainFrom && f.dash.t < T.dash.chainFrom + 1.5 * T.dt) {
+    let px = -f.dash.dir.z, pz = f.dash.dir.x
+    if (px * ux + pz * uz < 0) { px = -px; pz = -pz }
+    out.dash = true
+    setMove(px + ux * 0.5, pz + uz * 0.5, out.camYaw)
   }
   return out
 }

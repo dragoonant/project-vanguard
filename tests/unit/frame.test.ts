@@ -187,15 +187,19 @@ describe('MOVE frame movement', () => {
     expect(s.frame.pos.y).toBeLessThan(y)
   })
 
-  it('DASH-2 quick boosts chain: a press after chainFrom starts a new burst, one before it is ignored', () => {
+  it('DASH-2 quick boosts chain: a press after chainFrom starts a new burst; one before it is held until the chain opens', () => {
     let s = step(game(), inp({ dash: true, moveX: 1 })).state
     s = advance(s, inp({ moveX: 1 }), 0.05).state
     let r = step(s, inp({ dash: true, moveY: 1 }))
     expect(ofType(r.events, 'dash')).toHaveLength(0)
-    s = advance(r.state, inp({ moveX: 1 }), 0.07).state
+    expect(r.state.frame.dashBuffered).toBe(true)
+    const held = advance(r.state, inp({ moveY: 1 }), 0.06) // the held press fires at chainFrom (0.1 s), along the stick then
+    expect(ofType(held.events, 'dash')).toHaveLength(1)
+    expect(held.state.frame.dash!.dir.z).toBeCloseTo(1, 6)
+    expect(held.state.frame.dashChain).toBe(2)
+    s = advance(step(game(), inp({ dash: true, moveX: 1 })).state, inp({ moveX: 1 }), 0.12).state
     r = step(s, inp({ dash: true, moveY: 1 }))
     expect(ofType(r.events, 'dash')).toHaveLength(1)
-    expect(r.state.frame.dashCharges).toBe(1)
     expect(r.state.frame.dash!.dir.z).toBeCloseTo(1, 6)
   })
 
@@ -215,7 +219,7 @@ describe('MOVE frame movement', () => {
     expect(slid.frame.slide).toBe(true)
     expect(slid.frame.gait).toBe('skate')
     expect(speed(slid)).toBeGreaterThan(25) // a plain skate tops out at moveSpeed (16)
-    expect(slid.frame.heat).toBeGreaterThan(18 + 14 * 0.7)
+    expect(slid.frame.heat).toBeGreaterThan(16 + 14 * 0.7)
     const plain = advance(step(game(), inp({ dash: true, moveX: 1 })).state, inp({ moveX: 1 }), 1).state
     expect(plain.frame.slide).toBe(false)
     expect(speed(plain)).toBeLessThan(18) // the dash carry (23 m/s) is still settling toward moveSpeed
@@ -250,7 +254,7 @@ describe('HEAT', () => {
     const air = game()
     air.frame.pos.y = 5
     expect(step(air, inp({ boost: true })).state.frame.heat).toBeCloseTo(26 * DT, 6)
-    expect(step(game(), inp({ dash: true })).state.frame.heat).toBe(18)
+    expect(step(game(), inp({ dash: true })).state.frame.heat).toBe(16)
     expect(step(game(), inp({ fire: true })).state.frame.heat).toBeCloseTo(2.2, 6)
     let s = game()
     put(s, 'lancer', 0, -30, 'hold')
@@ -311,24 +315,10 @@ describe('HEAT', () => {
 })
 
 describe('DASH', () => {
-  it('DASH-1 three charges, one restored every rechargeSec while below max', () => {
-    let s = step(game(), inp({ dash: true })).state
-    expect(s.frame.dashCharges).toBe(2)
-    expect(query.hud(s).dashRechargeFrac).toBeLessThan(0.1)
-    expect(advance(s, idleInput(0), 1.0).state.frame.dashCharges).toBe(2)
-    s = advance(s, idleInput(0), 1.2).state
-    expect(s.frame.dashCharges).toBe(3)
-    expect(query.hud(s).dashRechargeFrac).toBe(1)
-    let t = game()
-    for (let i = 0; i < 3; i++) t = advance(t, i === 0 ? inp({ dash: true }) : inp({ dash: true }), 0.3).state
-    expect(t.frame.dashCharges).toBe(0)
-    expect(step(t, inp({ dash: true })).events).toEqual([])
-  })
-
-  it('DASH-2 a dash spends a charge, adds heat, moves at dash.speed for dash.time in the move direction', () => {
+  it('DASH-2 a dash adds heat and moves at dash.speed for dash.time in the move direction', () => {
     const r = play(game(), once(game(), inp({ dash: true, moveX: 1, camYaw: 0 })), 0.22)
     expect(r.state.stats.dashes).toBe(1)
-    expect(r.state.frame.heat).toBeCloseTo(18, 6)
+    expect(r.state.frame.heat).toBeCloseTo(16, 6)
     const ev = ofType(r.events, 'dash')
     expect(ev).toHaveLength(1)
     expect(ev[0].dir.x).toBeCloseTo(-1, 6)
@@ -337,10 +327,11 @@ describe('DASH', () => {
     expect(Math.abs(r.state.frame.pos.z + 40)).toBeLessThan(0.01)
     const back = play(game(), once(game(), inp({ dash: true })), 0.22).state // centred stick: straight back from the facing
     expect(back.frame.pos.z).toBeLessThan(-40 - 8.5)
-    // not while already dashing: a second press right away is ignored
+    // not while already dashing: a second press right away is held, not started
     let s = step(game(), inp({ dash: true })).state
     s = step(s, inp({ dash: true })).state
     expect(s.stats.dashes).toBe(1)
+    expect(s.frame.dashBuffered).toBe(true)
   })
 
   it('DASH-3 a hit landing on an invulnerable frame does no damage and emits dodged', () => {
@@ -395,8 +386,8 @@ describe('PHASE', () => {
     expect(ph[0].to.z).toBeCloseTo(-36 + 4.5, 1) // far side of the Spore from where the frame was
     expect(f.pos.z).toBeCloseTo(-31.5, 1)
     expect(f.yaw).toBeCloseTo(Math.PI, 1) // faces back toward the attacker (-z)
-    expect(f.dashCharges).toBe(3) // spent one, refunded one
-    expect(f.heat).toBe(3) // +18 dash -15 phase
+    expect(f.dashChain).toBe(0) // the chain starts over
+    expect(f.heat).toBe(1) // +16 dash -15 phase
     expect(f.dash).toBeNull()
     expect(f.invuln).toBeGreaterThan(0.1)
     expect(f.invuln).toBeLessThanOrEqual(0.5)
@@ -429,7 +420,7 @@ describe('PHASE', () => {
     expect(ph[0].to).toEqual(ph[0].from)
     expect(r.state.frame.pos.z).toBeCloseTo(-40, 6)
     expect(r.state.frame.hp).toBe(100)
-    expect(r.state.frame.dashCharges).toBe(3)
+    expect(r.state.frame.dashChain).toBe(0)
     expect(r.state.slowmo).toBeGreaterThan(0)
   })
 
@@ -462,7 +453,6 @@ describe('PHASE', () => {
     // a second Phase Step restarts the timer, it does not add
     const again = r.state
     again.frame.invuln = 0
-    again.frame.dashCharges = 3
     again.slowmo = 0.2
     put(again, 'spore', again.frame.pos.x, again.frame.pos.z + 3.5, 'windup', { t: 0.55 - 0.003 }) // bursts on the next tick, even in slow motion
     const two = play(again, once(again, inp({ dash: true })), 0.15)

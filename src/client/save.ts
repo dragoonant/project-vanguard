@@ -5,7 +5,7 @@ import { query } from '../engine/index.ts'
 import missions from '../data/missions.json' with { type: 'json' }
 
 export const SAVE_KEY = 'pv-save'
-export const SAVE_VERSION = 4
+export const SAVE_VERSION = 5
 
 export interface SaveEnvelope {
   game: 'project-vanguard'
@@ -70,9 +70,10 @@ export function readSave(): SaveRead {
   if (!env || typeof env !== 'object' || env.game !== 'project-vanguard') return { ok: false, reason: 'The save in this slot belongs to a different game.' }
   if (env.version === 2) migrateV2(env) // [SAV-3] M2b added movement fields; a v2 sortie still continues
   if (env.version === 3) migrateV3(env) // [SAV-3] M2b added the challenge fields; a v3 sortie still continues
+  if (env.version === 4) migrateV4(env) // [SAV-3] D28 traded dash charges for the heat chain; a v4 sortie still continues
   if (env.version !== SAVE_VERSION) return { ok: false, reason: `The save is from another version of the game (save v${String(env.version)}, game v${SAVE_VERSION}).` }
   const snap = env.snapshot as Partial<GameState> | undefined
-  if (!snap || snap.v !== 4 || !snap.frame || !Array.isArray(snap.enemies) || !snap.setup) return { ok: false, reason: 'The saved sortie is incomplete.' }
+  if (!snap || snap.v !== 5 || !snap.frame || !Array.isArray(snap.enemies) || !snap.setup) return { ok: false, reason: 'The saved sortie is incomplete.' }
   if (!missions.missions.some((m) => m.id === snap.setup!.missionId)) return { ok: false, reason: `The saved sortie uses a mission that is no longer in the game (${String(snap.setup.missionId)}).` }
   if (snap.status !== 'playing') return { ok: false, reason: 'The saved sortie had already ended.' }
   return { ok: true, save: env as SaveEnvelope }
@@ -103,6 +104,23 @@ function migrateV3(env: Partial<SaveEnvelope>): void {
     snap.v = 4
   }
   env.version = 4
+}
+
+/** v4 -> v5 (D28): dash charges become the heat chain; a boost or a step under way gets its new fields. */
+function migrateV4(env: Partial<SaveEnvelope>): void {
+  type Snap4 = { v: number; frame?: Record<string, unknown> & { dash: { speed?: number } | null; melee: { lunging?: boolean; lunge?: number } | null }; stats?: Record<string, number> }
+  const snap = env.snapshot as unknown as Snap4 | undefined
+  if (snap && snap.v === 4 && snap.frame) {
+    const f = snap.frame
+    delete f.dashCharges
+    delete f.dashRecharge
+    Object.assign(f, { dashChain: 0, dashIdle: 1, dashBuffered: false })
+    if (f.dash) f.dash.speed ??= 42
+    if (f.melee) { f.melee.lunging ??= false; f.melee.lunge ??= 0 }
+    if (snap.stats) snap.stats.cancels ??= 0
+    snap.v = 5
+  }
+  env.version = 5
 }
 
 export function ago(ms: number): string {

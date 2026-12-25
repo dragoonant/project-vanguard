@@ -8,7 +8,7 @@ type Btn = 'fire' | 'melee' | 'dash' | 'boost' | 'lock' | 'overdrive' | 'beam' |
 
 /** What the buttons show; every flag comes from query.hud [ARCH-4]. */
 export interface TouchLights {
-  dashCharges: number; gunReady: boolean; locked: boolean
+  dashReady: boolean; dashHot: boolean; gunReady: boolean; locked: boolean
   odReady: boolean; odActive: boolean; beamReady: boolean; beamArmed: boolean; missilesReady: boolean; painted: number
   stormReady: boolean; rushReady: boolean
 }
@@ -198,7 +198,8 @@ export class TouchControls {
     }
     if (!show) return
     const b = (k: Btn) => this.btns.get(k)!
-    b('dash').classList.toggle('empty', l.dashCharges <= 0)
+    b('dash').classList.toggle('empty', !l.dashReady) // [DASH-1] no charges: venting is the only stop
+    b('dash').classList.toggle('hot', l.dashHot) // the next boost would overheat
     b('fire').classList.toggle('empty', !l.gunReady)
     b('lock').classList.toggle('active', l.locked)
     b('overdrive').classList.toggle('empty', !l.odReady && !l.odActive)

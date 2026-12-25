@@ -10,7 +10,7 @@ describe('MEL wing blades', () => {
     const s = game()
     put(s, 'lancer', 0, -34, 'emerge')
     const r = step(s, inp({ melee: true }))
-    expect(ofType(r.events, 'slash')).toEqual([{ type: 'slash', step: 0 }])
+    expect(ofType(r.events, 'slash')).toEqual([{ type: 'slash', step: 0, fromDash: false, lunge: false }])
     expect(r.state.frame.melee?.step).toBe(0)
     expect(play(r.state, idleInput(0), 0.25).state.frame.melee).not.toBeNull()
     expect(play(r.state, idleInput(0), 0.34).state.frame.melee).toBeNull()
@@ -34,7 +34,7 @@ describe('MEL wing blades', () => {
     expect(Math.cos(faced.yaw)).toBeLessThan(-0.9) // turned around to face -z
     // nothing beyond lungeRange
     const far = game()
-    put(far, 'lancer', 0, -20, 'emerge')
+    put(far, 'lancer', 0, -5, 'emerge') // 35 m: past lungeRange (30 m)
     expect(step(far, inp({ melee: true })).state.frame.melee?.targetId).toBeNull()
   })
 
@@ -70,7 +70,7 @@ describe('MEL wing blades', () => {
 
   it('MEL-3 range, arc and height limits', () => {
     const s = game()
-    const far = put(s, 'lancer', 0, -20, 'emerge') // beyond lunge range: no lunge, out of reach
+    const far = put(s, 'lancer', 0, -5, 'emerge') // beyond lunge range: no lunge, out of reach
     const r = play(s, once(s, inp({ melee: true })), 0.5).state
     expect(hpOf(r, far.id)).toBe(70)
     const hi = game()

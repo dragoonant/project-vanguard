@@ -352,6 +352,27 @@ export class Fx {
     this.shake = Math.max(this.shake, 0.18)
   }
 
+  /**
+   * [DASH-7..10] A cancel: a sharp white-blue thruster flash at the back, a hard spike of sparks straight out of the
+   * boosters and a ring of fine streaks around the body, over in a tenth of a second. `dir` is where the frame now goes.
+   */
+  cancel(pos: Vec3, dir: { x: number; z: number }): void {
+    const c = new THREE.Vector3(pos.x, pos.y + 3.8, pos.z)
+    const back = new THREE.Vector3(-dir.x, 0, -dir.z)
+    const side = new THREE.Vector3(-dir.z, 0, dir.x)
+    for (let i = 0; i < 18; i++) { // the spike: tight and fast
+      const v = back.clone().multiplyScalar(40 + Math.random() * 30).addScaledVector(side, (Math.random() - 0.5) * 6).add(new THREE.Vector3(0, (Math.random() - 0.4) * 5, 0))
+      this.glow.emit(c.clone().addScaledVector(back, 1.4), v, 0.1 + Math.random() * 0.06, 0.8, 0.95, 1, 1.2, { drag: 7 })
+    }
+    for (let i = 0; i < 16; i++) { // the ring
+      const a = (i / 16) * Math.PI * 2
+      const v = side.clone().multiplyScalar(Math.cos(a) * 22).add(new THREE.Vector3(0, Math.sin(a) * 22, 0))
+      this.glow.emit(c, v, 0.12, 0.7, 0.9, 1, 0.7, { drag: 9 })
+    }
+    this.light(c.clone().addScaledVector(back, 1.5), 0xbfe6ff, 5, 0.08, 16)
+    this.shake = Math.max(this.shake, 0.12)
+  }
+
   /** [MOVE-5] Leg-booster sparks and grit from a foot skating (intensity 0..1) or skidding (dust). */
   skid(foot: THREE.Vector3, vel: { x: number; z: number }, intensity: number, dust: boolean, dt: number): void {
     const n = Math.random() < intensity * dt * 60 ? 1 + Math.floor(intensity * 2.5) : 0
