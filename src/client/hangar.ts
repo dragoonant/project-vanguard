@@ -5,6 +5,7 @@
 import * as THREE from 'three'
 import { Batcher, materials, at, mul, BOX, CYL } from './scenery/kit.ts'
 import { containerStack } from './scenery/pieces.ts'
+import { bakeContact, shadeFloor } from './scenery/contact.ts'
 
 export const HANGAR_POS = { x: 0, z: 600 }
 
@@ -170,10 +171,10 @@ function lightCone(top: THREE.Vector3, r: number, h: number, colour: number, k: 
   return m
 }
 
-export function buildHangar(scene: THREE.Scene): THREE.Group {
+export function buildHangar(scene: THREE.Scene, renderer?: THREE.WebGLRenderer): THREE.Group {
   const root = new THREE.Group()
   root.position.set(HANGAR_POS.x, 0, HANGAR_POS.z)
-  const b = new Batcher()
+  const b = new Batcher(!!renderer)
 
   // ---- the deck: steel plate with seams, lanes painted yellow, a hazard border round the rack
   b.add('rust', new THREE.PlaneGeometry(96, 76).rotateX(-Math.PI / 2), at(0, 0, -8), 0x80848a)
@@ -252,6 +253,13 @@ export function buildHangar(scene: THREE.Scene): THREE.Group {
   b.add('metal', BOX, at(3, 19.5, -6, 0, 3, 1.2, 2.2), DARK_STEEL)
 
   const mats = materials(0.1)
+  // [ART-10] contact shadows on the deck: baked in the hangar's own frame, read in world space
+  root.userData.contacts = b.contact?.length ?? 0
+  const contact = renderer && b.contact ? bakeContact(renderer, b.contact, new THREE.Vector2(0, -8), 96, 1024, 0.75) : null
+  if (contact) {
+    contact.centre.add(new THREE.Vector2(HANGAR_POS.x, HANGAR_POS.z))
+    for (const k of ['rust', 'dark', 'metal'] as const) shadeFloor(mats[k], contact)
+  }
   root.add(b.build(mats, true))
   root.userData.tris = b.tris
 

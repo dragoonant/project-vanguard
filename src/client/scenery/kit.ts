@@ -24,6 +24,10 @@ const white = new THREE.Color(1, 1, 1)
 export class Batcher {
   private parts = new Map<MatKey, THREE.BufferGeometry[]>()
   tris = 0
+  /** [ART-10] positions of every solid piece that starts below 4 m and is more than a flat floor plate, for the contact bake */
+  readonly contact: THREE.BufferGeometry[] | null
+
+  constructor(collectContact = false) { this.contact = collectContact ? [] : null }
 
   /**
    * Add a piece. `uv`: 'box' projects world-space UVs by the face's main axis (crisp texel density on hard surfaces);
@@ -63,6 +67,15 @@ export class Batcher {
         out[i * 2 + 1] = (src ? src.getY(i) : 0) * uv[1] / tile
       }
       g.setAttribute('uv', new THREE.BufferAttribute(out, 2))
+    }
+    if (this.contact && !['glow', 'warm', 'lamp'].includes(key)) {
+      g.computeBoundingBox()
+      const bb = g.boundingBox!
+      if (bb.min.y < 4 && bb.max.y > 0.12) {
+        const c = new THREE.BufferGeometry()
+        c.setAttribute('position', (g.attributes.position as THREE.BufferAttribute).clone())
+        this.contact.push(c)
+      }
     }
     for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(k)) g.deleteAttribute(k)
     g.morphAttributes = {}

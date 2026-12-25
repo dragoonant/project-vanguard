@@ -556,6 +556,33 @@ for (const [id, theme] of [['m1-yard', 'yard'], ['m3-foundry', 'foundry'], ['m2-
   })
 }
 
+// ART-10, ART-11: contact shadows are baked under the scenery and blobs lie under the frame's feet and the Bloom,
+// shrinking and fading as the frame rises, for one extra draw call
+test('ART-10, ART-11: contact shadows under the scenery, blobs that shrink with height', async ({ page }) => {
+  const errors = errorsOf(page)
+  await page.goto('./?seed=7&calm&sturdy')
+  await page.waitForFunction(() => !!window.__pv)
+  await page.getByRole('button', { name: 'NEW SORTIE' }).click()
+  await expect.poll(() => page.evaluate(() => window.__pv.screen())).toBe('play')
+  await expect.poll(() => page.evaluate(() => window.__pv.model().status), { timeout: 60000 }).toBe('rigged')
+  const info = await page.evaluate(() => window.__pv.renderInfo())
+  expect(info.contacts).toBeGreaterThan(100)
+  expect(info.bakeMs).toBeLessThan(1500)
+  const spots = await page.evaluate(() => {
+    const pv = window.__pv
+    pv.freeze(true)
+    const f = pv.state().frame
+    const at = (h: number) => { f.pos = { x: 6, y: h, z: -44 }; f.vel.y = 0; pv.advance(0); return pv.blobs().filter((b) => Math.hypot(b.x - 6, b.z + 44) < 3) }
+    return { ground: at(0), high: at(8) }
+  })
+  expect(spots.ground.length).toBe(3) // two feet and the body
+  expect(spots.high.length).toBe(3)
+  const big = (l: { r: number }[]) => Math.max(...l.map((b) => b.r)), dark = (l: { a: number }[]) => Math.max(...l.map((b) => b.a))
+  expect(big(spots.high)).toBeLessThan(big(spots.ground))
+  expect(dark(spots.high)).toBeLessThan(dark(spots.ground))
+  expect(errors).toEqual([])
+})
+
 // VFX-5, VFX-7, VFX-9: in a real-time fight, kills throw chunks and spark streaks and the bodies fall instead of vanishing
 test('VFX-5, VFX-9: a kill throws chunks and sparks and leaves a falling body', async ({ page }) => {
   const errors = errorsOf(page)

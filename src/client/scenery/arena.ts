@@ -2,6 +2,7 @@
 // slag under smoke), the Brood Mound (a district the Bloom has swallowed). The pillars keep their collision cylinders
 // exactly; what stands in each is chosen by its size. [ART-1..7]
 import * as THREE from 'three'
+import { bakeContact, shadeFloor } from './contact.ts'
 import type { MissionData } from '../../engine/types.ts'
 import { at, BOX, Batcher, CYL, materials, mul, rng, tex, type Materials } from './kit.ts'
 import {
@@ -66,7 +67,7 @@ export interface ArenaWorld {
 }
 
 export interface Arena extends THREE.Group {
-  userData: { update(dt: number, camPos: THREE.Vector3): void; tris: number; theme: ThemeId }
+  userData: { update(dt: number, camPos: THREE.Vector3): void; tris: number; theme: ThemeId; contacts: number; bakeMs: number }
 }
 
 const PHONE = typeof window !== 'undefined' && (window.matchMedia?.('(pointer: coarse)').matches ?? false)
@@ -81,12 +82,13 @@ export function buildArena(world: ArenaWorld, mission: MissionData): Arena {
   applyLight(world, T)
 
   const mats = materials(T.windows * 9)
-  const near = new Batcher() // the arena and its edge: casts shadows
+  const near = new Batcher(true) // the arena and its edge: casts shadows and leaves contact shadows [ART-10]
   const far = new Batcher() // the skyline: no shadows
 
   root.add(skyDome(T))
-  root.add(ground(T, R))
-  root.add(groundDecals(T, mission, seed))
+  const floor = ground(T, R)
+  const decals = groundDecals(T, mission, seed)
+  root.add(floor, decals)
 
   // --- the pillars: exactly their collision cylinders, dressed by size
   mission.arena.pillars.forEach((p, i) => {
@@ -124,6 +126,12 @@ export function buildArena(world: ArenaWorld, mission: MissionData): Arena {
   skyline(far, T, R, rnd)
   scatter(near, T, mission, rnd)
 
+  const contacts = near.contact!.length
+  const bake0 = performance.now()
+  const contact = bakeContact(world.renderer, near.contact!, new THREE.Vector2(0, 0), (R + 12) * 2, 1024)
+  const bakeMs = performance.now() - bake0
+  shadeFloor(floor.material as THREE.Material, contact)
+  shadeFloor(decals.material as THREE.Material, contact)
   const nearG = near.build(mats)
   const farG = far.build(skylineMats(mats, T), false)
   root.add(nearG, farG)
@@ -138,6 +146,8 @@ export function buildArena(world: ArenaWorld, mission: MissionData): Arena {
   root.userData = {
     tris: near.tris + far.tris,
     theme: T.id,
+    contacts,
+    bakeMs,
     update(dt: number, camPos: THREE.Vector3) {
       time += dt
       motes.update(time, camPos)

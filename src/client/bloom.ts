@@ -578,6 +578,18 @@ export class BloomViews {
     this.corpses = []
   }
 
+  /** [ART-11] Each Bloom body's blob shadow: centre, radius (with its emerge scale), height of its underside. Hive parts
+   * ride on the hive and add none; falling bodies keep theirs while they lie. */
+  shadows(fn: (x: number, z: number, r: number, h: number) => void): void {
+    const one = (v: EnemyView) => {
+      if (v.kind === 'plate' || v.kind === 'sac' || !v.group.visible) return
+      const base = ((tuning as unknown as Record<string, { radius?: number }>)[v.kind]?.radius ?? 1) * (v.kind === 'hive' ? 1.05 : v.kind === 'nest' ? 1.1 : 1.25)
+      fn(v.group.position.x, v.group.position.z, base * v.group.scale.x, Math.max(0, v.group.position.y))
+    }
+    for (const v of this.views.values()) one(v)
+    for (const c of this.corpses) one(c.v)
+  }
+
   /** [VFX-8] A blow from `from` lands: the body is shoved away from it and tips back, harder for a heavy blow. */
   hit(id: number, from: { x: number; z: number }, heavy: boolean): void {
     const v = this.views.get(id)

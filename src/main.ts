@@ -23,6 +23,7 @@ import { DIFFICULTIES, KITS, PARTS, SKILLS, SLOTS, difficultyById, kitById, load
 import type { Slot } from './engine/loadout.ts'
 import type { Campaign, SortieResult } from './client/campaign.ts'
 import { HANGAR_POS, buildHangar } from './client/hangar.ts'
+import { Blobs } from './client/blobs.ts'
 import { audioEngine, type AudioSettings } from './client/audio/engine.ts'
 import { cuesFor, lineFor, musicFor, MISSION_START } from './client/audio/cues.ts'
 import { Comms } from './client/comms.ts'
@@ -43,7 +44,8 @@ const canvas = document.getElementById('view') as HTMLCanvasElement
 const ui = document.getElementById('ui') as HTMLElement
 const world = createWorld(canvas)
 let arena = buildArena(world, MISSION)
-const hangar = buildHangar(world.scene)
+const hangar = buildHangar(world.scene, world.renderer)
+const blobs = new Blobs(world.scene) // [ART-11]
 // ---- the campaign (CMP-3) ----
 let campaignNote = ''
 let campaign: Campaign = (() => { const r = readCampaign(); if (r.ok) return r.c; campaignNote = `${r.reason} It was set aside; a new campaign starts here.`; return freshCampaign() })()
@@ -737,6 +739,23 @@ const footA = new THREE.Vector3(), footB = new THREE.Vector3()
 const bladeA = new THREE.Vector3(), bladeB = new THREE.Vector3()
 let lastOpen = -9
 let incoming: { at: { x: number; y: number; z: number }; until: number; sec: number }[] = []
+/** Test hook state: a fixed camera for screenshots, or null for the chase camera. */
+let pinnedCam: { eye: THREE.Vector3; at: THREE.Vector3 } | null = null
+/** [ART-11] the frame's feet sit this far above its root when it stands */
+const FOOT_REST = 0.72
+const rootW = new THREE.Vector3()
+function castBlobs(frameToo: boolean): void {
+  blobs.begin()
+  if (frameToo && frameModel.root.visible) {
+    const r = frameModel.root.position
+    frameModel.feet(footA, footB)
+    blobs.add(r.x, r.z, 2.6, r.y, 0.36) // the body
+    blobs.add(footA.x, footA.z, 1.25, footA.y - FOOT_REST, 0.5)
+    blobs.add(footB.x, footB.z, 1.25, footB.y - FOOT_REST, 0.5)
+  }
+  bloomViews.shadows((x, z, r, h) => blobs.add(x, z, r, h, 0.55))
+  blobs.end()
+}
 function draw(dt: number): void {
   time += dt
   if (gallery) {
@@ -760,6 +779,7 @@ function draw(dt: number): void {
       world.camera.position.set(f.pos.x + 9, 4.4, f.pos.z + 9)
       world.camera.lookAt(f.pos.x, 3.2, f.pos.z)
     }
+    castBlobs(false)
     fx.update(dt)
     world.render()
     return
@@ -776,6 +796,7 @@ function draw(dt: number): void {
     droneViews.sync({ ...state, frame: { ...state.frame, pos: hp } }, dt, time)
     const weld = (hangar.userData.update as (dt: number, t: number) => THREE.Vector3 | null)(dt, time) // [HUB-3]
     if (weld) fx.weld(weld)
+    castBlobs(true)
     fx.update(dt)
     world.render()
     return
@@ -819,7 +840,9 @@ function draw(dt: number): void {
     }
     cam.motion(fr.gait === 'skate' || fr.gait === 'dash' ? Math.min(1, Math.hypot(fr.vel.x, fr.vel.z) / tuning.frame.moveSpeed) : 0, fr.dash !== null, dt)
     cam.apply(world.camera, state.frame.pos, dt, fx.shake)
+    if (pinnedCam) { world.camera.position.copy(pinnedCam.eye); world.camera.lookAt(pinnedCam.at) }
   }
+  castBlobs(true)
   fx.update(dt)
   sound(dt)
   world.sun.position.set(state.frame.pos.x - 60, 80, state.frame.pos.z - 40)
@@ -923,13 +946,25 @@ declare global {
       cannonTips(): { x: number; y: number; z: number }[]
       audio(): { context: string; enabled: boolean; music: string | null; played: string[]; said: string[]; failures: string[]; settings: AudioSettings }
       bloomModels(): number
-      renderInfo(): { calls: number; triangles: number; textures: number; geometries: number; arenaTris: number; theme: string; ms: number }
+      renderInfo(): { calls: number; triangles: number; textures: number; geometries: number; arenaTris: number; theme: string; contacts: number; bakeMs: number; ms: number }
       fxCounts(): { streaks: number; gibs: number; falling: number }
+      blobs(): { x: number; z: number; r: number; a: number }[]
+      footY(): number[]
+      pin(eye: [number, number, number] | null, at?: [number, number, number]): void
     }
   }
 }
 window.__pv = {
   bloomModels: () => bloomModelsLoaded(),
+  /** Test hook: hold the camera at eye looking at at (play screen), or null to give it back to the chase camera. */
+  pin(eye: [number, number, number] | null, at?: [number, number, number]) {
+    pinnedCam = eye && at ? { eye: new THREE.Vector3(...eye), at: new THREE.Vector3(...at) } : null
+    draw(0)
+  },
+  /** Test hook [ART-11]: the blob shadows drawn in the last frame. */
+  blobs: () => blobs.list(),
+  /** Test hook: the feet's heights above the frame's root. */
+  footY: () => { frameModel.feet(footA, footB); return [footA.y - frameModel.root.position.y, footB.y - frameModel.root.position.y] },
   /** Test hook [VFX-7]: live spark streaks, chunks and falling bodies. */
   fxCounts: () => ({ ...fx.counts(), falling: bloomViews.falling }),
   /** Test hook: draw calls and triangles of one rendered frame, the arena's own triangles, and the mean ms of 20 renders. */
@@ -944,7 +979,7 @@ window.__pv = {
     const t0 = performance.now()
     for (let i = 0; i < 20; i++) world.render()
     gl.finish()
-    return { ...one, textures: r.info.memory.textures, geometries: r.info.memory.geometries, arenaTris: Math.round(arena.userData.tris), theme: arena.userData.theme, ms: (performance.now() - t0) / 20 }
+    return { ...one, textures: r.info.memory.textures, geometries: r.info.memory.geometries, arenaTris: Math.round(arena.userData.tris), theme: arena.userData.theme, contacts: arena.userData.contacts, bakeMs: arena.userData.bakeMs, ms: (performance.now() - t0) / 20 }
   },
   advance(sec: number) {
     const n = Math.round(sec / DT)
