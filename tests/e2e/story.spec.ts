@@ -139,3 +139,17 @@ test('OBJ-14 (owner bug "killed in seconds"): a fresh STORY run on the real cloc
   expect(woke.filter((k) => k === 'lancer' || k === 'mortar' || k === 'skimmer')).toEqual([])
   expect(errors).toEqual([])
 })
+
+test('D32 (STY-6, STY-7): on Signal Hill Dax breaks in on the program band 20 s in, and the radio keeps 8 s between reactive lines', async ({ page }) => {
+  const errors = errorsOf(page)
+  await fresh(page, '&mission=s07-signal-hill&nointro&nobrief')
+  await page.evaluate(() => window.__pv.action('new'))
+  await expect.poll(() => page.evaluate(() => window.__pv.screen())).toBe('play')
+  await page.evaluate(() => { const pv = window.__pv; pv.autopilot(true); while (pv.state().status === 'playing' && (pv.state().level?.time ?? 0) < 22) pv.advance(2) })
+  await expect.poll(() => page.evaluate(() => window.__pv.audio().said.includes('r-dx-07-1')), { timeout: 30000 }).toBe(true)
+  await expect(page.locator('.comms-who')).toHaveText('PROGRAM BAND')
+  const r = await page.evaluate(() => window.__pv.radio())
+  expect(r.said[0]).toBe('r-dx-07-1')
+  for (let i = 1; i < r.at.length; i++) expect(r.at[i] - r.at[i - 1]).toBeGreaterThanOrEqual(8000)
+  expect(errors).toEqual([])
+})

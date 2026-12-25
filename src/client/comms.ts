@@ -3,7 +3,7 @@
 // dropped when the radio is busy or one was said in the last 6 s.
 import { audioEngine, voiceLine } from './audio/engine.ts'
 
-const SPEAKERS: Record<string, string> = { vale: 'MERIDIAN · CMDR VALE', rook: 'DECK · ROOK', sync: 'VANGUARD · SYNC' }
+const SPEAKERS: Record<string, string> = { vale: 'MERIDIAN · CMDR VALE', rook: 'DECK · ROOK', sync: 'VANGUARD · SYNC', ada: 'VANGUARD · ADA', mirren: 'MERIDIAN · DR MIRREN', dax: 'PROGRAM BAND', sovereign: 'PROGRAM BAND' }
 const BARK_GAP_MS = 6000
 
 export class Comms {
@@ -49,7 +49,16 @@ export class Comms {
     this.root.classList.remove('show')
   }
 
-  busy(): boolean {
+  /** [STY-7] Cut the line on air if it is this one (a boss's warning starts): its voice stops and the next plays. */
+  cut(id: string): void {
+    if (!this.root.classList.contains('show') || this.said[this.said.length - 1] !== id) return
+    audioEngine.stopVoice()
+    clearTimeout(this.timer)
+    this.busyUntil = 0
+    this.next()
+  }
+
+    busy(): boolean {
     return performance.now() < this.busyUntil || this.queue.length > 0
   }
 

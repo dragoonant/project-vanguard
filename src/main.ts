@@ -33,6 +33,7 @@ import { cuesFor, lineFor, musicFor, MISSION_START } from './client/audio/cues.t
 import { Comms } from './client/comms.ts'
 import { Scene, drawTable } from './client/briefing.ts'
 import { briefing, debrief, HURT_SHARE } from './client/storyScript.ts'
+import { ReactiveRadio, type RadioCtx } from './client/radio.ts'
 
 const DT = tuning.dt
 const params = new URLSearchParams(location.search)
@@ -186,6 +187,9 @@ const briefScene = new Scene(screens.brief)
 briefScene.root.hidden = true
 const debriefScene = new Scene(screens.end.querySelector('[data-debrief]') as HTMLElement, true)
 debriefScene.root.hidden = true
+// [STY-6..9] the reactive radio in a story level
+const radio = new ReactiveRadio((id) => comms.say(id), () => comms.busy(), (id) => comms.cut(id))
+const radioCtx = (): RadioCtx | null => LEVEL && state.level ? { levelId: LEVEL.id, time: state.level.time, par: LEVEL.par, zones: LEVEL.zones.length, allies: state.level.allies.map((a) => ({ id: a.id, name: a.name, hpMax: a.hpMax })) } : null
 let pendingDebrief: ReturnType<typeof debrief> | null = null // waits for the radio's win line to finish
 let pendingSince = 0 // ...but never more than DEBRIEF_WAIT_MS: a long radio queue is cut
 const DEBRIEF_WAIT_MS = 6000
@@ -353,6 +357,7 @@ function newGame(seed = Number(params.get('seed') ?? Math.floor(Math.random() * 
   lastSaveTick = state.tick
   show('play')
   comms.clear()
+  radio.reset(0)
   comms.say(MISSION_START[MISSION.id] ?? (LEVEL ? `${MISSION.id}-start` : 'quick-start')) // [STORY-2]
   if (saved) hud.say(MISSION.name.toUpperCase())
   else hud.say('SAVING IS OFF · STORAGE REFUSED', true) // never silent (SAV-3)
@@ -369,6 +374,7 @@ function continueGame(): void {
   resetViews()
   storyViews.setLevel(LEVEL)
   checkpoint = LEVEL ? structuredClone(state) : null // [CHK-1] a continued level retries from where it was saved
+  radio.reset(state.level?.time ?? 0) // [STY-6]
   syncGates()
   introT = 0
   show('pause') // reopens on the same tick, paused
@@ -642,6 +648,8 @@ function handleAction(action: string): void {
       lastSaveTick = state.tick
       show('play')
       hud.say('CHECKPOINT · SYNC RESTORED')
+      comms.clear()
+      radio.retried(state.level?.time ?? 0, performance.now()) // [STY-6]
       break
     }
     case 'carrier': { const fromEnd = screen === 'end'; refreshHub(); show('hub'); comms.clear(); hubLine(fromEnd); break }
@@ -720,6 +728,7 @@ function present(events: GameEvent[]): void {
     for (const c of cuesFor(e, { framePos: state.frame.pos, enemyPos })) audioEngine.sfx(c.id, c) // [AUD-2]
     const line = lineFor(e, { missionId: MISSION.id, level: !!LEVEL, nestsLeft: state.enemies.filter((x) => x.kind === 'nest' && x.hp > 0).length, hpFrac: state.frame.hp / tuning.frame.hpMax })
     if (line) comms.say(line.id, line.bark) // [STORY-3]
+    if (LEVEL) { const rc = radioCtx(); if (rc) radio.event(e, rc, performance.now()) } // [STY-6]
     switch (e.type) {
       case 'shot':
         frameModel.flashMuzzle()
@@ -734,7 +743,7 @@ function present(events: GameEvent[]): void {
             hud.hurt(Math.atan2(Math.sin(cam.yaw - a), Math.cos(cam.yaw - a)), Math.min(1, e.base / 25))
           }
           rumble(0.7, 0.4, 160)
-          if (!lowArmourSaid && e.hpAfter / tuning.frame.hpMax <= 0.3) { hud.say('ARMOUR CRITICAL', true); lowArmourSaid = true; comms.say('sync-armour'); comms.say('armour-low') }
+          if (!lowArmourSaid && e.hpAfter / tuning.frame.hpMax <= 0.3) { hud.say('ARMOUR CRITICAL', true); lowArmourSaid = true; comms.say('sync-armour'); if (LEVEL) radio.lowArmour(performance.now()); else comms.say('armour-low') }
         } else if (e.source === 'gun' || e.source === 'pike') {
           const f = state.frame
           const d = { x: e.pos.x - f.pos.x, y: e.pos.y - (f.pos.y + 3), z: e.pos.z - f.pos.z }
@@ -1128,6 +1137,7 @@ function loop(now: number): void {
   const dt = Math.min(0.1, (now - last) / 1000)
   last = now
   menuTick(dt)
+  if (screen === 'play' && LEVEL && introT <= 0) radio.tick(radioCtx(), performance.now()) // [STY-7]
   let ticks = 0
   if (introT > 0 && screen === 'play' && !frozen) { introT = Math.max(0, introT - dt); if (introT === 0) levelCard.classList.add('out') }
   if (screen === 'play' && !frozen && introT <= 0) {
@@ -1173,6 +1183,7 @@ declare global {
       footY(): number[]
       pin(eye: [number, number, number] | null, at?: [number, number, number]): void
       level(): { id: string | null; gates: boolean[]; allies: number; walls: number; card: boolean; intro: number; checkpoint: number | null }
+      radio(): { said: string[]; at: number[]; pending: string | null; holdUntil: number }
       story(): { brief: { active: boolean; index: number; said: string[]; left: string | null; right: string | null; speaking: string | null }; debrief: { active: boolean; index: number; said: string[]; pending: number }; flags: Record<string, boolean> }
     }
   }
@@ -1180,6 +1191,8 @@ declare global {
 const seatOf = (root: HTMLElement, side: string) => (root.querySelector(`.bp-portrait.${side}:not(.empty)`) as HTMLElement | null)?.dataset.who ?? null
 window.__pv = {
   /** Test hook [STY]: the briefing and debrief scenes (lines said, who sits where, who speaks) and the story flags. */
+  /** Test hook [STY-6, STY-7]: the reactive lines said and when, the one waiting, the boss hold. */
+  radio: () => ({ said: radio.said.slice(), at: radio.at.slice(), pending: radio.pending?.line.id ?? null, holdUntil: radio.holdUntil }),
   story: () => ({
     brief: { active: briefScene.active, index: briefScene.index, said: briefScene.said.slice(), left: seatOf(screens.brief, 'left'), right: seatOf(screens.brief, 'right'), speaking: (screens.brief.querySelector('.bp-portrait.speaking') as HTMLElement | null)?.dataset.who ?? null },
     debrief: { active: debriefScene.active, index: debriefScene.index, said: debriefScene.said.slice(), pending: pendingDebrief?.length ?? 0 },

@@ -2113,6 +2113,556 @@
       "file": "audio/voice/d10-3.mp3",
       "clone": "ada-voice",
       "enabled": false
+    },
+    {
+      "id": "r-ah-01",
+      "speaker": "vale",
+      "event": "radio allyHit Relay Mast",
+      "text": "The relay mast is taking hits, Ada. Without it we can't land.",
+      "file": "audio/voice/r-ah-01.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "r-ah-02",
+      "speaker": "vale",
+      "event": "radio allyHit Evac Convoy",
+      "text": "The convoy's under fire. Get between them and the swarm.",
+      "file": "audio/voice/r-ah-02.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "r-ah-03",
+      "speaker": "rook",
+      "event": "radio allyHit Rescue Lifter",
+      "text": "The rescue lifter's getting chewed up. Keep them off her!",
+      "file": "audio/voice/r-ah-03.mp3",
+      "clone": "rook-voice",
+      "enabled": false
+    },
+    {
+      "id": "r-ah-04",
+      "speaker": "vale",
+      "event": "radio allyHit Alpha Crew",
+      "text": "Alpha Crew's shelter is buckling. They need you there now.",
+      "file": "audio/voice/r-ah-04.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "r-ah-05",
+      "speaker": "vale",
+      "event": "radio allyHit Bravo Crew",
+      "text": "Bravo Crew is calling for help. Their walls won't hold.",
+      "file": "audio/voice/r-ah-05.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "r-ah-06",
+      "speaker": "rook",
+      "event": "radio allyHit Rook's Crew",
+      "text": "That's my crew they're hitting! Ada, please!",
+      "file": "audio/voice/r-ah-06.mp3",
+      "clone": "rook-voice",
+      "enabled": false
+    },
+    {
+      "id": "r-ah-07",
+      "speaker": "rook",
+      "event": "radio allyHit Engineer Walker",
+      "text": "The walker's leg is hit. She won't climb much more of that.",
+      "file": "audio/voice/r-ah-07.mp3",
+      "clone": "rook-voice",
+      "enabled": false
+    },
+    {
+      "id": "r-ah-08",
+      "speaker": "vale",
+      "event": "radio allyHit Long-range Relay",
+      "text": "The long-range relay is taking fire. It's our only call to the fleet.",
+      "file": "audio/voice/r-ah-08.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "r-ah-09",
+      "speaker": "mirren",
+      "event": "radio allyHit Trapped Miners",
+      "text": "The miners' shelter is cracking. They can hear it coming through.",
+      "file": "audio/voice/r-ah-09.mp3",
+      "clone": "mirren-voice",
+      "enabled": false
+    },
+    {
+      "id": "r-ah-10",
+      "speaker": "rook",
+      "event": "radio allyHit Siege Bore",
+      "text": "The siege bore's hull is breaching! Keep them off the drill!",
+      "file": "audio/voice/r-ah-10.mp3",
+      "clone": "rook-voice",
+      "enabled": false
+    },
+    {
+      "id": "r-ad-01",
+      "speaker": "vale",
+      "event": "radio allyDown Relay Mast",
+      "text": "The relay mast is down. The Meridian is flying blind.",
+      "file": "audio/voice/r-ad-01.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "r-ad-02",
+      "speaker": "vale",
+      "event": "radio allyDown Evac Convoy",
+      "text": "We've lost the convoy. Sunny's channel is just static.",
+      "file": "audio/voice/r-ad-02.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "r-ad-03",
+      "speaker": "vale",
+      "event": "radio allyDown Rescue Lifter",
+      "text": "The rescue lifter is down. Nobody's getting out on that one.",
+      "file": "audio/voice/r-ad-03.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "r-ad-04",
+      "speaker": "vale",
+      "event": "radio allyDown Alpha Crew",
+      "text": "We've lost Alpha Crew. Eleven people, Ada.",
+      "file": "audio/voice/r-ad-04.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "r-ad-05",
+      "speaker": "vale",
+      "event": "radio allyDown Bravo Crew",
+      "text": "Bravo Crew is gone. I heard them on the channel to the end.",
+      "file": "audio/voice/r-ad-05.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "r-ad-06",
+      "speaker": "rook",
+      "event": "radio allyDown Rook's Crew",
+      "text": "My crew. They're gone. Just... keep going.",
+      "file": "audio/voice/r-ad-06.mp3",
+      "clone": "rook-voice",
+      "enabled": false
+    },
+    {
+      "id": "r-ad-07",
+      "speaker": "rook",
+      "event": "radio allyDown Engineer Walker",
+      "text": "The walker's down. That was the last one with all its legs.",
+      "file": "audio/voice/r-ad-07.mp3",
+      "clone": "rook-voice",
+      "enabled": false
+    },
+    {
+      "id": "r-ad-08",
+      "speaker": "vale",
+      "event": "radio allyDown Long-range Relay",
+      "text": "The long-range relay is gone. Nobody is coming now.",
+      "file": "audio/voice/r-ad-08.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "r-ad-09",
+      "speaker": "vale",
+      "event": "radio allyDown Trapped Miners",
+      "text": "The miners are gone. The shelter caved in.",
+      "file": "audio/voice/r-ad-09.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "r-ad-10",
+      "speaker": "rook",
+      "event": "radio allyDown Siege Bore",
+      "text": "The bore is dead. There's no way through the wall now.",
+      "file": "audio/voice/r-ad-10.mp3",
+      "clone": "rook-voice",
+      "enabled": false
+    },
+    {
+      "id": "r-es-01",
+      "speaker": "sync",
+      "event": "radio eliteSeen Ironjaw",
+      "text": "Elite signature. Designation Ironjaw. Its shield holds from the front.",
+      "file": "audio/voice/r-es-01.mp3",
+      "clone": "sync-voice",
+      "enabled": false
+    },
+    {
+      "id": "r-es-02",
+      "speaker": "sync",
+      "event": "radio eliteSeen Thunderhead",
+      "text": "Elite signature. Designation Thunderhead. Heavy shells. Do not stand still.",
+      "file": "audio/voice/r-es-02.mp3",
+      "clone": "sync-voice",
+      "enabled": false
+    },
+    {
+      "id": "r-es-03",
+      "speaker": "sync",
+      "event": "radio eliteSeen Kitewing",
+      "text": "Elite flier. Designation Kitewing.",
+      "file": "audio/voice/r-es-03.mp3",
+      "clone": "sync-voice",
+      "enabled": false
+    },
+    {
+      "id": "r-es-04",
+      "speaker": "mirren",
+      "event": "radio eliteSeen Broodmother",
+      "text": "That's a brood weaver. A big one. We're calling it the Broodmother.",
+      "file": "audio/voice/r-es-04.mp3",
+      "clone": "mirren-voice",
+      "enabled": false
+    },
+    {
+      "id": "r-es-05",
+      "speaker": "sync",
+      "event": "radio eliteSeen Shriek",
+      "text": "Elite flier. Designation Shriek. It hunts in the rain.",
+      "file": "audio/voice/r-es-05.mp3",
+      "clone": "sync-voice",
+      "enabled": false
+    },
+    {
+      "id": "r-es-06",
+      "speaker": "dax",
+      "event": "radio eliteSeen Kesh",
+      "text": "Kesh is in the tunnel ahead. Fast one. Let it come to you.",
+      "file": "audio/voice/r-es-06.mp3",
+      "clone": "dax-voice",
+      "filter": "aecho=0.8:0.6:45|95:0.3|0.18",
+      "enabled": false
+    },
+    {
+      "id": "r-es-07",
+      "speaker": "dax",
+      "event": "radio eliteSeen Vey",
+      "text": "Vey's the other one. It comes from behind while you watch Kesh.",
+      "file": "audio/voice/r-es-07.mp3",
+      "clone": "dax-voice",
+      "filter": "aecho=0.8:0.6:45|95:0.3|0.18",
+      "enabled": false
+    },
+    {
+      "id": "r-es-08",
+      "speaker": "sync",
+      "event": "radio eliteSeen Heartguard",
+      "text": "Elite signature at the heart. Designation Heartguard.",
+      "file": "audio/voice/r-es-08.mp3",
+      "clone": "sync-voice",
+      "enabled": false
+    },
+    {
+      "id": "r-ek-01",
+      "speaker": "vale",
+      "event": "radio eliteDown Ironjaw",
+      "text": "Ironjaw is down. That one's been on our boards for a week.",
+      "file": "audio/voice/r-ek-01.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "r-ek-02",
+      "speaker": "rook",
+      "event": "radio eliteDown Thunderhead",
+      "text": "Thunderhead's done! The whole yard heard that.",
+      "file": "audio/voice/r-ek-02.mp3",
+      "clone": "rook-voice",
+      "enabled": false
+    },
+    {
+      "id": "r-ek-03",
+      "speaker": "ada",
+      "event": "radio eliteDown Kitewing",
+      "text": "Kitewing's down. Who names these things?",
+      "file": "audio/voice/r-ek-03.mp3",
+      "clone": "ada-voice",
+      "enabled": false
+    },
+    {
+      "id": "r-ek-04",
+      "speaker": "mirren",
+      "event": "radio eliteDown Broodmother",
+      "text": "The Broodmother is dead. I'd give a lot to see inside her.",
+      "file": "audio/voice/r-ek-04.mp3",
+      "clone": "mirren-voice",
+      "enabled": false
+    },
+    {
+      "id": "r-ek-05",
+      "speaker": "vale",
+      "event": "radio eliteDown Shriek",
+      "text": "Shriek is down. The hill is quiet.",
+      "file": "audio/voice/r-ek-05.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "r-ek-06",
+      "speaker": "sync",
+      "event": "radio eliteDown Kesh",
+      "text": "Kesh eliminated.",
+      "file": "audio/voice/r-ek-06.mp3",
+      "clone": "sync-voice",
+      "enabled": false
+    },
+    {
+      "id": "r-ek-07",
+      "speaker": "sync",
+      "event": "radio eliteDown Vey",
+      "text": "Vey eliminated.",
+      "file": "audio/voice/r-ek-07.mp3",
+      "clone": "sync-voice",
+      "enabled": false
+    },
+    {
+      "id": "r-ek-08",
+      "speaker": "ada",
+      "event": "radio eliteDown Heartguard",
+      "text": "Heartguard's down. Keep going.",
+      "file": "audio/voice/r-ek-08.mp3",
+      "clone": "ada-voice",
+      "enabled": false
+    },
+    {
+      "id": "r-sd-1",
+      "speaker": "vale",
+      "event": "radio sideDone ",
+      "text": "Side task complete. The crew saw that, Ada.",
+      "file": "audio/voice/r-sd-1.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "r-sd-2",
+      "speaker": "rook",
+      "event": "radio sideDone ",
+      "text": "Nice. That one wasn't even on your list.",
+      "file": "audio/voice/r-sd-2.mp3",
+      "clone": "rook-voice",
+      "enabled": false
+    },
+    {
+      "id": "r-sd-3",
+      "speaker": "sync",
+      "event": "radio sideDone ",
+      "text": "Secondary objective complete.",
+      "file": "audio/voice/r-sd-3.mp3",
+      "clone": "sync-voice",
+      "enabled": false
+    },
+    {
+      "id": "r-sd-4",
+      "speaker": "vale",
+      "event": "radio sideDone ",
+      "text": "Logged. That one will matter later.",
+      "file": "audio/voice/r-sd-4.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "r-sm-1",
+      "speaker": "vale",
+      "event": "radio sideMissed ",
+      "text": "We've missed that one. Let it go and keep moving.",
+      "file": "audio/voice/r-sm-1.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "r-sm-2",
+      "speaker": "sync",
+      "event": "radio sideMissed ",
+      "text": "Secondary objective lost.",
+      "file": "audio/voice/r-sm-2.mp3",
+      "clone": "sync-voice",
+      "enabled": false
+    },
+    {
+      "id": "r-sm-3",
+      "speaker": "rook",
+      "event": "radio sideMissed ",
+      "text": "That's gone. Can't save everything, Ada.",
+      "file": "audio/voice/r-sm-3.mp3",
+      "clone": "rook-voice",
+      "enabled": false
+    },
+    {
+      "id": "r-rt-1",
+      "speaker": "sync",
+      "event": "radio retry ",
+      "text": "Sync restored. Resuming from the last checkpoint.",
+      "file": "audio/voice/r-rt-1.mp3",
+      "clone": "sync-voice",
+      "enabled": false
+    },
+    {
+      "id": "r-rt-2",
+      "speaker": "vale",
+      "event": "radio retry ",
+      "text": "You're back. Same ground, Ada. Do it better.",
+      "file": "audio/voice/r-rt-2.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "r-rt-3",
+      "speaker": "rook",
+      "event": "radio retry ",
+      "text": "Patched you up as best I could. Try not to do that again.",
+      "file": "audio/voice/r-rt-3.mp3",
+      "clone": "rook-voice",
+      "enabled": false
+    },
+    {
+      "id": "r-fz-1",
+      "speaker": "vale",
+      "event": "radio fastZone ",
+      "text": "That was fast. Keep that pace.",
+      "file": "audio/voice/r-fz-1.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "r-fz-2",
+      "speaker": "rook",
+      "event": "radio fastZone ",
+      "text": "Already? I haven't even finished my coffee.",
+      "file": "audio/voice/r-fz-2.mp3",
+      "clone": "rook-voice",
+      "enabled": false
+    },
+    {
+      "id": "r-fz-3",
+      "speaker": "sync",
+      "event": "radio fastZone ",
+      "text": "Sector cleared ahead of schedule.",
+      "file": "audio/voice/r-fz-3.mp3",
+      "clone": "sync-voice",
+      "enabled": false
+    },
+    {
+      "id": "r-ar-1",
+      "speaker": "rook",
+      "event": "radio armour ",
+      "text": "Your plating's in pieces, Ada! Get out of their reach!",
+      "file": "audio/voice/r-ar-1.mp3",
+      "clone": "rook-voice",
+      "enabled": false
+    },
+    {
+      "id": "r-ar-2",
+      "speaker": "vale",
+      "event": "radio armour ",
+      "text": "Your armour is failing. Pull back and break contact.",
+      "file": "audio/voice/r-ar-2.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "r-ar-3",
+      "speaker": "rook",
+      "event": "radio armour ",
+      "text": "I can see daylight through your hull on the feed. Move!",
+      "file": "audio/voice/r-ar-3.mp3",
+      "clone": "rook-voice",
+      "enabled": false
+    },
+    {
+      "id": "r-dx-07-1",
+      "speaker": "dax",
+      "event": "radio dax s07-signal-hill",
+      "text": "...turn back... the hill is listening...",
+      "file": "audio/voice/r-dx-07-1.mp3",
+      "clone": "dax-voice",
+      "filter": "aecho=0.8:0.6:45|95:0.3|0.18",
+      "enabled": false
+    },
+    {
+      "id": "r-dx-07-2",
+      "speaker": "dax",
+      "event": "radio dax s07-signal-hill",
+      "text": "...don't light the relay... it hears everything you send...",
+      "file": "audio/voice/r-dx-07-2.mp3",
+      "clone": "dax-voice",
+      "filter": "aecho=0.8:0.6:45|95:0.3|0.18",
+      "enabled": false
+    },
+    {
+      "id": "r-dx-08-1",
+      "speaker": "dax",
+      "event": "radio dax s08-burrows",
+      "text": "Left tunnel, Ada. The right one is a throat.",
+      "file": "audio/voice/r-dx-08-1.mp3",
+      "clone": "dax-voice",
+      "filter": "aecho=0.8:0.6:45|95:0.3|0.18",
+      "enabled": false
+    },
+    {
+      "id": "r-dx-08-2",
+      "speaker": "dax",
+      "event": "radio dax s08-burrows",
+      "text": "The miners are under the next shelf. I can hear them breathing.",
+      "file": "audio/voice/r-dx-08-2.mp3",
+      "clone": "dax-voice",
+      "filter": "aecho=0.8:0.6:45|95:0.3|0.18",
+      "enabled": false
+    },
+    {
+      "id": "r-dx-09-1",
+      "speaker": "dax",
+      "event": "radio dax s09-the-scar",
+      "text": "Don't let them see the bore. They know what it's for.",
+      "file": "audio/voice/r-dx-09-1.mp3",
+      "clone": "dax-voice",
+      "filter": "aecho=0.8:0.6:45|95:0.3|0.18",
+      "enabled": false
+    },
+    {
+      "id": "r-dx-09-2",
+      "speaker": "dax",
+      "event": "radio dax s09-the-scar",
+      "text": "It's afraid of you now. That's worse.",
+      "file": "audio/voice/r-dx-09-2.mp3",
+      "clone": "dax-voice",
+      "filter": "aecho=0.8:0.6:45|95:0.3|0.18",
+      "enabled": false
+    },
+    {
+      "id": "r-dx-10-1",
+      "speaker": "dax",
+      "event": "radio dax s10-hive-heart",
+      "text": "I'm here, Ada. Close. Keep going.",
+      "file": "audio/voice/r-dx-10-1.mp3",
+      "clone": "dax-voice",
+      "filter": "aecho=0.8:0.6:45|95:0.3|0.18",
+      "enabled": false
+    },
+    {
+      "id": "r-dx-10-2",
+      "speaker": "dax",
+      "event": "radio dax s10-hive-heart",
+      "text": "It's using my voice. After this, don't trust anything that sounds like me.",
+      "file": "audio/voice/r-dx-10-2.mp3",
+      "clone": "dax-voice",
+      "filter": "aecho=0.8:0.6:45|95:0.3|0.18",
+      "enabled": false
     }
   ]
 }

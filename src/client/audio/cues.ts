@@ -102,10 +102,11 @@ export function lineFor(e: GameEvent, c: StoryContext): { id: string; bark: bool
     case 'bossDown': return { id: 'boss-down', bark: false }
     case 'missionComplete': return c.level ? { id: `${c.missionId}-win`, bark: false } : c.missionId === 'm2-hive' ? null : { id: 'win', bark: false }
     case 'zoneDone': return c.level ? { id: `${c.missionId}-${e.id}`, bark: false } : null // [STORY-5] the next zone's brief
-    case 'elite': return { id: 'story-elite', bark: false }
-    case 'allyHit': return { id: 'story-ally-hit', bark: true }
-    case 'allyDown': return { id: 'story-ally-down', bark: false }
-    case 'sideDone': return { id: 'story-side', bark: true }
+    // [STY-6] in a story level the reactive radio (client/radio.ts) answers these by name; elsewhere the generic lines
+    case 'elite': return c.level ? null : { id: 'story-elite', bark: false }
+    case 'allyHit': return c.level ? null : { id: 'story-ally-hit', bark: true }
+    case 'allyDown': return c.level ? null : { id: 'story-ally-down', bark: false }
+    case 'sideDone': return c.level ? null : { id: 'story-side', bark: true }
     case 'missionFailed': return { id: 'fail', bark: false }
     case 'overdriveStart': return { id: 'sync-overdrive', bark: true }
     case 'overheat': return { id: 'sync-overheat', bark: true }

@@ -251,6 +251,28 @@ for (const L of levels) {
   }
 }
 
+// [STY-6] the reactive radio: every named ally and elite has its lines, every line a voice
+{
+  type L = { id: string; who: string; text: string }
+  const r = (storyJson as unknown as { radio: Record<string, Record<string, L> | L[] | Record<string, L[]>>; speakers: Record<string, unknown> })
+  const voices = new Map((audioJson.voice as { id: string; text: string }[]).map((v) => [v.id, v]))
+  const all: L[] = []
+  for (const [kind, set] of Object.entries(r.radio)) {
+    if (kind === 'dax') { for (const [lid, lines] of Object.entries(set as Record<string, L[]>)) { if (!levels.some((l) => l.id === lid)) fail(`radio dax: no level ${lid}`); all.push(...lines) } }
+    else all.push(...(Array.isArray(set) ? set : Object.values(set as Record<string, L>)))
+  }
+  for (const l of all) {
+    if (!r.speakers[l.who]) fail(`radio ${l.id}: no speaker ${l.who}`)
+    const v = voices.get(l.id)
+    if (!v) fail(`radio ${l.id}: no voice entry in audio.json (run node tools/audio/story-voices.mjs)`)
+    else if (v.text !== l.text) fail(`radio ${l.id}: audio.json's text differs from story.json`)
+  }
+  const named = (key: 'ally' | 'elite') => { const out = new Set<string>(); const walk = (o: unknown): void => { if (Array.isArray(o)) o.forEach(walk); else if (o && typeof o === 'object') { const x = o as Record<string, unknown>; if (x[key] && typeof x[key] === 'object') out.add((x[key] as { name: string }).name); Object.values(x).forEach(walk) } }; walk(levels); return out }
+  const rr = r.radio as unknown as Record<string, Record<string, L>>
+  for (const a of named('ally')) if (!rr.allyHit[a] || !rr.allyDown[a]) fail(`radio: ally ${a} has no under-fire or lost line`)
+  for (const e of named('elite')) if (!rr.eliteSeen[e] || !rr.eliteDown[e]) fail(`radio: elite ${e} has no seen or killed line`)
+}
+
 for (const w of warnings) console.log(`warning: ${w}`)
 if (errors.length) {
   for (const e of errors) console.log(`FAIL: ${e}`)

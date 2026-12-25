@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// [STY-5] Keep src/data/audio.json's voice list in step with src/data/story.json: one entry per briefing and debrief
+// [STY-5] Keep src/data/audio.json's voice list in step with src/data/story.json: one entry per briefing, debrief and radio
 // line (same id, speaker and text, cloned from the speaker's reference take) and one reference take per speaker
 // (designed from its description). New entries start disabled; gen-audio.mjs makes them and --enable turns them on.
 //   node tools/audio/story-voices.mjs [--check]   --check only reports what is out of step (exit 1)
@@ -26,6 +26,10 @@ export function storyVoices(story, existing = []) {
   }
   for (const [lv, lines] of Object.entries(story.briefings)) for (const l of lines) out.push(line('briefing', lv, l))
   for (const [lv, lines] of Object.entries(story.debriefs)) for (const l of lines) out.push(line('debrief', lv, l))
+  for (const [kind, set] of Object.entries(story.radio ?? {})) { // [STY-6] the reactive radio
+    if (kind === 'dax') { for (const [lv, lines] of Object.entries(set)) for (const l of lines) out.push(line('radio dax', lv, l)); continue }
+    for (const [key, l] of Array.isArray(set) ? set.map((x) => ['', x]) : Object.entries(set)) out.push(line(`radio ${kind}`, key, l))
+  }
   return out
 }
 

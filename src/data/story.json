@@ -679,5 +679,335 @@
         "text": "SYNC? ... SYNC."
       }
     ]
+  },
+  "radio": {
+    "allyHit": {
+      "Relay Mast": {
+        "id": "r-ah-01",
+        "who": "vale",
+        "text": "The relay mast is taking hits, Ada. Without it we can't land."
+      },
+      "Evac Convoy": {
+        "id": "r-ah-02",
+        "who": "vale",
+        "text": "The convoy's under fire. Get between them and the swarm."
+      },
+      "Rescue Lifter": {
+        "id": "r-ah-03",
+        "who": "rook",
+        "text": "The rescue lifter's getting chewed up. Keep them off her!"
+      },
+      "Alpha Crew": {
+        "id": "r-ah-04",
+        "who": "vale",
+        "text": "Alpha Crew's shelter is buckling. They need you there now."
+      },
+      "Bravo Crew": {
+        "id": "r-ah-05",
+        "who": "vale",
+        "text": "Bravo Crew is calling for help. Their walls won't hold."
+      },
+      "Rook's Crew": {
+        "id": "r-ah-06",
+        "who": "rook",
+        "text": "That's my crew they're hitting! Ada, please!"
+      },
+      "Engineer Walker": {
+        "id": "r-ah-07",
+        "who": "rook",
+        "text": "The walker's leg is hit. She won't climb much more of that."
+      },
+      "Long-range Relay": {
+        "id": "r-ah-08",
+        "who": "vale",
+        "text": "The long-range relay is taking fire. It's our only call to the fleet."
+      },
+      "Trapped Miners": {
+        "id": "r-ah-09",
+        "who": "mirren",
+        "text": "The miners' shelter is cracking. They can hear it coming through."
+      },
+      "Siege Bore": {
+        "id": "r-ah-10",
+        "who": "rook",
+        "text": "The siege bore's hull is breaching! Keep them off the drill!"
+      }
+    },
+    "allyDown": {
+      "Relay Mast": {
+        "id": "r-ad-01",
+        "who": "vale",
+        "text": "The relay mast is down. The Meridian is flying blind."
+      },
+      "Evac Convoy": {
+        "id": "r-ad-02",
+        "who": "vale",
+        "text": "We've lost the convoy. Sunny's channel is just static."
+      },
+      "Rescue Lifter": {
+        "id": "r-ad-03",
+        "who": "vale",
+        "text": "The rescue lifter is down. Nobody's getting out on that one."
+      },
+      "Alpha Crew": {
+        "id": "r-ad-04",
+        "who": "vale",
+        "text": "We've lost Alpha Crew. Eleven people, Ada."
+      },
+      "Bravo Crew": {
+        "id": "r-ad-05",
+        "who": "vale",
+        "text": "Bravo Crew is gone. I heard them on the channel to the end."
+      },
+      "Rook's Crew": {
+        "id": "r-ad-06",
+        "who": "rook",
+        "text": "My crew. They're gone. Just... keep going."
+      },
+      "Engineer Walker": {
+        "id": "r-ad-07",
+        "who": "rook",
+        "text": "The walker's down. That was the last one with all its legs."
+      },
+      "Long-range Relay": {
+        "id": "r-ad-08",
+        "who": "vale",
+        "text": "The long-range relay is gone. Nobody is coming now."
+      },
+      "Trapped Miners": {
+        "id": "r-ad-09",
+        "who": "vale",
+        "text": "The miners are gone. The shelter caved in."
+      },
+      "Siege Bore": {
+        "id": "r-ad-10",
+        "who": "rook",
+        "text": "The bore is dead. There's no way through the wall now."
+      }
+    },
+    "eliteSeen": {
+      "Ironjaw": {
+        "id": "r-es-01",
+        "who": "sync",
+        "text": "Elite signature. Designation Ironjaw. Its shield holds from the front."
+      },
+      "Thunderhead": {
+        "id": "r-es-02",
+        "who": "sync",
+        "text": "Elite signature. Designation Thunderhead. Heavy shells. Do not stand still."
+      },
+      "Kitewing": {
+        "id": "r-es-03",
+        "who": "sync",
+        "text": "Elite flier. Designation Kitewing."
+      },
+      "Broodmother": {
+        "id": "r-es-04",
+        "who": "mirren",
+        "text": "That's a brood weaver. A big one. We're calling it the Broodmother."
+      },
+      "Shriek": {
+        "id": "r-es-05",
+        "who": "sync",
+        "text": "Elite flier. Designation Shriek. It hunts in the rain."
+      },
+      "Kesh": {
+        "id": "r-es-06",
+        "who": "dax",
+        "text": "Kesh is in the tunnel ahead. Fast one. Let it come to you."
+      },
+      "Vey": {
+        "id": "r-es-07",
+        "who": "dax",
+        "text": "Vey's the other one. It comes from behind while you watch Kesh."
+      },
+      "Heartguard": {
+        "id": "r-es-08",
+        "who": "sync",
+        "text": "Elite signature at the heart. Designation Heartguard."
+      }
+    },
+    "eliteDown": {
+      "Ironjaw": {
+        "id": "r-ek-01",
+        "who": "vale",
+        "text": "Ironjaw is down. That one's been on our boards for a week."
+      },
+      "Thunderhead": {
+        "id": "r-ek-02",
+        "who": "rook",
+        "text": "Thunderhead's done! The whole yard heard that."
+      },
+      "Kitewing": {
+        "id": "r-ek-03",
+        "who": "ada",
+        "text": "Kitewing's down. Who names these things?"
+      },
+      "Broodmother": {
+        "id": "r-ek-04",
+        "who": "mirren",
+        "text": "The Broodmother is dead. I'd give a lot to see inside her."
+      },
+      "Shriek": {
+        "id": "r-ek-05",
+        "who": "vale",
+        "text": "Shriek is down. The hill is quiet."
+      },
+      "Kesh": {
+        "id": "r-ek-06",
+        "who": "sync",
+        "text": "Kesh eliminated."
+      },
+      "Vey": {
+        "id": "r-ek-07",
+        "who": "sync",
+        "text": "Vey eliminated."
+      },
+      "Heartguard": {
+        "id": "r-ek-08",
+        "who": "ada",
+        "text": "Heartguard's down. Keep going."
+      }
+    },
+    "sideDone": [
+      {
+        "id": "r-sd-1",
+        "who": "vale",
+        "text": "Side task complete. The crew saw that, Ada."
+      },
+      {
+        "id": "r-sd-2",
+        "who": "rook",
+        "text": "Nice. That one wasn't even on your list."
+      },
+      {
+        "id": "r-sd-3",
+        "who": "sync",
+        "text": "Secondary objective complete."
+      },
+      {
+        "id": "r-sd-4",
+        "who": "vale",
+        "text": "Logged. That one will matter later."
+      }
+    ],
+    "sideMissed": [
+      {
+        "id": "r-sm-1",
+        "who": "vale",
+        "text": "We've missed that one. Let it go and keep moving."
+      },
+      {
+        "id": "r-sm-2",
+        "who": "sync",
+        "text": "Secondary objective lost."
+      },
+      {
+        "id": "r-sm-3",
+        "who": "rook",
+        "text": "That's gone. Can't save everything, Ada."
+      }
+    ],
+    "retry": [
+      {
+        "id": "r-rt-1",
+        "who": "sync",
+        "text": "Sync restored. Resuming from the last checkpoint."
+      },
+      {
+        "id": "r-rt-2",
+        "who": "vale",
+        "text": "You're back. Same ground, Ada. Do it better."
+      },
+      {
+        "id": "r-rt-3",
+        "who": "rook",
+        "text": "Patched you up as best I could. Try not to do that again."
+      }
+    ],
+    "fastZone": [
+      {
+        "id": "r-fz-1",
+        "who": "vale",
+        "text": "That was fast. Keep that pace."
+      },
+      {
+        "id": "r-fz-2",
+        "who": "rook",
+        "text": "Already? I haven't even finished my coffee."
+      },
+      {
+        "id": "r-fz-3",
+        "who": "sync",
+        "text": "Sector cleared ahead of schedule."
+      }
+    ],
+    "armour": [
+      {
+        "id": "r-ar-1",
+        "who": "rook",
+        "text": "Your plating's in pieces, Ada! Get out of their reach!"
+      },
+      {
+        "id": "r-ar-2",
+        "who": "vale",
+        "text": "Your armour is failing. Pull back and break contact."
+      },
+      {
+        "id": "r-ar-3",
+        "who": "rook",
+        "text": "I can see daylight through your hull on the feed. Move!"
+      }
+    ],
+    "dax": {
+      "s07-signal-hill": [
+        {
+          "id": "r-dx-07-1",
+          "who": "dax",
+          "text": "...turn back... the hill is listening..."
+        },
+        {
+          "id": "r-dx-07-2",
+          "who": "dax",
+          "text": "...don't light the relay... it hears everything you send..."
+        }
+      ],
+      "s08-burrows": [
+        {
+          "id": "r-dx-08-1",
+          "who": "dax",
+          "text": "Left tunnel, Ada. The right one is a throat."
+        },
+        {
+          "id": "r-dx-08-2",
+          "who": "dax",
+          "text": "The miners are under the next shelf. I can hear them breathing."
+        }
+      ],
+      "s09-the-scar": [
+        {
+          "id": "r-dx-09-1",
+          "who": "dax",
+          "text": "Don't let them see the bore. They know what it's for."
+        },
+        {
+          "id": "r-dx-09-2",
+          "who": "dax",
+          "text": "It's afraid of you now. That's worse."
+        }
+      ],
+      "s10-hive-heart": [
+        {
+          "id": "r-dx-10-1",
+          "who": "dax",
+          "text": "I'm here, Ada. Close. Keep going."
+        },
+        {
+          "id": "r-dx-10-2",
+          "who": "dax",
+          "text": "It's using my voice. After this, don't trust anything that sounds like me."
+        }
+      ]
+    }
   }
 }

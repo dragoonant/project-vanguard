@@ -355,6 +355,14 @@ Owner via the hub, 2026-12-25 ("Do it"; "Both are ready"). Data: `src/data/story
 - **STY-5** Voices. Every briefing and debrief line is an audio.json voice entry with the same id, speaker and text, cloned (Qwen3-TTS `qwen-clone`) from its speaker's one designed reference take (`<who>-voice`; Vale's is her epilogue), so a character sounds the same on every line. A cloned line whose take is missing is skipped, never designed afresh. Dax is filtered as a voice under the Bloom (a short echo), the Sovereign as many voices at once (chorus and echo). `node tools/audio/story-voices.mjs` keeps audio.json in step with story.json; `--check` fails if they differ.
 - **AUD-9** Cloned lines. `buildVoiceJob` sends a cloned entry to `qwen-clone` with the reference take as a data URL and its transcript; an entry's `filter` is applied before the radio band.
 
+## 27. The Sync, phase 2: the reactive radio (STY) - client, D32
+
+Owner via the hub, 2026-12-25 ("Start phase 2"). Lines: the `radio` block of story.json; logic: `src/client/radio.ts` (pure, clock passed in).
+
+- **STY-6** In a story level the radio answers what happens: an ally under fire (the first time it drops below 50% of its armour, once a run) and an ally lost, each by the ally's name; a side objective done or missed (their lines take turns); an elite seen and the same elite killed, by name; low armour (once a run; it replaces the arena's armour line in story levels; SYNC's own warning stays); a checkpoint retry; a zone cleared fast (under 45% of its share of the level's par, never the last zone). In levels 7-10 Dax breaks in on the program band: his first line 20 s into the level, his second after the first zone done. The generic `story-*` lines stay for the arenas only.
+- **STY-7** At most one reactive line every 8 s; none starts while a beat is on the radio or during a boss's warning (a hive's tell, for its seconds plus 0.6 s; a boss phase change, 3 s), and a reactive line on air when a boss's tell starts is cut. A line that cannot play waits: an ally lost or a retry up to 10 s, low armour and an elite killed 8 s, an elite seen 6 s, an ally under fire 4 s, Dax 30 s, sides 8 s, a fast zone 12 s; a more important waiting line takes the slot from a less important one.
+- **STY-8** Every radio line is a voice entry like the briefings (STY-5), cloned from its speaker's take; the subtitle names the band (PROGRAM BAND for Dax).
+
 ## 16. Rulings log
 
 - RULING: HNG-4 | The SKIRMISHER kit flies the VANGUARD rig, slimmed and refinished | Its Hunyuan model from the A2 concept is queued under D15; the kit's numbers and play come first.
@@ -422,5 +430,7 @@ Owner via the hub, 2026-12-25 ("Do it"; "Both are ready"). Data: `src/data/story
 - RULING: STY-1 | The Sovereign's portrait is the black HALBERD frame's head overgrown by the Bloom | The Sovereign speaks through a captured frame in the story; it has no face of its own.
 - RULING: STY-5 | New voice entries start disabled and are enabled only once their file exists | A line with no file falls back to its reading time, never to silence mid-scene.
 
+- RULING: STY-6 | Side objectives get turn-taking lines, not one line per side | Thirty sides with two outcomes each would be 60 lines that each play once; the HUD already names the side.
+- RULING: STY-6 | In the Burrows Dax calls the two elites (Kesh and Vey) | The pitch has Dax guiding Ada through the tunnels; his calls are his help, or his herding.
 ## Sources
 `docs/research/02-design-brief.md` (2026-12-22, sections 2, 3, 5, 7); the owner's decisions D1-D4 of 2026-12-22; 3d-game-generation `rules.md`, `recipe.md` section 11; tabletop-kb `virtually-off.md`.
