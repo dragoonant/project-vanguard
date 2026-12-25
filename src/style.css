@@ -387,3 +387,59 @@ body[data-screen='pause'] .comms, body[data-screen='end'] .comms { display: none
 .end-rank[data-rank='C'] { color: var(--filament-dim); text-shadow: none; }
 .hub-sorties { max-height: 46vh; overflow-y: auto; padding-right: 4px; }
 .hub-sorties button { padding-top: 7px; padding-bottom: 7px; }
+
+/* ---- D31 The Sync: the ops-table briefing and the debrief (STY-1, STY-4) ---- */
+.layer.briefing { flex-direction: column; justify-content: flex-end; gap: 14px; padding: 4dvh 4vw 3dvh; background: radial-gradient(ellipse at 50% 42%, rgba(40, 30, 16, 0.55), rgba(8, 9, 11, 0.94) 70%), rgba(8, 9, 11, 0.6); backdrop-filter: blur(4px); cursor: pointer; }
+.bp-table { position: absolute; left: 50%; top: 9dvh; width: min(46vw, 680px); height: 48dvh; transform: translateX(-50%) perspective(900px) rotateX(28deg); transform-origin: 50% 70%; border: 1px solid rgba(224, 163, 71, 0.28); background: repeating-linear-gradient(0deg, rgba(224, 163, 71, 0.05) 0 1px, transparent 1px 22px), repeating-linear-gradient(90deg, rgba(224, 163, 71, 0.05) 0 1px, transparent 1px 22px), rgba(14, 12, 9, 0.7); box-shadow: 0 0 60px rgba(224, 163, 71, 0.12) inset, 0 30px 60px rgba(0, 0, 0, 0.6); pointer-events: none; }
+.bp-head { position: absolute; left: 4vw; top: 4dvh; pointer-events: none; }
+.bp-head h2 { margin: 4px 0 0; font-size: clamp(22px, 3vw, 34px); letter-spacing: 0.16em; font-weight: 600; }
+.bp-stage { position: relative; display: flex; justify-content: space-between; align-items: flex-end; width: 100%; min-height: 0; pointer-events: none; }
+.bp-portrait { width: clamp(150px, 19vw, 260px); opacity: 0.42; filter: saturate(0.4) brightness(0.7); transform: translateY(6px) scale(0.96); transition: opacity 0.25s, filter 0.25s, transform 0.25s; }
+.bp-portrait.speaking { opacity: 1; filter: none; transform: none; }
+.bp-portrait.empty { visibility: hidden; }
+.bp-portrait.enter { animation: bp-enter 0.35s ease-out both; }
+@keyframes bp-enter { from { opacity: 0; transform: translateY(14px); } }
+.bp-frame { position: relative; aspect-ratio: 4 / 5; overflow: hidden; border: 1px solid rgba(224, 163, 71, 0.55); background: #0e0f12; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 12px 30px rgba(0, 0, 0, 0.55); }
+.bp-portrait.speaking .bp-frame { border-color: var(--filament); box-shadow: 0 0 22px rgba(224, 163, 71, 0.35), 0 12px 30px rgba(0, 0, 0, 0.55); }
+.bp-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bp-frame::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.16) 0 1px, transparent 1px 3px), linear-gradient(180deg, transparent 60%, rgba(8, 9, 11, 0.55)); pointer-events: none; }
+.bp-glyph { display: none; position: absolute; inset: 18%; border-radius: 50%; border: 2px solid var(--bloom); box-shadow: 0 0 24px rgba(95, 243, 224, 0.5), 0 0 0 10px rgba(95, 243, 224, 0.08) inset; }
+.bp-glyph::after { content: ''; position: absolute; inset: 34%; border-radius: 50%; background: var(--bloom); box-shadow: 0 0 18px var(--bloom); }
+.bp-portrait.glyph img { display: none; }
+.bp-portrait.glyph .bp-glyph { display: block; }
+.bp-portrait.speaking.glyph .bp-glyph { animation: bp-pulse 1.4s ease-in-out infinite; }
+@keyframes bp-pulse { 50% { box-shadow: 0 0 40px rgba(95, 243, 224, 0.8), 0 0 0 10px rgba(95, 243, 224, 0.15) inset; } }
+.bp-plate { margin-top: 6px; padding: 4px 8px; border-left: 2px solid var(--filament); background: rgba(10, 11, 13, 0.7); }
+.bp-portrait.right .bp-plate { border-left: 0; border-right: 2px solid var(--filament); text-align: right; }
+.bp-portrait[data-who='sync'] .bp-plate, .bp-portrait[data-who='dax'] .bp-plate, .bp-portrait[data-who='sovereign'] .bp-plate { border-color: var(--bloom); }
+.bp-name { font-size: 14px; letter-spacing: 0.14em; font-weight: 600; }
+.bp-role { font-size: 10px; letter-spacing: 0.24em; color: var(--filament); }
+.bp-line { position: relative; width: min(820px, 92vw); margin: 0 auto; padding: 12px 18px 14px; border-top: 1px solid rgba(224, 163, 71, 0.45); background: linear-gradient(180deg, rgba(10, 11, 13, 0.88), rgba(10, 11, 13, 0.7)); pointer-events: none; }
+.bp-who { font-size: 11px; letter-spacing: 0.3em; color: var(--filament); }
+[data-speaker='sync'] .bp-who, [data-speaker='dax'] .bp-who, [data-speaker='sovereign'] .bp-who { color: var(--bloom); }
+.bp-text { margin: 6px 0 0; font-size: clamp(16px, 1.6vw, 20px); line-height: 1.4; font-family: system-ui, sans-serif; }
+.bp-text.in { animation: bp-text 0.3s ease-out both; }
+@keyframes bp-text { from { opacity: 0; transform: translateY(4px); } }
+.bp-count { position: absolute; right: 14px; top: 10px; font-size: 10px; letter-spacing: 0.2em; color: var(--filament-dim); }
+.bp-nav.menu { margin-top: 0; gap: 18px; justify-content: center; align-self: center; }
+.bp-nav button { min-width: 0; }
+.debrief { position: absolute; right: 2.5vw; bottom: 3dvh; width: min(600px, 50vw); display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 14px 12px; border: 1px solid rgba(224, 163, 71, 0.3); background: rgba(8, 9, 11, 0.88); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6); }
+.debrief[hidden] { display: none; }
+.debrief > .kicker { align-self: flex-start; }
+.debrief .bp-stage { padding: 0 4px; }
+.debrief .bp-portrait { width: clamp(84px, 9vw, 132px); }
+.debrief .bp-line { width: auto; margin: 0; }
+.debrief .bp-nav.menu { align-self: flex-end; }
+@media (prefers-reduced-motion: reduce) { .bp-portrait.enter, .bp-text.in, .bp-portrait.speaking.glyph .bp-glyph { animation: none; } }
+@media (max-height: 560px), (max-width: 720px) {
+  .layer.briefing { padding: 2dvh 3vw 2dvh; gap: 8px; }
+  .bp-table { top: 12dvh; width: 60vw; height: 36dvh; }
+  .bp-portrait { width: clamp(96px, 22vw, 150px); }
+  .bp-head { top: 2dvh; }
+  .bp-nav button { min-width: 120px; padding-top: 6px; padding-bottom: 6px; }
+  .debrief { left: 3vw; right: 3vw; width: auto; bottom: 1.5dvh; }
+  .debrief .bp-stage { display: none; }
+  #end.debriefing .menu:not(.bp-nav) { visibility: hidden; }
+  .bp-name { font-size: 11px; letter-spacing: 0.08em; }
+  .bp-role { font-size: 9px; letter-spacing: 0.12em; }
+}

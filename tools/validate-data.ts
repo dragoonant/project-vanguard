@@ -5,6 +5,7 @@ import missionsJson from '../src/data/missions.json' with { type: 'json' }
 import partsJson from '../src/data/parts.json' with { type: 'json' }
 import audioJson from '../src/data/audio.json' with { type: 'json' }
 import levelsJson from '../src/data/levels.json' with { type: 'json' }
+import storyJson from '../src/data/story.json' with { type: 'json' }
 import { buildNav, depth, inner } from '../src/engine/nav.ts'
 import type { LevelDef } from '../src/engine/types.ts'
 import { ENEMY_KINDS } from '../src/engine/types.ts'
@@ -210,6 +211,41 @@ for (const L of levels) {
       if (z) for (const t of sd.targets) {
         if (!inZone(z.id, t.x, t.z, 2.5)) fail(at(`side ${sd.id} target ${t.x},${t.z} is not 2.5 m inside ${z.id}`))
         for (const p of z.pillars) if (Math.hypot(t.x - p.x, t.z - p.z) < p.r + tuning.nest.radius + 1) fail(at(`side ${sd.id} target ${t.x},${t.z} is inside pillar ${p.x},${p.z}`))
+      }
+    }
+  }
+}
+
+// [STY-1, STY-3, STY-5] the briefing and debrief script: its speakers, portraits, flags and voices
+{
+  type Line = { id: string; who: string; text: string; if?: { flag?: string; side?: string } }
+  const st = storyJson as unknown as { speakers: Record<string, { portrait: string; voice: { ref: string } }>; flags: Record<string, { level: string; side: string }>; briefings: Record<string, Line[]>; debriefs: Record<string, Line[]> }
+  const voices = new Map((audioJson.voice as { id: string; speaker?: string; text: string; clone?: string }[]).map((v) => [v.id, v]))
+  for (const [who, sp] of Object.entries(st.speakers)) {
+    if (sp.portrait && !existsSync(new URL(`../public/${sp.portrait}`, import.meta.url))) fail(`story: ${who}'s portrait ${sp.portrait} is missing`)
+    if (!voices.has(sp.voice.ref)) fail(`story: ${who}'s reference take ${sp.voice.ref} is not in audio.json`)
+  }
+  const lvById = new Map(levels.map((l) => [l.id, l]))
+  for (const [name, f] of Object.entries(st.flags)) {
+    const L = lvById.get(f.level)
+    if (!L) fail(`story flag ${name}: no level ${f.level}`)
+    else if (!L.sides.some((x) => x.id === f.side)) fail(`story flag ${name}: ${f.level} has no side ${f.side}`)
+  }
+  const ids = new Set<string>()
+  for (const [kind, book] of [['briefing', st.briefings], ['debrief', st.debriefs]] as const) {
+    for (const L of levels) if (!book[L.id]?.length) fail(`story: level ${L.id} has no ${kind}`)
+    for (const [lid, lines] of Object.entries(book)) {
+      const L = lvById.get(lid)
+      if (!L) fail(`story ${kind}: no level ${lid}`)
+      for (const l of lines) {
+        if (ids.has(l.id)) fail(`story: line ${l.id} is used twice`)
+        ids.add(l.id)
+        if (!st.speakers[l.who]) fail(`story ${l.id}: no speaker ${l.who}`)
+        if (l.if?.flag && !st.flags[l.if.flag]) fail(`story ${l.id}: no flag ${l.if.flag}`)
+        if (l.if?.side && L && !L.sides.some((x) => x.id === l.if!.side)) fail(`story ${l.id}: ${lid} has no side ${l.if.side}`)
+        const v = voices.get(l.id)
+        if (!v) fail(`story ${l.id}: no voice entry in audio.json (run node tools/audio/story-voices.mjs)`)
+        else if (v.text !== l.text || v.speaker !== l.who) fail(`story ${l.id}: audio.json's text or speaker differs from story.json (run node tools/audio/story-voices.mjs)`)
       }
     }
   }

@@ -48,7 +48,14 @@ export function buildMusicJob(m, reroll = 0) {
   }
 }
 
-export function buildVoiceJob(v, reroll = 0) {
+/**
+ * A voice line. With `clone` (the id of another voice entry, its reference take) and that take in `refs`
+ * ({ [id]: { ref: data URL, text } }), the line is cloned from it with qwen-clone so a character keeps one voice
+ * (KB local-ai-studios: design once, then clone); otherwise it is designed from `voiceDesign`.
+ */
+export function buildVoiceJob(v, reroll = 0, refs = {}) {
+  const r = v.clone ? refs[v.clone] : undefined
+  if (r) return { mode: 'voice', model: 'qwen-clone', text: v.text, language: 'English', ref: r.ref, refText: r.text, temperature: 0.7, seed: seedOf(v.id, reroll) }
   return {
     mode: 'voice',
     model: 'qwen-design',
@@ -65,7 +72,7 @@ export function buildVoiceJob(v, reroll = 0) {
  * files exists (unless `force`). `only` is a Set of ids (sound id, music state, voice id) or null; `kind` is sfx|music|voice or null;
  * `reroll` (with `force`) offsets every seed for another take.
  */
-export function planAudio(manifest, { only = null, kind = null, force = false, reroll = 0 } = {}, exists = () => false) {
+export function planAudio(manifest, { only = null, kind = null, force = false, reroll = 0, refs = {}, skipped = [] } = {}, exists = () => false) {
   const jobs = []
   const add = (k, id, body, files, extra = {}) => {
     if (kind && kind !== k) return
@@ -76,7 +83,13 @@ export function planAudio(manifest, { only = null, kind = null, force = false, r
   }
   for (const s of manifest.sounds) add('sfx', s.id, buildSfxJob(s, reroll), s.files, { loop: !!s.loop })
   for (const m of manifest.music) add('music', m.state, buildMusicJob(m, reroll), [m.file])
-  for (const v of manifest.voice) add('voice', v.id, buildVoiceJob(v, reroll), [v.file])
+  for (const v of manifest.voice) {
+    if (v.clone && !refs[v.clone]) { // never design a stand-in voice for a cloned line: wait for its reference take
+      if ((!kind || kind === 'voice') && (!only || only.has(v.id)) && (force || !exists(v.file))) skipped.push(v.id)
+      continue
+    }
+    add('voice', v.id, buildVoiceJob(v, reroll, refs), [v.file], v.filter ? { filter: v.filter } : {})
+  }
   return jobs
 }
 
@@ -88,9 +101,9 @@ export function knownIds(manifest) {
 const VOICE_RADIO = 'highpass=f=250,lowpass=f=3800,acompressor=threshold=-18dB:ratio=4:attack=5:release=60,alimiter=limit=0.9'
 
 /** ffmpeg arguments that turn a downloaded FLAC/WAV into the manifest's mp3. Voice gets the radio band and compression. */
-export function convertArgs(kind, input, output) {
+export function convertArgs(kind, input, output, filter = '') {
   const a = ['-y', '-hide_banner', '-loglevel', 'error', '-i', input]
-  if (kind === 'voice') a.push('-af', VOICE_RADIO)
+  if (kind === 'voice') a.push('-af', filter ? `${filter},${VOICE_RADIO}` : VOICE_RADIO) // a speaker's own effect (an echo, a chorus) goes before the radio band
   a.push('-ac', kind === 'music' ? '2' : '1', '-ar', '44100', '-c:a', 'libmp3lame', '-q:a', kind === 'music' ? '5' : '4', output)
   return a
 }

@@ -24,11 +24,25 @@ const fly = (page: Page, until: string, steps = 60) => page.evaluate(({ until, s
   return { status: pv.state().status, zone: pv.state().level?.zone ?? -1 }
 }, { until, steps })
 
-test('D30 (LVL-6..10, OBJ-13, CMP-8): STORY flies level 1 with its own scenery, the fly-in and the story HUD; a gate opens; the win pays a rank and opens level 2', async ({ page }) => {
+test('D30 + D31 (LVL-6..10, OBJ-13, CMP-8, STY-1, STY-4): STORY briefs level 1 at the ops table, flies it with its own scenery and HUD; the win pays a rank, the debrief plays over it, level 2 opens', async ({ page }) => {
   const errors = errorsOf(page)
   await fresh(page)
   await expect(page.getByRole('button', { name: /^STORY/ })).toContainText('Level 01 · Landfall')
   await page.getByRole('button', { name: /^STORY/ }).click()
+  // [STY-1] the briefing: two portraits, the speaker lit, a subtitle, tap to advance, skippable
+  await expect.poll(() => page.evaluate(() => window.__pv.screen())).toBe('brief')
+  await expect(page.locator('[data-brief-title]')).toHaveText('LANDFALL')
+  let b = (await page.evaluate(() => window.__pv.story())).brief
+  expect(b).toMatchObject({ active: true, index: 0, said: ['b01-1'], left: 'vale', right: 'ada', speaking: 'vale' })
+  await expect(page.locator('#brief [data-line-who]')).toHaveText('CMDR ILSE VALE')
+  await expect(page.locator('#brief [data-line-text]')).toContainText('Sorry about the wake-up')
+  await page.getByRole('button', { name: /^NEXT/ }).click()
+  await page.locator('#brief').click({ position: { x: 300, y: 220 } }) // a tap anywhere on the table moves on too
+  b = (await page.evaluate(() => window.__pv.story())).brief
+  expect(b.said).toEqual(['b01-1', 'b01-2', 'b01-3'])
+  await page.screenshot({ path: 'test-results/d31-briefing.png' })
+  expect(await page.evaluate(() => window.__pv.state().tick)).toBe(0) // nothing flies under the briefing
+  await page.getByRole('button', { name: /^SKIP BRIEFING/ }).click()
   await expect.poll(() => page.evaluate(() => window.__pv.screen())).toBe('play')
   const lv = await page.evaluate(() => window.__pv.level())
   expect(lv.id).toBe('s01-landfall')
@@ -63,6 +77,16 @@ test('D30 (LVL-6..10, OBJ-13, CMP-8): STORY flies level 1 with its own scenery, 
   await expect(page.locator('[data-stats]')).toContainText('Rank')
   await expect(page.locator('[data-paid]')).toContainText('opened 02 Evacuation Road')
   await page.screenshot({ path: 'test-results/d30-end.png' })
+  // [STY-4] the debrief speaks over the rank once the radio's win line is done, and moves on by itself
+  await expect(page.locator('[data-debrief]')).toBeVisible({ timeout: 20000 })
+  const d = (await page.evaluate(() => window.__pv.story())).debrief
+  expect(d.active).toBe(true)
+  expect(d.said[0]).toBe('d01-1')
+  await expect(page.locator('[data-debrief] [data-line-text]')).not.toHaveText('')
+  expect(['d01-1', 'd01-3', 'd01-4'].slice(0, d.said.length)).toEqual(d.said) // the level 1 debrief, in order (no dockers saved on this run)
+  await page.screenshot({ path: 'test-results/d31-debrief.png' })
+  await page.locator('[data-action="debrief-skip"]').click({ timeout: 4000 }).catch(() => {}) // it may have finished by itself already
+  await expect(page.locator('[data-debrief]')).toBeHidden()
   await page.getByRole('button', { name: 'RETURN TO CARRIER' }).click()
   await expect(page.locator('[data-action="sortie:s01-landfall"]')).toContainText('RANK')
   await expect(page.locator('[data-action="sortie:s02-evac-road"]')).toContainText('OPEN')
@@ -101,6 +125,7 @@ test('OBJ-14 (owner bug "killed in seconds"): a fresh STORY run on the real cloc
   const errors = errorsOf(page)
   await fresh(page)
   await page.getByRole('button', { name: /^STORY/ }).click()
+  await page.getByRole('button', { name: /^SKIP BRIEFING/ }).click() // [STY-1]
   await expect.poll(() => page.evaluate(() => window.__pv.screen())).toBe('play')
   // the fly-in, then 2.5 s of play on the page's own clock with nobody at the controls (a level renders slowly headless)
   await expect.poll(() => page.evaluate(() => window.__pv.state().tick), { timeout: 120000 }).toBeGreaterThanOrEqual(150)

@@ -7,6 +7,7 @@ import levelsJson from '../data/levels.json' with { type: 'json' }
 import { KITS, PARTS, PILOT, RARITY_COST, SKILLS, SLOTS, kitById, loadoutProblem, partById, skillById, stockLoadout } from '../engine/loadout.ts'
 import type { DifficultyId, FrameLoadout, KitId, Slot } from '../engine/loadout.ts'
 import tuning from '../data/tuning.json' with { type: 'json' }
+import { STORY, setFlags } from './storyScript.ts'
 
 export const CAMPAIGN_KEY = 'pv-campaign'
 export const CAMPAIGN_VERSION = 3 // v2 (M5): the hangar; v3 (D30): story levels, ranks and side rewards; older campaigns upgrade
@@ -38,6 +39,8 @@ export interface Campaign {
   // D30 story mode [CMP-8]
   sides: Record<string, string[]> // per level, the side objectives already paid
   ranks: Record<string, Rank> // per level, the best rank
+  // D31 The Sync [STY-3]
+  story: Record<string, boolean> // story flags: who was saved, the samples taken (set by the latest win of the level that owns each)
 }
 
 export type CampaignRead = { ok: true; c: Campaign } | { ok: false; reason: string }
@@ -45,7 +48,7 @@ export type CampaignRead = { ok: true; c: Campaign } | { ok: false; reason: stri
 export const freshCampaign = (): Campaign => ({
   v: CAMPAIGN_VERSION, done: [], salvage: 0, loadout: { drones: ['pike', 'aegis'] }, best: {}, savedAt: 0,
   kit: 'vanguard', kits: ['vanguard'], fits: { vanguard: { ...kitById('vanguard').stock }, skirmisher: { ...kitById('skirmisher').stock } },
-  owned: [], skills: [], xp: 0, difficulty: 'pilot', sides: {}, ranks: {},
+  owned: [], skills: [], xp: 0, difficulty: 'pilot', sides: {}, ranks: {}, story: {},
 })
 
 /** [HNG-1] The loadout the next sortie flies. */
@@ -126,6 +129,7 @@ export function readCampaign(): CampaignRead {
     const lv = new Set(STORY_ORDER)
     for (const [id, list] of Object.entries((c.sides ?? {}) as Record<string, unknown>)) if (lv.has(id) && Array.isArray(list)) out.sides[id] = list.filter((x): x is string => typeof x === 'string')
     for (const [id, r] of Object.entries((c.ranks ?? {}) as Record<string, unknown>)) if (lv.has(id) && RANK_ORDER.includes(r as Rank)) out.ranks[id] = r as Rank
+    for (const [k, b] of Object.entries((c.story ?? {}) as Record<string, unknown>)) if (k in STORY.flags && typeof b === 'boolean') out.story[k] = b // [STY-3] (absent in saves before D31)
   }
   if (c.v === 2 || c.v === CAMPAIGN_VERSION) { // v2 fields, each checked; anything unknown falls back to the stock
     out.kits = (Array.isArray(c.kits) ? c.kits : ['vanguard']).filter((k): k is KitId => KITS.some((x) => x.id === k))
@@ -165,6 +169,7 @@ export interface SortieResult {
   paid: number; opened: string | null; firstClear: boolean; best: boolean; kitOpened: boolean; xp: number
   // story levels [CMP-8]
   rank?: Rank; score?: number; bestRank?: boolean; parts: string[]; sidesNew: number; points: number
+  flags?: string[] // [STY-3] the story flags this win set
 }
 
 /** [CMP-4, CMP-7] Apply a finished sortie to the campaign: salvage, done, best. Returns what it paid and opened. */
@@ -231,5 +236,6 @@ function storyPayout(c: Campaign, s: GameState, res: SortieResult, replay: boole
     const prev = c.ranks[id]
     if (!prev || RANK_ORDER.indexOf(r.rank) < RANK_ORDER.indexOf(prev)) { c.ranks[id] = r.rank; res.bestRank = true }
     if (!replay) { const k = STORY_ORDER.indexOf(id); res.opened = k >= 0 && k + 1 < STORY_ORDER.length ? STORY_ORDER[k + 1] : null }
+    res.flags = setFlags(c.story, id, L.sides.filter((_, i) => lv.sides[i]?.state === 'done').map((d) => d.id)) // [STY-3]
   }
 }

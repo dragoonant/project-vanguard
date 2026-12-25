@@ -512,7 +512,7 @@ test('M4 (CMP-1, CMP-3, CMP-5): the campaign carries over: a won sortie opens th
 
 test('M5 (HNG-1..6): the hangar buys and fits a part within the power cap, the pilot learns a skill, the kit and difficulty change, and the next sortie flies all of it', async ({ page }) => {
   const errors = errorsOf(page)
-  await page.goto('./?seed=1')
+  await page.goto('./?seed=1&nobrief')
   await page.waitForFunction(() => !!window.__pv)
   await page.evaluate(() => {
     localStorage.removeItem('pv-save')
@@ -559,7 +559,7 @@ test('M5 (HNG-1..6): the hangar buys and fits a part within the power cap, the p
 
 test('D15 models: every Bloom kind loads its Hunyuan model, and the SKIRMISHER kit puts its own rigged model on the frame', async ({ page }) => {
   const errors = errorsOf(page)
-  await page.goto('./?seed=2')
+  await page.goto('./?seed=2&nobrief')
   await page.waitForFunction(() => !!window.__pv)
   await expect.poll(() => page.evaluate(() => window.__pv.bloomModels()), { timeout: 30000 }).toBe(9)
   await expect.poll(() => page.evaluate(() => window.__pv.model().kit), { timeout: 20000 }).toBe('vanguard')

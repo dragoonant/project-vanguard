@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T05:11:37.534Z",
+  "generatedAt": "2026-12-25T09:51:50.323Z",
   "flags": [],
   "files": {
     "audio/voice/s01-landfall-start.mp3": {
@@ -424,6 +424,1806 @@
       "seconds": 1.12,
       "trimmedMs": 0,
       "gainDb": 7.5
+    },
+    "audio/voice/b05-5.mp3": {
+      "peakDb": -1.3,
+      "rmsDb": -15.6,
+      "lufs": -16,
+      "crest": 5.2,
+      "seconds": 2.71,
+      "trimmedMs": 414,
+      "gainDb": 11.1
+    },
+    "audio/voice/b03-4.mp3": {
+      "peakDb": -1,
+      "rmsDb": -15.8,
+      "lufs": -16.1,
+      "crest": 5.6,
+      "seconds": 6.78,
+      "trimmedMs": 581,
+      "gainDb": 10.2
+    },
+    "audio/voice/b02-1.mp3": {
+      "peakDb": -0.9,
+      "rmsDb": -15.5,
+      "lufs": -16,
+      "crest": 5.4,
+      "seconds": 5.41,
+      "trimmedMs": 510,
+      "gainDb": 9.3
+    },
+    "audio/voice/b10-4.mp3": {
+      "peakDb": -0.9,
+      "rmsDb": -16.4,
+      "lufs": -16.4,
+      "crest": 6,
+      "seconds": 1.19,
+      "trimmedMs": 646,
+      "gainDb": 10
+    },
+    "audio/voice/b06-3.mp3": {
+      "peakDb": -0.9,
+      "rmsDb": -16.7,
+      "lufs": -17.1,
+      "crest": 6.2,
+      "seconds": 1.78,
+      "trimmedMs": 457,
+      "gainDb": 12.5
+    },
+    "audio/voice/b10-2.mp3": {
+      "peakDb": -0.8,
+      "rmsDb": -16.7,
+      "lufs": -17,
+      "crest": 6.2,
+      "seconds": 3.74,
+      "trimmedMs": 501,
+      "gainDb": 16.2
+    },
+    "audio/voice/b07-4.mp3": {
+      "peakDb": -1,
+      "rmsDb": -15.6,
+      "lufs": -16,
+      "crest": 5.3,
+      "seconds": 2.51,
+      "trimmedMs": 692,
+      "gainDb": 10.1
+    },
+    "audio/voice/b08-5.mp3": {
+      "peakDb": -0.9,
+      "rmsDb": -17.1,
+      "lufs": -17.5,
+      "crest": 6.5,
+      "seconds": 2.84,
+      "trimmedMs": 460,
+      "gainDb": 16.7
+    },
+    "audio/voice/d03-1.mp3": {
+      "peakDb": -1,
+      "rmsDb": -15.9,
+      "lufs": -16.1,
+      "crest": 5.5,
+      "seconds": 5.78,
+      "trimmedMs": 379,
+      "gainDb": 11.1
+    },
+    "audio/voice/d05-2.mp3": {
+      "peakDb": -1,
+      "rmsDb": -15.6,
+      "lufs": -16,
+      "crest": 5.4,
+      "seconds": 6.34,
+      "trimmedMs": 464,
+      "gainDb": 11
+    },
+    "audio/voice/b04-5.mp3": {
+      "peakDb": -1,
+      "rmsDb": -16.4,
+      "lufs": -16.5,
+      "crest": 5.9,
+      "seconds": 1.69,
+      "trimmedMs": 387,
+      "gainDb": 10.7
+    },
+    "audio/voice/b07-5.mp3": {
+      "peakDb": -0.9,
+      "rmsDb": -16.1,
+      "lufs": -16.6,
+      "crest": 5.8,
+      "seconds": 1.64,
+      "trimmedMs": 445,
+      "gainDb": 10.8
+    },
+    "audio/voice/d10-1.mp3": {
+      "peakDb": -1,
+      "rmsDb": -15.4,
+      "lufs": -16.1,
+      "crest": 5.3,
+      "seconds": 2.2,
+      "trimmedMs": 756,
+      "gainDb": 9.6
+    },
+    "audio/voice/b07-1.mp3": {
+      "peakDb": -1.8,
+      "rmsDb": -15.4,
+      "lufs": -16,
+      "crest": 4.8,
+      "seconds": 4.18,
+      "trimmedMs": 617,
+      "gainDb": 8.5
+    },
+    "audio/voice/b01-6.mp3": {
+      "peakDb": -0.9,
+      "rmsDb": -15.9,
+      "lufs": -16.3,
+      "crest": 5.6,
+      "seconds": 3.36,
+      "trimmedMs": 478,
+      "gainDb": 11.5
+    },
+    "audio/voice/d06-1.mp3": {
+      "peakDb": -1,
+      "rmsDb": -15.6,
+      "lufs": -16,
+      "crest": 5.4,
+      "seconds": 1.94,
+      "trimmedMs": 378,
+      "gainDb": 12.5
+    },
+    "audio/voice/d01-4.mp3": {
+      "peakDb": -1,
+      "rmsDb": -15.8,
+      "lufs": -16.3,
+      "crest": 5.5,
+      "seconds": 1.74,
+      "trimmedMs": 580,
+      "gainDb": 11.3
+    },
+    "audio/voice/d07-1.mp3": {
+      "peakDb": -0.9,
+      "rmsDb": -15.6,
+      "lufs": -16.2,
+      "crest": 5.4,
+      "seconds": 2.72,
+      "trimmedMs": 803,
+      "gainDb": 10.8
+    },
+    "audio/voice/b04-4.mp3": {
+      "peakDb": -0.9,
+      "rmsDb": -16.3,
+      "lufs": -16.3,
+      "crest": 5.9,
+      "seconds": 4.35,
+      "trimmedMs": 295,
+      "gainDb": 16.3
+    },
+    "audio/voice/d01-1.mp3": {
+      "peakDb": -1,
+      "rmsDb": -15.8,
+      "lufs": -16.3,
+      "crest": 5.5,
+      "seconds": 4.44,
+      "trimmedMs": 439,
+      "gainDb": 10.8
+    },
+    "audio/voice/d01-3.mp3": {
+      "peakDb": -0.9,
+      "rmsDb": -15.9,
+      "lufs": -16.3,
+      "crest": 5.7,
+      "seconds": 3.12,
+      "trimmedMs": 157,
+      "gainDb": 13.8
+    },
+    "audio/voice/b03-6.mp3": {
+      "peakDb": -1,
+      "rmsDb": -15.7,
+      "lufs": -16.1,
+      "crest": 5.4,
+      "seconds": 1.91,
+      "trimmedMs": 654,
+      "gainDb": 10.3
+    },
+    "audio/voice/d08-2.mp3": {
+      "peakDb": -1,
+      "rmsDb": -15.8,
+      "lufs": -16.1,
+      "crest": 5.5,
+      "seconds": 4.42,
+      "trimmedMs": 383,
+      "gainDb": 11.4
+    },
+    "audio/voice/b08-4.mp3": {
+      "peakDb": -0.8,
+      "rmsDb": -16.3,
+      "lufs": -16.5,
+      "crest": 5.9,
+      "seconds": 2.2,
+      "trimmedMs": 362,
+      "gainDb": 10.5
+    },
+    "audio/voice/b01-2.mp3": {
+      "peakDb": -2,
+      "rmsDb": -15.5,
+      "lufs": -16,
+      "crest": 4.7,
+      "seconds": 2.24,
+      "trimmedMs": 321,
+      "gainDb": 7.7
+    },
+    "audio/voice/d07-3.mp3": {
+      "peakDb": -0.9,
+      "rmsDb": -16.2,
+      "lufs": -16.6,
+      "crest": 5.8,
+      "seconds": 3.36,
+      "trimmedMs": 498,
+      "gainDb": 14.5
+    },
+    "audio/voice/b03-5.mp3": {
+      "peakDb": -1,
+      "rmsDb": -16.2,
+      "lufs": -16.3,
+      "crest": 5.8,
+      "seconds": 0.79,
+      "trimmedMs": 409,
+      "gainDb": 14.4
+    },
+    "audio/voice/b09-5.mp3": {
+      "peakDb": -1,
+      "rmsDb": -15.6,
+      "lufs": -16.3,
+      "crest": 5.3,
+      "seconds": 1.48,
+      "trimmedMs": 602,
+      "gainDb": 11.8
+    },
+    "audio/voice/d03-2.mp3": {
+      "peakDb": -1.3,
+      "rmsDb": -15.4,
+      "lufs": -16,
+      "crest": 5,
+      "seconds": 3.12,
+      "trimmedMs": 320,
+      "gainDb": 10.2
+    },
+    "audio/voice/d04-4.mp3": {
+      "peakDb": -1,
+      "rmsDb": -15.5,
+      "lufs": -16.2,
+      "crest": 5.3,
+      "seconds": 3.28,
+      "trimmedMs": 561,
+      "gainDb": 10.5
+    },
+    "audio/voice/b06-2.mp3": {
+      "peakDb": -0.8,
+      "rmsDb": -16.1,
+      "lufs": -16.5,
+      "crest": 5.8,
+      "seconds": 4.54,
+      "trimmedMs": 424,
+      "gainDb": 17.1
+    },
+    "audio/voice/sovereign-voice.mp3": {
+      "peakDb": -0.8,
+      "rmsDb": -15.7,
+      "lufs": -16.4,
+      "crest": 5.5,
+      "seconds": 9.14,
+      "trimmedMs": 284,
+      "gainDb": 14.2
+    },
+    "audio/voice/b04-6.mp3": {
+      "peakDb": -1.6,
+      "rmsDb": -15.3,
+      "lufs": -16,
+      "crest": 4.9,
+      "seconds": 4.04,
+      "trimmedMs": 757,
+      "gainDb": 8.5
+    },
+    "audio/voice/d08-1.mp3": {
+      "peakDb": -0.9,
+      "rmsDb": -15.9,
+      "lufs": -16.1,
+      "crest": 5.6,
+      "seconds": 4.63,
+      "trimmedMs": 405,
+      "gainDb": 11.2
+    },
+    "audio/voice/b10-7.mp3": {
+      "peakDb": -1,
+      "rmsDb": -15.7,
+      "lufs": -16.1,
+      "crest": 5.4,
+      "seconds": 1.82,
+      "trimmedMs": 958,
+      "gainDb": 17
+    },
+    "audio/voice/b06-5.mp3": {
+      "peakDb": -1,
+      "rmsDb": -15.5,
+      "lufs": -16.1,
+      "crest": 5.3,
+      "seconds": 2.13,
+      "trimmedMs": 185,
+      "gainDb": 12.9
+    },
+    "audio/voice/d09-1.mp3": {
+      "peakDb": -0.9,
+      "rmsDb": -15.4,
+      "lufs": -16,
+      "crest": 5.3,
+      "seconds": 9.49,
+      "trimmedMs": 833,
+      "gainDb": 10.5
+    },
+    "audio/voice/d05-3.mp3": {
+      "peakDb": -1,
+      "rmsDb": -15.7,
+      "lufs": -16.2,
+      "crest": 5.5,
+      "seconds": 2.09,
+      "trimmedMs": 791,
+      "gainDb": 10.7
+    },
+    "audio/voice/b04-3.mp3": {
+      "peakDb": -0.8,
+      "rmsDb": -16.1,
+      "lufs": -16.2,
+      "crest": 5.8,
+      "seconds": 5.24,
+      "trimmedMs": 277,
+      "gainDb": 16.2
+    },
+    "audio/voice/b10-1.mp3": {
+      "peakDb": -0.9,
+      "rmsDb": -15.5,
+      "lufs": -16.1,
+      "crest": 5.4,
+      "seconds": 6.87,
+      "trimmedMs": 566,
+      "gainDb": 10.1
+    },
+    "audio/voice/b03-2.mp3": {
+      "peakDb": -1.3,
+      "rmsDb": -16,
+      "lufs": -16,
+      "crest": 5.5,
+      "seconds": 4.9,
+      "trimmedMs": 376,
+      "gainDb": 9.1
+    },
+    "audio/voice/sync-voice.mp3": {
+      "peakDb": -1,
+      "rmsDb": -15.4,
+      "lufs": -16,
+      "crest": 5.3,
+      "seconds": 9.6,
+      "trimmedMs": 241,
+      "gainDb": 10
+    },
+    "audio/voice/b01-1.mp3": {
+      "peakDb": -1,
+      "rmsDb": -15.4,
+      "lufs": -16,
+      "crest": 5.3,
+      "seconds": 4.88,
+      "trimmedMs": 876,
+      "gainDb": 8.9
+    },
+    "audio/voice/b05-4.mp3": {
+      "peakDb": -2.5,
+      "rmsDb": -15.6,
+      "lufs": -16,
+      "crest": 4.5,
+      "seconds": 1.07,
+      "trimmedMs": 606,
+      "gainDb": 7.6
+    },
+    "audio/voice/b09-4.mp3": {
+      "peakDb": -1.5,
+      "rmsDb": -15.4,
+      "lufs": -16,
+      "crest": 4.9,
+      "seconds": 3.38,
+      "trimmedMs": 777,
+      "gainDb": 10.2
+    },
+    "audio/voice/b03-1.mp3": {
+      "peakDb": -2.1,
+      "rmsDb": -15.3,
+      "lufs": -16,
+      "crest": 4.6,
+      "seconds": 4.98,
+      "trimmedMs": 702,
+      "gainDb": 7.9
+    },
+    "audio/voice/b09-3.mp3": {
+      "peakDb": -1,
+      "rmsDb": -15.4,
+      "lufs": -16,
+      "crest": 5.3,
+      "seconds": 4.51,
+      "trimmedMs": 528,
+      "gainDb": 9.9
+    },
+    "audio/voice/b02-4.mp3": {
+      "peakDb": -1,
+      "rmsDb": -15.7,
+      "lufs": -16.2,
+      "crest": 5.4,
+      "seconds": 5.07,
+      "trimmedMs": 366,
+      "gainDb": 9.6
+    },
+    "audio/voice/b08-2.mp3": {
+      "peakDb": -1.9,
+      "rmsDb": -15.8,
+      "lufs": -16,
+      "crest": 4.9,
+      "seconds": 3.8,
+      "trimmedMs": 604,
+      "gainDb": 9.2
+    },
+    "audio/voice/b09-1.mp3": {
+      "peakDb": -1,
+      "rmsDb": -15.4,
+      "lufs": -16,
+      "crest": 5.3,
+      "seconds": 5.08,
+      "trimmedMs": 603,
+      "gainDb": 10.1
+    },
+    "audio/voice/d01-2.mp3": {
+      "peakDb": -1,
+      "rmsDb": -15.5,
+      "lufs": -16.1,
+      "crest": 5.3,
+      "seconds": 3.26,
+      "trimmedMs": 341,
+      "gainDb": 9
+    },
+    "audio/voice/d04-2.mp3": {
+      "peakDb": -2.2,
+      "rmsDb": -15.4,
+      "lufs": -16.1,
+      "crest": 4.6,
+      "seconds": 4.66,
+      "trimmedMs": 459,
+      "gainDb": 8.6
+    },
+    "audio/voice/d06-3.mp3": {
+      "peakDb": -0.9,
+      "rmsDb": -15.6,
+      "lufs": -16.1,
+      "crest": 5.4,
+      "seconds": 4.34,
+      "trimmedMs": 224,
+      "gainDb": 9.9
+    },
+    "audio/voice/b02-2.mp3": {
+      "peakDb": -0.9,
+      "rmsDb": -15.5,
+      "lufs": -16.1,
+      "crest": 5.3,
+      "seconds": 5.65,
+      "trimmedMs": 909,
+      "gainDb": 10.3
+    },
+    "audio/voice/b01-3.mp3": {
+      "peakDb": -1.1,
+      "rmsDb": -15.4,
+      "lufs": -16,
+      "crest": 5.2,
+      "seconds": 7.29,
+      "trimmedMs": 547,
+      "gainDb": 8.4
+    },
+    "audio/voice/d09-3.mp3": {
+      "peakDb": -2.1,
+      "rmsDb": -16,
+      "lufs": -16,
+      "crest": 5,
+      "seconds": 2.05,
+      "trimmedMs": 509,
+      "gainDb": 9.9
+    },
+    "audio/voice/b09-2.mp3": {
+      "peakDb": -1.1,
+      "rmsDb": -15.6,
+      "lufs": -16,
+      "crest": 5.3,
+      "seconds": 1.25,
+      "trimmedMs": 435,
+      "gainDb": 9.8
+    },
+    "audio/voice/b05-2.mp3": {
+      "peakDb": -0.9,
+      "rmsDb": -16,
+      "lufs": -16.3,
+      "crest": 5.7,
+      "seconds": 6,
+      "trimmedMs": 480,
+      "gainDb": 14.2
+    },
+    "audio/voice/d05-1.mp3": {
+      "peakDb": -0.9,
+      "rmsDb": -15.8,
+      "lufs": -16.3,
+      "crest": 5.6,
+      "seconds": 3.03,
+      "trimmedMs": 575,
+      "gainDb": 16
+    },
+    "audio/voice/d07-5.mp3": {
+      "peakDb": -0.9,
+      "rmsDb": -15.7,
+      "lufs": -16.1,
+      "crest": 5.5,
+      "seconds": 3.82,
+      "trimmedMs": 584,
+      "gainDb": 8.4
+    },
+    "audio/voice/d04-3.mp3": {
+      "peakDb": -1.2,
+      "rmsDb": -15.7,
+      "lufs": -16,
+      "crest": 5.3,
+      "seconds": 2.89,
+      "trimmedMs": 311,
+      "gainDb": 7.9
+    },
+    "audio/voice/d07-2.mp3": {
+      "peakDb": -0.9,
+      "rmsDb": -15.7,
+      "lufs": -16.2,
+      "crest": 5.5,
+      "seconds": 4.34,
+      "trimmedMs": 305,
+      "gainDb": 11
+    },
+    "audio/voice/b02-6.mp3": {
+      "peakDb": -1,
+      "rmsDb": -15.7,
+      "lufs": -16,
+      "crest": 5.4,
+      "seconds": 2.75,
+      "trimmedMs": 447,
+      "gainDb": 8.5
+    },
+    "audio/voice/b07-3.mp3": {
+      "peakDb": -2.2,
+      "rmsDb": -15.4,
+      "lufs": -16,
+      "crest": 4.6,
+      "seconds": 4.97,
+      "trimmedMs": 312,
+      "gainDb": 9.8
+    },
+    "audio/voice/b02-5.mp3": {
+      "peakDb": -1.1,
+      "rmsDb": -15.8,
+      "lufs": -16.1,
+      "crest": 5.5,
+      "seconds": 4.3,
+      "trimmedMs": 657,
+      "gainDb": 11.8
+    },
+    "audio/voice/b04-1.mp3": {
+      "peakDb": -1,
+      "rmsDb": -15.5,
+      "lufs": -16.1,
+      "crest": 5.3,
+      "seconds": 5.13,
+      "trimmedMs": 792,
+      "gainDb": 9.2
+    },
+    "audio/voice/d06-4.mp3": {
+      "peakDb": -1,
+      "rmsDb": -15.3,
+      "lufs": -16,
+      "crest": 5.2,
+      "seconds": 1.76,
+      "trimmedMs": 477,
+      "gainDb": 8.6
+    },
+    "audio/voice/b03-3.mp3": {
+      "peakDb": -0.9,
+      "rmsDb": -15.7,
+      "lufs": -16.1,
+      "crest": 5.4,
+      "seconds": 2.44,
+      "trimmedMs": 524,
+      "gainDb": 9.6
+    },
+    "audio/voice/b04-2.mp3": {
+      "peakDb": -0.9,
+      "rmsDb": -15.6,
+      "lufs": -16.1,
+      "crest": 5.4,
+      "seconds": 4.28,
+      "trimmedMs": 599,
+      "gainDb": 9.5
+    },
+    "audio/voice/d04-1.mp3": {
+      "peakDb": -1,
+      "rmsDb": -15.5,
+      "lufs": -16,
+      "crest": 5.3,
+      "seconds": 3.76,
+      "trimmedMs": 639,
+      "gainDb": 9.3
+    },
+    "audio/voice/b05-1.mp3": {
+      "peakDb": -0.9,
+      "rmsDb": -15.4,
+      "lufs": -16,
+      "crest": 5.3,
+      "seconds": 4.78,
+      "trimmedMs": 1216,
+      "gainDb": 9.1
+    },
+    "audio/voice/ada-voice.mp3": {
+      "peakDb": -0.9,
+      "rmsDb": -15.8,
+      "lufs": -16.2,
+      "crest": 5.6,
+      "seconds": 8.67,
+      "trimmedMs": 131,
+      "gainDb": 10.5
+    },
+    "audio/voice/d09-2.mp3": {
+      "peakDb": -0.9,
+      "rmsDb": -15.4,
+      "lufs": -16,
+      "crest": 5.3,
+      "seconds": 8.4,
+      "trimmedMs": 716,
+      "gainDb": 9.7
+    },
+    "audio/voice/d02-3.mp3": {
+      "peakDb": -1,
+      "rmsDb": -16.1,
+      "lufs": -16.5,
+      "crest": 5.7,
+      "seconds": 0.89,
+      "trimmedMs": 235,
+      "gainDb": 14.4
+    },
+    "audio/voice/mirren-voice.mp3": {
+      "peakDb": -0.9,
+      "rmsDb": -15.9,
+      "lufs": -16,
+      "crest": 5.6,
+      "seconds": 8.12,
+      "trimmedMs": 280,
+      "gainDb": 10.2
+    },
+    "audio/voice/dax-voice.mp3": {
+      "peakDb": -0.9,
+      "rmsDb": -16.7,
+      "lufs": -17,
+      "crest": 6.2,
+      "seconds": 9.93,
+      "trimmedMs": 167,
+      "gainDb": 17.1
+    },
+    "audio/voice/rook-voice.mp3": {
+      "peakDb": -0.8,
+      "rmsDb": -15.8,
+      "lufs": -16.1,
+      "crest": 5.6,
+      "seconds": 7.25,
+      "trimmedMs": 189,
+      "gainDb": 12.9
+    },
+    "audio/voice/b06-1.mp3": {
+      "peakDb": -1,
+      "rmsDb": -15.4,
+      "lufs": -16,
+      "crest": 5.3,
+      "seconds": 3.79,
+      "trimmedMs": 453,
+      "gainDb": 9.6
+    },
+    "audio/voice/d06-2.mp3": {
+      "peakDb": -1,
+      "rmsDb": -17.3,
+      "lufs": -17,
+      "crest": 6.6,
+      "seconds": 2.07,
+      "trimmedMs": 569,
+      "gainDb": 17.8
+    },
+    "audio/voice/d07-4.mp3": {
+      "peakDb": -1,
+      "rmsDb": -16.3,
+      "lufs": -16.7,
+      "crest": 5.9,
+      "seconds": 1.93,
+      "trimmedMs": 709,
+      "gainDb": 12.1
+    },
+    "audio/voice/d09-4.mp3": {
+      "peakDb": -2.4,
+      "rmsDb": -15.4,
+      "lufs": -16,
+      "crest": 4.5,
+      "seconds": 0.3,
+      "trimmedMs": 575,
+      "gainDb": 10.2
+    },
+    "audio/voice/d08-3.mp3": {
+      "peakDb": -1.6,
+      "rmsDb": -15.5,
+      "lufs": -16,
+      "crest": 5,
+      "seconds": 2.16,
+      "trimmedMs": 719,
+      "gainDb": 8.2
+    },
+    "audio/voice/d10-2.mp3": {
+      "peakDb": -0.9,
+      "rmsDb": -16.1,
+      "lufs": -16.5,
+      "crest": 5.7,
+      "seconds": 3.35,
+      "trimmedMs": 405,
+      "gainDb": 13.6
+    },
+    "audio/voice/d10-3.mp3": {
+      "peakDb": -0.8,
+      "rmsDb": -17.3,
+      "lufs": -17.8,
+      "crest": 6.7,
+      "seconds": 1.47,
+      "trimmedMs": 295,
+      "gainDb": 14
+    },
+    "audio/voice/d02-2.mp3": {
+      "peakDb": -0.9,
+      "rmsDb": -15.5,
+      "lufs": -16.1,
+      "crest": 5.4,
+      "seconds": 6.23,
+      "trimmedMs": 492,
+      "gainDb": 9.6
+    },
+    "audio/voice/b08-1.mp3": {
+      "peakDb": -1,
+      "rmsDb": -15.7,
+      "lufs": -16.2,
+      "crest": 5.4,
+      "seconds": 3.97,
+      "trimmedMs": 828,
+      "gainDb": 9.5
+    },
+    "audio/voice/b06-4.mp3": {
+      "peakDb": -1,
+      "rmsDb": -15.7,
+      "lufs": -16.1,
+      "crest": 5.4,
+      "seconds": 2.41,
+      "trimmedMs": 549,
+      "gainDb": 9.9
+    },
+    "audio/voice/b07-6.mp3": {
+      "peakDb": -3,
+      "rmsDb": -15.4,
+      "lufs": -16,
+      "crest": 4.2,
+      "seconds": 0.84,
+      "trimmedMs": 517,
+      "gainDb": 9.2
+    },
+    "audio/voice/b10-3.mp3": {
+      "peakDb": -1,
+      "rmsDb": -15.8,
+      "lufs": -16.1,
+      "crest": 5.5,
+      "seconds": 3.52,
+      "trimmedMs": 242,
+      "gainDb": 12
+    },
+    "audio/voice/b08-6.mp3": {
+      "peakDb": -1.3,
+      "rmsDb": -15.4,
+      "lufs": -16,
+      "crest": 5,
+      "seconds": 0.91,
+      "trimmedMs": 770,
+      "gainDb": 9.2
+    },
+    "audio/voice/b01-4.mp3": {
+      "peakDb": -1.8,
+      "rmsDb": -15.4,
+      "lufs": -16,
+      "crest": 4.8,
+      "seconds": 5.4,
+      "trimmedMs": 603,
+      "gainDb": 8.4
+    },
+    "audio/voice/d08-4.mp3": {
+      "peakDb": -0.8,
+      "rmsDb": -17,
+      "lufs": -16.9,
+      "crest": 6.4,
+      "seconds": 1.7,
+      "trimmedMs": 475,
+      "gainDb": 19.9
+    },
+    "audio/voice/b01-5.mp3": {
+      "peakDb": -0.9,
+      "rmsDb": -15.6,
+      "lufs": -16,
+      "crest": 5.4,
+      "seconds": 4.77,
+      "trimmedMs": 512,
+      "gainDb": 12.9
+    },
+    "audio/voice/b10-6.mp3": {
+      "peakDb": -0.9,
+      "rmsDb": -15.9,
+      "lufs": -16.6,
+      "crest": 5.6,
+      "seconds": 3.1,
+      "trimmedMs": 1200,
+      "gainDb": 14.6
+    },
+    "audio/voice/b09-6.mp3": {
+      "peakDb": -3.1,
+      "rmsDb": -15.5,
+      "lufs": -16,
+      "crest": 4.1,
+      "seconds": 1.27,
+      "trimmedMs": 735,
+      "gainDb": 7.9
+    },
+    "audio/voice/b10-5.mp3": {
+      "peakDb": -2.4,
+      "rmsDb": -15.3,
+      "lufs": -16,
+      "crest": 4.4,
+      "seconds": 0.58,
+      "trimmedMs": 615,
+      "gainDb": 6.5
+    },
+    "audio/voice/d02-4.mp3": {
+      "peakDb": -0.9,
+      "rmsDb": -15.9,
+      "lufs": -16.1,
+      "crest": 5.6,
+      "seconds": 3.81,
+      "trimmedMs": 750,
+      "gainDb": 13.6
+    },
+    "audio/voice/d03-4.mp3": {
+      "peakDb": -1,
+      "rmsDb": -15.5,
+      "lufs": -16.1,
+      "crest": 5.3,
+      "seconds": 2.01,
+      "trimmedMs": 388,
+      "gainDb": 9.5
+    },
+    "audio/voice/b05-3.mp3": {
+      "peakDb": -0.9,
+      "rmsDb": -15.7,
+      "lufs": -16.2,
+      "crest": 5.4,
+      "seconds": 4.43,
+      "trimmedMs": 449,
+      "gainDb": 10.3
+    },
+    "audio/voice/b07-2.mp3": {
+      "peakDb": -0.9,
+      "rmsDb": -15.7,
+      "lufs": -16.2,
+      "crest": 5.5,
+      "seconds": 5.24,
+      "trimmedMs": 360,
+      "gainDb": 13.2
+    },
+    "audio/voice/d03-3.mp3": {
+      "peakDb": -0.8,
+      "rmsDb": -16,
+      "lufs": -16.2,
+      "crest": 5.8,
+      "seconds": 4.12,
+      "trimmedMs": 198,
+      "gainDb": 10.9
+    },
+    "audio/voice/b02-3.mp3": {
+      "peakDb": -3.7,
+      "rmsDb": -15.4,
+      "lufs": -16,
+      "crest": 3.8,
+      "seconds": 1.31,
+      "trimmedMs": 369,
+      "gainDb": 6.7
+    },
+    "audio/voice/b08-3.mp3": {
+      "peakDb": -1,
+      "rmsDb": -15.5,
+      "lufs": -16,
+      "crest": 5.3,
+      "seconds": 5.29,
+      "trimmedMs": 385,
+      "gainDb": 9.2
+    },
+    "audio/voice/d02-1.mp3": {
+      "peakDb": -1,
+      "rmsDb": -15.5,
+      "lufs": -16,
+      "crest": 5.4,
+      "seconds": 4.66,
+      "trimmedMs": 220,
+      "gainDb": 8.9
+    },
+    "audio/sfx/rifle-shot-1.mp3": {
+      "peakDb": -1.7,
+      "rmsDb": -22.9,
+      "lufs": -25.9,
+      "crest": 11.5,
+      "seconds": 1.38,
+      "trimmedMs": 663,
+      "gainDb": -1.8
+    },
+    "audio/sfx/rifle-shot-2.mp3": {
+      "peakDb": 0.1,
+      "rmsDb": -25.2,
+      "lufs": -26.3,
+      "crest": 18.5,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": -1.6
+    },
+    "audio/sfx/rifle-shot-3.mp3": {
+      "peakDb": -1.2,
+      "rmsDb": -25,
+      "lufs": -26.6,
+      "crest": 15.5,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": -0.5
+    },
+    "audio/sfx/bullet-impact-1.mp3": {
+      "peakDb": -0.8,
+      "rmsDb": -5.7,
+      "lufs": -18.5,
+      "crest": 1.8,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/bullet-impact-2.mp3": {
+      "peakDb": -0.4,
+      "rmsDb": -14.4,
+      "lufs": -19,
+      "crest": 5.1,
+      "seconds": 2.01,
+      "trimmedMs": 0,
+      "gainDb": 1.6
+    },
+    "audio/sfx/bullet-impact-3.mp3": {
+      "peakDb": -0.4,
+      "rmsDb": -14.7,
+      "lufs": -18.5,
+      "crest": 5.2,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": 1.2
+    },
+    "audio/sfx/beam-charge.mp3": {
+      "peakDb": -0.9,
+      "rmsDb": -10.4,
+      "lufs": -18.3,
+      "crest": 3,
+      "seconds": 2.97,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/beam-fire-1.mp3": {
+      "peakDb": -1.9,
+      "rmsDb": -15.3,
+      "lufs": -18.8,
+      "crest": 4.7,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/beam-fire-2.mp3": {
+      "peakDb": -7.7,
+      "rmsDb": -16,
+      "lufs": -17.4,
+      "crest": 2.6,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/missile-launch-1.mp3": {
+      "peakDb": -6,
+      "rmsDb": -20.5,
+      "lufs": -17.9,
+      "crest": 5.3,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/missile-launch-2.mp3": {
+      "peakDb": -9,
+      "rmsDb": -21,
+      "lufs": -18,
+      "crest": 4,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/missile-blast-1.mp3": {
+      "peakDb": -1.8,
+      "rmsDb": -23,
+      "lufs": -24.9,
+      "crest": 11.5,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": -3.1
+    },
+    "audio/sfx/missile-blast-2.mp3": {
+      "peakDb": -1.4,
+      "rmsDb": -24.1,
+      "lufs": -21.8,
+      "crest": 13.7,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/missile-blast-3.mp3": {
+      "peakDb": -1.1,
+      "rmsDb": -24.9,
+      "lufs": -22.7,
+      "crest": 15.4,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": -2
+    },
+    "audio/sfx/blade-swing-1.mp3": {
+      "peakDb": -1,
+      "rmsDb": -7,
+      "lufs": -18.4,
+      "crest": 2,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/blade-swing-2.mp3": {
+      "peakDb": -6.2,
+      "rmsDb": -14.4,
+      "lufs": -18,
+      "crest": 2.6,
+      "seconds": 2.01,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/blade-swing-3.mp3": {
+      "peakDb": -4.6,
+      "rmsDb": -11.8,
+      "lufs": -18,
+      "crest": 2.3,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/blade-hit-1.mp3": {
+      "peakDb": -1.3,
+      "rmsDb": -25,
+      "lufs": -22.2,
+      "crest": 15.4,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": -1.1
+    },
+    "audio/sfx/blade-hit-2.mp3": {
+      "peakDb": -0.9,
+      "rmsDb": -23.3,
+      "lufs": -20.2,
+      "crest": 13,
+      "seconds": 1.7,
+      "trimmedMs": 0,
+      "gainDb": -1.1
+    },
+    "audio/sfx/blade-hit-3.mp3": {
+      "peakDb": -1.3,
+      "rmsDb": -26.3,
+      "lufs": -26.7,
+      "crest": 17.8,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": -1.2
+    },
+    "audio/sfx/boost-1.mp3": {
+      "peakDb": -9.7,
+      "rmsDb": -16,
+      "lufs": -18,
+      "crest": 2.1,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/boost-2.mp3": {
+      "peakDb": -9.2,
+      "rmsDb": -18.6,
+      "lufs": -18,
+      "crest": 2.9,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/boost-3.mp3": {
+      "peakDb": -9.7,
+      "rmsDb": -19.4,
+      "lufs": -18,
+      "crest": 3,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/skate-loop.mp3": {
+      "peakDb": -12.7,
+      "rmsDb": -26.5,
+      "lufs": -24,
+      "crest": 4.9,
+      "seconds": 7.99,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/step-1.mp3": {
+      "peakDb": -0.9,
+      "rmsDb": -16,
+      "lufs": -18.6,
+      "crest": 5.7,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/step-2.mp3": {
+      "peakDb": -2.5,
+      "rmsDb": -16.9,
+      "lufs": -18,
+      "crest": 5.3,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/step-3.mp3": {
+      "peakDb": -0.8,
+      "rmsDb": -15.1,
+      "lufs": -20,
+      "crest": 5.2,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": 2.8
+    },
+    "audio/sfx/land-1.mp3": {
+      "peakDb": -3.9,
+      "rmsDb": -18.3,
+      "lufs": -18,
+      "crest": 5.3,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/land-2.mp3": {
+      "peakDb": -6.5,
+      "rmsDb": -19.5,
+      "lufs": -17.9,
+      "crest": 4.4,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/takeoff.mp3": {
+      "peakDb": -6.9,
+      "rmsDb": -18.7,
+      "lufs": -18.7,
+      "crest": 3.9,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/overdrive.mp3": {
+      "peakDb": -1.8,
+      "rmsDb": -15.8,
+      "lufs": -18,
+      "crest": 5,
+      "seconds": 2.34,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/break-blast.mp3": {
+      "peakDb": -6.3,
+      "rmsDb": -17.8,
+      "lufs": -18,
+      "crest": 3.8,
+      "seconds": 1.37,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/overheat.mp3": {
+      "peakDb": -0.7,
+      "rmsDb": -18,
+      "lufs": -17.9,
+      "crest": 7.3,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/frame-hit-1.mp3": {
+      "peakDb": -0.6,
+      "rmsDb": -17.9,
+      "lufs": -18.9,
+      "crest": 7.3,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/frame-hit-2.mp3": {
+      "peakDb": -2.8,
+      "rmsDb": -21,
+      "lufs": -17.9,
+      "crest": 8.1,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/frame-hit-3.mp3": {
+      "peakDb": -2.1,
+      "rmsDb": -16.5,
+      "lufs": -18,
+      "crest": 5.3,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/shield.mp3": {
+      "peakDb": -4.2,
+      "rmsDb": -21.1,
+      "lufs": -18,
+      "crest": 7,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/shield-break.mp3": {
+      "peakDb": -3.1,
+      "rmsDb": -16.5,
+      "lufs": -18,
+      "crest": 4.7,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/bloom-death-1.mp3": {
+      "peakDb": -0.4,
+      "rmsDb": -20.7,
+      "lufs": -17.9,
+      "crest": 10.2,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/bloom-death-2.mp3": {
+      "peakDb": -3.6,
+      "rmsDb": -19.7,
+      "lufs": -18,
+      "crest": 6.4,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/bloom-death-3.mp3": {
+      "peakDb": -3.3,
+      "rmsDb": -17.4,
+      "lufs": -17.9,
+      "crest": 5.1,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/bloom-call-1.mp3": {
+      "peakDb": -1.6,
+      "rmsDb": -20.3,
+      "lufs": -18,
+      "crest": 8.6,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/bloom-call-2.mp3": {
+      "peakDb": -6,
+      "rmsDb": -21.3,
+      "lufs": -18,
+      "crest": 5.8,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/bloom-call-3.mp3": {
+      "peakDb": -5.1,
+      "rmsDb": -21.3,
+      "lufs": -17.9,
+      "crest": 6.4,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/spore-burst-1.mp3": {
+      "peakDb": -3.2,
+      "rmsDb": -18.9,
+      "lufs": -18,
+      "crest": 6.1,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/spore-burst-2.mp3": {
+      "peakDb": -3,
+      "rmsDb": -18.7,
+      "lufs": -18,
+      "crest": 6,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/acid-spit-1.mp3": {
+      "peakDb": -3.1,
+      "rmsDb": -17.8,
+      "lufs": -18,
+      "crest": 5.4,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/acid-spit-2.mp3": {
+      "peakDb": -3.9,
+      "rmsDb": -21,
+      "lufs": -18.3,
+      "crest": 7.2,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/acid-splash-1.mp3": {
+      "peakDb": -5.4,
+      "rmsDb": -19,
+      "lufs": -18,
+      "crest": 4.8,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/acid-splash-2.mp3": {
+      "peakDb": -0.1,
+      "rmsDb": -19,
+      "lufs": -18.6,
+      "crest": 8.8,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/ground-slam-1.mp3": {
+      "peakDb": -11.7,
+      "rmsDb": -15.4,
+      "lufs": -18,
+      "crest": 1.5,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/ground-slam-2.mp3": {
+      "peakDb": -0.8,
+      "rmsDb": -12.6,
+      "lufs": -18.6,
+      "crest": 3.9,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": 1.3
+    },
+    "audio/sfx/boss-roar-1.mp3": {
+      "peakDb": -5.2,
+      "rmsDb": -16.1,
+      "lufs": -18,
+      "crest": 3.5,
+      "seconds": 2.05,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/boss-roar-2.mp3": {
+      "peakDb": -2.5,
+      "rmsDb": -15.8,
+      "lufs": -18,
+      "crest": 4.6,
+      "seconds": 2.97,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/plate-break-1.mp3": {
+      "peakDb": -0.4,
+      "rmsDb": -18.6,
+      "lufs": -21.8,
+      "crest": 8.1,
+      "seconds": 2,
+      "trimmedMs": 0,
+      "gainDb": 4.1
+    },
+    "audio/sfx/plate-break-2.mp3": {
+      "peakDb": 0.4,
+      "rmsDb": -17.5,
+      "lufs": -21.9,
+      "crest": 7.9,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": 4.2
+    },
+    "audio/sfx/hive-death.mp3": {
+      "peakDb": -5.8,
+      "rmsDb": -14.6,
+      "lufs": -18,
+      "crest": 2.8,
+      "seconds": 5.02,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/stagger.mp3": {
+      "peakDb": -2.9,
+      "rmsDb": -14.3,
+      "lufs": -18,
+      "crest": 3.7,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/spawn-1.mp3": {
+      "peakDb": -1.3,
+      "rmsDb": -19.2,
+      "lufs": -18,
+      "crest": 7.9,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/spawn-2.mp3": {
+      "peakDb": -2.3,
+      "rmsDb": -20.1,
+      "lufs": -19,
+      "crest": 7.7,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/phase-step.mp3": {
+      "peakDb": -3.8,
+      "rmsDb": -19.7,
+      "lufs": -18,
+      "crest": 6.2,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/dodge.mp3": {
+      "peakDb": -6,
+      "rmsDb": -21,
+      "lufs": -18,
+      "crest": 5.6,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/pike-zap.mp3": {
+      "peakDb": -3.1,
+      "rmsDb": -16.5,
+      "lufs": -18.6,
+      "crest": 4.7,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/surge-alarm.mp3": {
+      "peakDb": -6.5,
+      "rmsDb": -17.4,
+      "lufs": -17.9,
+      "crest": 3.5,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/lock-on.mp3": {
+      "peakDb": -8.4,
+      "rmsDb": -14.1,
+      "lufs": -17.8,
+      "crest": 1.9,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/ui-move.mp3": {
+      "peakDb": -4.1,
+      "rmsDb": -19.8,
+      "lufs": -18,
+      "crest": 6.1,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/ui-confirm.mp3": {
+      "peakDb": -2.7,
+      "rmsDb": -17.5,
+      "lufs": -18,
+      "crest": 5.5,
+      "seconds": 2.04,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/sfx/ui-back.mp3": {
+      "peakDb": 0.4,
+      "rmsDb": -22.1,
+      "lufs": -19.2,
+      "crest": 13.2,
+      "seconds": 1.9,
+      "trimmedMs": 0,
+      "gainDb": 1.9
+    },
+    "audio/sfx/ambience.mp3": {
+      "peakDb": -0.9,
+      "rmsDb": -16.5,
+      "lufs": -24,
+      "crest": 6,
+      "seconds": 19.97,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/music/hub.mp3": {
+      "peakDb": 0,
+      "rmsDb": -14.1,
+      "lufs": -16.6,
+      "crest": 5.1,
+      "seconds": 90,
+      "trimmedMs": 0,
+      "gainDb": 1.3
+    },
+    "audio/music/battle.mp3": {
+      "peakDb": 0,
+      "rmsDb": -14.8,
+      "lufs": -16.3,
+      "crest": 5.5,
+      "seconds": 120,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/music/boss.mp3": {
+      "peakDb": 0,
+      "rmsDb": -14.8,
+      "lufs": -16.7,
+      "crest": 5.5,
+      "seconds": 120,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/music/victory.mp3": {
+      "peakDb": -0.5,
+      "rmsDb": -16,
+      "lufs": -16.5,
+      "crest": 6,
+      "seconds": 24,
+      "trimmedMs": 0,
+      "gainDb": 1
+    },
+    "audio/music/defeat.mp3": {
+      "peakDb": -1,
+      "rmsDb": -15.9,
+      "lufs": -16.6,
+      "crest": 5.6,
+      "seconds": 24,
+      "trimmedMs": 0,
+      "gainDb": 1.4
+    },
+    "audio/voice/vale-intro.mp3": {
+      "peakDb": -0.8,
+      "rmsDb": -16.5,
+      "lufs": -16.7,
+      "crest": 6.1,
+      "seconds": 12.52,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/voice/rook-refit.mp3": {
+      "peakDb": -1,
+      "rmsDb": -16,
+      "lufs": -16,
+      "crest": 5.6,
+      "seconds": 4.49,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/voice/vale-epilogue.mp3": {
+      "peakDb": -0.9,
+      "rmsDb": -15.9,
+      "lufs": -16.3,
+      "crest": 5.6,
+      "seconds": 8.36,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/voice/m1-start.mp3": {
+      "peakDb": -0.9,
+      "rmsDb": -15.9,
+      "lufs": -16,
+      "crest": 5.6,
+      "seconds": 5.58,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/voice/m2-start.mp3": {
+      "peakDb": -0.8,
+      "rmsDb": -16,
+      "lufs": -16.3,
+      "crest": 5.7,
+      "seconds": 7.31,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/voice/m3-start.mp3": {
+      "peakDb": -0.9,
+      "rmsDb": -16.6,
+      "lufs": -16.9,
+      "crest": 6.1,
+      "seconds": 6.15,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/voice/quick-start.mp3": {
+      "peakDb": -0.9,
+      "rmsDb": -15.8,
+      "lufs": -16.1,
+      "crest": 5.5,
+      "seconds": 4.92,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/voice/surge-next.mp3": {
+      "peakDb": -1,
+      "rmsDb": -16.6,
+      "lufs": -16.1,
+      "crest": 6,
+      "seconds": 2.97,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/voice/surge-final.mp3": {
+      "peakDb": -1,
+      "rmsDb": -15.9,
+      "lufs": -16.1,
+      "crest": 5.5,
+      "seconds": 2.6,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/voice/nest-down.mp3": {
+      "peakDb": -0.9,
+      "rmsDb": -16.2,
+      "lufs": -16.2,
+      "crest": 5.9,
+      "seconds": 2.11,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/voice/nest-last.mp3": {
+      "peakDb": -0.9,
+      "rmsDb": -16.4,
+      "lufs": -16.2,
+      "crest": 6,
+      "seconds": 2.68,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/voice/boss-enrage.mp3": {
+      "peakDb": -0.9,
+      "rmsDb": -16.8,
+      "lufs": -16.9,
+      "crest": 6.3,
+      "seconds": 5.76,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/voice/boss-core.mp3": {
+      "peakDb": -1,
+      "rmsDb": -15.9,
+      "lufs": -16,
+      "crest": 5.5,
+      "seconds": 3.67,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/voice/boss-down.mp3": {
+      "peakDb": -1.5,
+      "rmsDb": -15.7,
+      "lufs": -16,
+      "crest": 5.2,
+      "seconds": 2.59,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/voice/win.mp3": {
+      "peakDb": -0.8,
+      "rmsDb": -16.6,
+      "lufs": -16.9,
+      "crest": 6.1,
+      "seconds": 4.93,
+      "trimmedMs": 0,
+      "gainDb": 1.3
+    },
+    "audio/voice/fail.mp3": {
+      "peakDb": -0.9,
+      "rmsDb": -15.7,
+      "lufs": -16.1,
+      "crest": 5.5,
+      "seconds": 3.17,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/voice/armour-low.mp3": {
+      "peakDb": -0.9,
+      "rmsDb": -16.3,
+      "lufs": -16.2,
+      "crest": 5.9,
+      "seconds": 3.38,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/voice/sync-overdrive.mp3": {
+      "peakDb": -1,
+      "rmsDb": -15.9,
+      "lufs": -16.1,
+      "crest": 5.6,
+      "seconds": 1.97,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/voice/sync-overheat.mp3": {
+      "peakDb": -1,
+      "rmsDb": -15.4,
+      "lufs": -16,
+      "crest": 5.3,
+      "seconds": 2.45,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/voice/sync-armour.mp3": {
+      "peakDb": -1,
+      "rmsDb": -15.7,
+      "lufs": -16.2,
+      "crest": 5.4,
+      "seconds": 0.95,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/voice/sync-stagger.mp3": {
+      "peakDb": -1,
+      "rmsDb": -16,
+      "lufs": -16.2,
+      "crest": 5.6,
+      "seconds": 0.86,
+      "trimmedMs": 0,
+      "gainDb": 0
+    },
+    "audio/voice/sync-shield.mp3": {
+      "peakDb": -1,
+      "rmsDb": -16.1,
+      "lufs": -16.1,
+      "crest": 5.7,
+      "seconds": 2.34,
+      "trimmedMs": 0,
+      "gainDb": 0
     }
   }
 }

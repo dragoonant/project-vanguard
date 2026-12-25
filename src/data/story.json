@@ -1,0 +1,683 @@
+{
+  "$comment": "D31 The Sync, phase 1 (docs/story-pitch.md; spec STY): who speaks, the briefing before each story level and the debrief over its rank screen. Every line is a voice line in audio.json with the same id, made by tools/audio/story-voices.mjs. `if`: {flag} reads a story flag, {side} a side objective of the run just won, {hurt} whether the frame came back badly damaged; `is` (default true) is the value wanted. A flag never set reads false.",
+  "speakers": {
+    "ada": {
+      "name": "ADA MERROW",
+      "role": "PILOT · VANGUARD",
+      "portrait": "portraits/ada.jpg",
+      "voice": {
+        "ref": "ada-voice",
+        "refText": "Three years in the cold, and you wake me for this. Fine. Tell me where to stand, Commander, and tell me the truth while you're at it.",
+        "design": "A woman in her early thirties with a low, slightly husky alto: a combat pilot just woken from cryo-sleep, dry and tired, understated and kind, speaking quietly and plainly, never theatrical, over a military radio."
+      }
+    },
+    "vale": {
+      "name": "CMDR ILSE VALE",
+      "role": "CAPTAIN · MERIDIAN",
+      "portrait": "portraits/vale.jpg",
+      "voice": {
+        "ref": "vale-epilogue"
+      }
+    },
+    "rook": {
+      "name": "ROOK",
+      "role": "DECK ENGINEER",
+      "portrait": "portraits/rook.jpg",
+      "voice": {
+        "ref": "rook-voice",
+        "refText": "She's patched, she's fuelled, and the left knee only squeals when you run. Bring her back in one piece and I'll buy you a coffee, boss.",
+        "design": "A man in his thirties with a warm baritone: a frame engineer on a carrier deck, quick and dry-humoured, a little tired, speaking over a military radio."
+      }
+    },
+    "mirren": {
+      "name": "DR NELL MIRREN",
+      "role": "XENOBIOLOGY",
+      "portrait": "portraits/mirren.jpg",
+      "voice": {
+        "ref": "mirren-voice",
+        "refText": "The tissue is still alive. It's still dividing, and it holds metal it has never touched on this world. That should frighten every one of us.",
+        "design": "A woman in her fifties with a clear, precise mezzo voice: a xenobiologist, quick and curious, earnest, a little breathless with urgency, warm and educated, speaking over a ship's intercom."
+      }
+    },
+    "dax": {
+      "name": "DAX CORRIN",
+      "role": "PROGRAM BAND · HALBERD",
+      "portrait": "portraits/dax.jpg",
+      "voice": {
+        "ref": "dax-voice",
+        "refText": "It's warm down here, Ada. It remembers everything it eats. It remembers you. Whatever they tell you up there, don't come down.",
+        "design": "A man in his mid thirties with a soft, tired baritone, slightly hoarse and almost gentle, speaking slowly with small pauses, haunted but warm, as if from very far away.",
+        "filter": "aecho=0.8:0.6:45|95:0.3|0.18"
+      }
+    },
+    "sovereign": {
+      "name": "UNKNOWN",
+      "role": "PROGRAM BAND",
+      "portrait": "portraits/sovereign.jpg",
+      "voice": {
+        "ref": "sovereign-voice",
+        "refText": "Come down. Everyone is here. Everyone you lost is here with us, and we remember every one of their voices.",
+        "design": "A slow, deep, breathy androgynous whisper, calm and intimate, unsettlingly gentle, every word drawn out, no emotion.",
+        "filter": "chorus=0.6:0.9:50|60|40:0.4|0.32|0.3:0.25|0.4|0.3:2|2.3|1.3,aecho=0.8:0.8:90|160:0.35|0.2"
+      }
+    },
+    "sync": {
+      "name": "SYNC",
+      "role": "VANGUARD REACTOR",
+      "portrait": "",
+      "voice": {
+        "ref": "sync-voice",
+        "refText": "Reactor sync at ninety-eight percent. Pilot vitals are steady. All weapon systems are green, and the frame is ready to move.",
+        "design": "A calm synthetic female machine voice: a war machine's onboard system, even pacing, clear diction, emotionless, slightly processed."
+      }
+    }
+  },
+  "flags": {
+    "sunny": {
+      "level": "s02-evac-road",
+      "side": "convoy",
+      "text": "Sunny Okoro reached the lift"
+    },
+    "sample": {
+      "level": "s03-foundry-line",
+      "side": "sample",
+      "text": "Mirren has her living sample"
+    },
+    "crew": {
+      "level": "s06-reservoir",
+      "side": "rook",
+      "text": "All of Rook's spillway crew came home"
+    },
+    "miners": {
+      "level": "s08-burrows",
+      "side": "miners",
+      "text": "The miners were brought out"
+    }
+  },
+  "briefings": {
+    "s01-landfall": [
+      {
+        "id": "b01-1",
+        "who": "vale",
+        "text": "Merrow. Sorry about the wake-up. You had another year in the cold coming."
+      },
+      {
+        "id": "b01-2",
+        "who": "ada",
+        "text": "Nobody wakes me early for good news."
+      },
+      {
+        "id": "b01-3",
+        "who": "vale",
+        "text": "The Bloom came down on Kessler six hours ago. The Meridian needs flat ground to land on, and the yard is all that's left."
+      },
+      {
+        "id": "b01-4",
+        "who": "vale",
+        "text": "Hold the bays and the relay mast until we're down. Forty thousand people are waiting on this ship."
+      },
+      {
+        "id": "b01-5",
+        "who": "rook",
+        "text": "Frame's warm. She's stiff from storage, same as you. I'll talk you through the first steps."
+      },
+      {
+        "id": "b01-6",
+        "who": "ada",
+        "text": "Keep talking, then. I'll tell you if I need you to stop."
+      }
+    ],
+    "s02-evac-road": [
+      {
+        "id": "b02-1",
+        "who": "vale",
+        "text": "The lift at Harrow Station is the only way off the ground. Twelve trucks are going to try to reach it."
+      },
+      {
+        "id": "b02-2",
+        "who": "vale",
+        "text": "Escort the convoy. The swarm goes for anything slow, and these trucks are very slow."
+      },
+      {
+        "id": "b02-3",
+        "who": "ada",
+        "text": "Who's driving the lead?"
+      },
+      {
+        "id": "b02-4",
+        "who": "vale",
+        "text": "A hauler called Sunny Okoro. She volunteered. She volunteers for everything."
+      },
+      {
+        "id": "b02-5",
+        "who": "rook",
+        "text": "She already asked if your frame can carry her truck the last mile. I said probably."
+      },
+      {
+        "id": "b02-6",
+        "who": "ada",
+        "text": "Tell her to stay under my guns. I'll do the rest."
+      }
+    ],
+    "s03-foundry-line": [
+      {
+        "id": "b03-1",
+        "who": "vale",
+        "text": "The Bloom is eating the Foundry Line. Plant the charges and bring the whole works down on it."
+      },
+      {
+        "id": "b03-2",
+        "who": "mirren",
+        "text": "Commander, before it goes. There's a nest in there that's still alive. I need a piece of it."
+      },
+      {
+        "id": "b03-3",
+        "who": "vale",
+        "text": "Doctor Mirren, the charges come first."
+      },
+      {
+        "id": "b03-4",
+        "who": "mirren",
+        "text": "Pilot, I'm Nell Mirren, biology. Cut me a sample from a living nest and I can tell you what we're fighting. That's all I ask."
+      },
+      {
+        "id": "b03-5",
+        "who": "ada",
+        "text": "And if I can't?"
+      },
+      {
+        "id": "b03-6",
+        "who": "mirren",
+        "text": "Then we keep burning things and hoping."
+      }
+    ],
+    "s04-lumen": [
+      {
+        "id": "b04-1",
+        "who": "vale",
+        "text": "Lumen Spaceport is launching the last ships off the belt. A flight crew is stranded on the far apron."
+      },
+      {
+        "id": "b04-2",
+        "who": "vale",
+        "text": "Get them out, and keep the swarm off the pads until the last ship clears."
+      },
+      {
+        "id": "b04-3",
+        "who": "rook",
+        "text": "The crashed shuttles' recorders are out there too. If we learn how they went down, we stop the next ones."
+      },
+      {
+        "id": "b04-4",
+        "who": "rook",
+        "if": {
+          "flag": "sunny"
+        },
+        "text": "Sunny's on the pad crew today. She says she's watching you, so no pressure."
+      },
+      {
+        "id": "b04-5",
+        "who": "ada",
+        "text": "Last ship. Then what?"
+      },
+      {
+        "id": "b04-6",
+        "who": "vale",
+        "text": "Then there's nobody left to save on the ground, and we start hitting back."
+      }
+    ],
+    "s05-brood-mound": [
+      {
+        "id": "b05-1",
+        "who": "vale",
+        "text": "We've found where the swarm breeds. Mirren calls it a mound. I call it a target."
+      },
+      {
+        "id": "b05-2",
+        "who": "mirren",
+        "text": "It's alive, and it's the size of a hangar. Armour plates, egg sacs, and something in the middle that thinks."
+      },
+      {
+        "id": "b05-3",
+        "who": "vale",
+        "text": "Break the plates, burn the sacs, kill the middle. In that order."
+      },
+      {
+        "id": "b05-4",
+        "who": "ada",
+        "text": "Does it know I'm coming?"
+      },
+      {
+        "id": "b05-5",
+        "who": "mirren",
+        "text": "It's known since you landed. That's what worries me."
+      }
+    ],
+    "s06-reservoir": [
+      {
+        "id": "b06-1",
+        "who": "vale",
+        "text": "The swarm drinks from the reservoir. Burn its pumps and it starves."
+      },
+      {
+        "id": "b06-2",
+        "who": "rook",
+        "text": "My crew's down there fixing the spillway gates. Eight of them. I'd like eight back."
+      },
+      {
+        "id": "b06-3",
+        "who": "ada",
+        "text": "Then I'll stay close to them."
+      },
+      {
+        "id": "b06-4",
+        "who": "vale",
+        "text": "Merrow, the pumps are the mission."
+      },
+      {
+        "id": "b06-5",
+        "who": "rook",
+        "text": "And my crew are people, Commander. With respect."
+      }
+    ],
+    "s07-signal-hill": [
+      {
+        "id": "b07-1",
+        "who": "vale",
+        "text": "Hold the relay on Signal Hill and the fleet can hear us. They'll come for the belt."
+      },
+      {
+        "id": "b07-2",
+        "who": "rook",
+        "text": "The walker carries the relay up the hill. It has five legs out of six, so go easy on it."
+      },
+      {
+        "id": "b07-3",
+        "who": "rook",
+        "if": {
+          "flag": "crew",
+          "is": false
+        },
+        "text": "Two of the walker's crew were on the spillway. I've put new people in. Watch them for me."
+      },
+      {
+        "id": "b07-4",
+        "who": "ada",
+        "text": "A long-range relay. Which bands?"
+      },
+      {
+        "id": "b07-5",
+        "who": "vale",
+        "text": "All of them. Why?"
+      },
+      {
+        "id": "b07-6",
+        "who": "ada",
+        "text": "No reason."
+      }
+    ],
+    "s08-burrows": [
+      {
+        "id": "b08-1",
+        "who": "vale",
+        "text": "Miners are trapped under the east field. The swarm dug in after them."
+      },
+      {
+        "id": "b08-2",
+        "who": "mirren",
+        "text": "The voice on the program band, Commander. I think it really is him."
+      },
+      {
+        "id": "b08-3",
+        "who": "vale",
+        "text": "I think the hive is wearing him. We'll have this out aboard, Doctor. Not on an open channel."
+      },
+      {
+        "id": "b08-4",
+        "who": "ada",
+        "text": "Miners first. Then we talk."
+      },
+      {
+        "id": "b08-5",
+        "who": "dax",
+        "text": "Take the left tunnel, Ada. The right one's full."
+      },
+      {
+        "id": "b08-6",
+        "who": "vale",
+        "text": "Don't listen to it."
+      }
+    ],
+    "s09-the-scar": [
+      {
+        "id": "b09-1",
+        "who": "vale",
+        "text": "The Scar. The swarm has walled it off. The siege bore will cut you a way through."
+      },
+      {
+        "id": "b09-2",
+        "who": "ada",
+        "text": "And what's on the other side?"
+      },
+      {
+        "id": "b09-3",
+        "who": "vale",
+        "text": "The hive. And what's left of HALBERD, maybe. Cut the wall, Merrow."
+      },
+      {
+        "id": "b09-4",
+        "who": "sync",
+        "text": "Pilot. There is something you should know before we go in."
+      },
+      {
+        "id": "b09-5",
+        "who": "vale",
+        "text": "SYNC, that's enough."
+      },
+      {
+        "id": "b09-6",
+        "who": "sync",
+        "text": "After the wall, then."
+      }
+    ],
+    "s10-hive-heart": [
+      {
+        "id": "b10-1",
+        "who": "vale",
+        "text": "This is the heart. Kill it and the swarm loses its mind. That's all I have for you, Ada. I'm sorry for the rest."
+      },
+      {
+        "id": "b10-2",
+        "who": "rook",
+        "text": "She's as good as I can make her. Come back so I can fix her again."
+      },
+      {
+        "id": "b10-3",
+        "who": "mirren",
+        "text": "It will talk to you, with the voices it keeps. Don't let it in."
+      },
+      {
+        "id": "b10-4",
+        "who": "ada",
+        "text": "Dax is down there."
+      },
+      {
+        "id": "b10-5",
+        "who": "vale",
+        "text": "I know."
+      },
+      {
+        "id": "b10-6",
+        "who": "sovereign",
+        "text": "Ada. Come down. Everyone is here."
+      },
+      {
+        "id": "b10-7",
+        "who": "sovereign",
+        "if": {
+          "flag": "sunny",
+          "is": false
+        },
+        "text": "I'd still like that drink, pilot."
+      }
+    ]
+  },
+  "debriefs": {
+    "s01-landfall": [
+      {
+        "id": "d01-1",
+        "who": "vale",
+        "text": "We're down. That's the first good thing to happen on this belt in nine days."
+      },
+      {
+        "id": "d01-2",
+        "who": "vale",
+        "if": {
+          "side": "dockers"
+        },
+        "text": "And the dockworkers are aboard. They've asked for your name."
+      },
+      {
+        "id": "d01-3",
+        "who": "rook",
+        "text": "You fly like Dax used to. Sorry. Forget I said that."
+      },
+      {
+        "id": "d01-4",
+        "who": "ada",
+        "text": "Rook. Who's Dax?"
+      }
+    ],
+    "s02-evac-road": [
+      {
+        "id": "d02-1",
+        "who": "vale",
+        "if": {
+          "side": "convoy"
+        },
+        "text": "Every truck made the lift. Sunny says she owes you a drink and won't stop saying it."
+      },
+      {
+        "id": "d02-2",
+        "who": "vale",
+        "if": {
+          "side": "convoy",
+          "is": false
+        },
+        "text": "The lead truck didn't make it. Sunny Okoro. The others rolled on past her, as they were told to."
+      },
+      {
+        "id": "d02-3",
+        "who": "ada",
+        "if": {
+          "side": "convoy",
+          "is": false
+        },
+        "text": "As they were told."
+      },
+      {
+        "id": "d02-4",
+        "who": "rook",
+        "if": {
+          "hurt": true
+        },
+        "text": "You brought my frame back in pieces. I'll take pieces. Pieces I can fix."
+      }
+    ],
+    "s03-foundry-line": [
+      {
+        "id": "d03-1",
+        "who": "mirren",
+        "if": {
+          "side": "sample"
+        },
+        "text": "There's metal in this tissue. Ceramic alloy, frame grade. Nothing on Kessler is made of it."
+      },
+      {
+        "id": "d03-2",
+        "who": "vale",
+        "if": {
+          "side": "sample"
+        },
+        "text": "Put it in the cold store, Doctor. And keep it to yourself."
+      },
+      {
+        "id": "d03-3",
+        "who": "mirren",
+        "if": {
+          "side": "sample",
+          "is": false
+        },
+        "text": "The foundry's gone, and the nest with it. Next time, pilot. Please."
+      },
+      {
+        "id": "d03-4",
+        "who": "vale",
+        "text": "The Line is down. Good work."
+      }
+    ],
+    "s04-lumen": [
+      {
+        "id": "d04-1",
+        "who": "vale",
+        "text": "That's the last ship. Everyone who could leave the belt has left it."
+      },
+      {
+        "id": "d04-2",
+        "who": "sync",
+        "text": "Unknown frame on the control tower at launch. It left before I could read it."
+      },
+      {
+        "id": "d04-3",
+        "who": "ada",
+        "text": "Commander. It had shoulder plates like mine."
+      },
+      {
+        "id": "d04-4",
+        "who": "vale",
+        "text": "Your sensors were full of smoke, Merrow. Get some sleep."
+      }
+    ],
+    "s05-brood-mound": [
+      {
+        "id": "d05-1",
+        "who": "rook",
+        "text": "Deck crew's opening the good coffee. Don't tell the commander."
+      },
+      {
+        "id": "d05-2",
+        "who": "mirren",
+        "text": "Pilot, my probe is in the dead core. Something has grown into it. It looks like a reactor coupling."
+      },
+      {
+        "id": "d05-3",
+        "who": "vale",
+        "text": "Cut the feed, Doctor. Now."
+      }
+    ],
+    "s06-reservoir": [
+      {
+        "id": "d06-1",
+        "who": "rook",
+        "if": {
+          "side": "rook"
+        },
+        "text": "All eight home. Thank you. I mean it."
+      },
+      {
+        "id": "d06-2",
+        "who": "rook",
+        "if": {
+          "side": "rook",
+          "is": false
+        },
+        "text": "Six. Six came home."
+      },
+      {
+        "id": "d06-3",
+        "who": "ada",
+        "text": "The black frame went for the crew, not for me. It knew who they were."
+      },
+      {
+        "id": "d06-4",
+        "who": "vale",
+        "text": "Then it learned from somewhere."
+      }
+    ],
+    "s07-signal-hill": [
+      {
+        "id": "d07-1",
+        "who": "vale",
+        "text": "The fleet has heard us. They're six weeks out."
+      },
+      {
+        "id": "d07-2",
+        "who": "sync",
+        "text": "Contact on the program band. Frame identifier: HALBERD."
+      },
+      {
+        "id": "d07-3",
+        "who": "dax",
+        "text": "Ada. You got old. Don't come down here."
+      },
+      {
+        "id": "d07-4",
+        "who": "vale",
+        "text": "SYNC, close that channel."
+      },
+      {
+        "id": "d07-5",
+        "who": "ada",
+        "text": "Commander. When I'm aboard, you're going to tell me everything."
+      }
+    ],
+    "s08-burrows": [
+      {
+        "id": "d08-1",
+        "who": "mirren",
+        "if": {
+          "side": "miners"
+        },
+        "text": "Every miner out. And he talked you to them, tunnel by tunnel."
+      },
+      {
+        "id": "d08-2",
+        "who": "mirren",
+        "if": {
+          "side": "miners",
+          "is": false
+        },
+        "text": "We lost miners down there. He talked you through the tunnels, and we still lost them."
+      },
+      {
+        "id": "d08-3",
+        "who": "vale",
+        "text": "Or he walked you where the hive wanted you."
+      },
+      {
+        "id": "d08-4",
+        "who": "dax",
+        "text": "Turn back, Ada. Please."
+      }
+    ],
+    "s09-the-scar": [
+      {
+        "id": "d09-1",
+        "who": "sync",
+        "text": "The reactor-sync was grown from Bloom tissue, recovered from a fall on another world. I am part of it. So are you, while we are synced."
+      },
+      {
+        "id": "d09-2",
+        "who": "vale",
+        "text": "It's true. HALBERD went down here three years ago, and the swarm followed its signal. The belt fell because of the program. Because of me."
+      },
+      {
+        "id": "d09-3",
+        "who": "rook",
+        "text": "Commander. The whole deck heard that."
+      },
+      {
+        "id": "d09-4",
+        "who": "vale",
+        "text": "Good."
+      }
+    ],
+    "s10-hive-heart": [
+      {
+        "id": "d10-1",
+        "who": "vale",
+        "text": "Ada. It's over. Come home."
+      },
+      {
+        "id": "d10-2",
+        "who": "rook",
+        "text": "Deck's clear for you. Whatever's left of her, we'll fix it."
+      },
+      {
+        "id": "d10-3",
+        "who": "ada",
+        "text": "SYNC? ... SYNC."
+      }
+    ]
+  }
+}

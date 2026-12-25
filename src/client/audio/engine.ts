@@ -75,6 +75,7 @@ class Engine {
   private musicNow: { state: MusicState; srcs: AudioBufferSourceNode[]; gain: GainNode; timer: number } | null = null
   private wantMusic: MusicState | null = null
   private voiceEnd = 0
+  private voiceSrc: AudioBufferSourceNode | null = null
   private installed = false
   private ear: Vec3 = { x: 0, y: 0, z: 0 }
   private right = { x: 1, z: 0 }
@@ -329,8 +330,18 @@ class Engine {
       this.duck.gain.setTargetAtTime(1, this.ctx.currentTime, 0.4)
     }
     src.start()
+    this.voiceSrc = src
     this.played.push('voice:' + id)
     return buf.duration
+  }
+  /** [STY-1] Cut the line now playing (the pilot skipped or moved on) and bring the music back up. */
+  stopVoice(): void {
+    const src = this.voiceSrc
+    this.voiceSrc = null
+    if (!src) return
+    try { src.stop() } catch { /* already ended */ }
+    this.voiceEnd = 0
+    if (this.ctx && this.duck) this.duck.gain.setTargetAtTime(1, this.ctx.currentTime, 0.2)
   }
 }
 

@@ -73,6 +73,24 @@
         </div>
       </section>
 
+      <section id="brief" class="layer briefing" hidden>
+        <canvas class="bp-table" data-table aria-hidden="true"></canvas>
+        <div class="bp-head">
+          <div class="kicker" data-brief-kicker>OPS TABLE · BRIEFING</div>
+          <h2 data-brief-title></h2>
+        </div>
+        <div class="bp-stage" data-stage></div>
+        <div class="bp-line" aria-live="polite">
+          <div class="bp-who" data-line-who></div>
+          <p class="bp-text" data-line-text></p>
+          <div class="bp-count" data-line-count></div>
+        </div>
+        <nav class="menu row bp-nav">
+          <button data-action="brief-next">NEXT<span class="sub">Tap, Enter or A</span></button>
+          <button data-action="brief-skip">SKIP BRIEFING<span class="sub">Esc or B</span></button>
+        </nav>
+      </section>
+
       <section id="pause" class="layer glass" hidden>
         <div class="col">
           <div class="kicker">SORTIE HELD</div>
@@ -102,6 +120,19 @@
             <button data-action="title">TITLE</button>
           </nav>
           <p class="save-note" data-copied></p>
+        </div>
+        <div class="debrief" data-debrief hidden>
+          <div class="kicker">DEBRIEF</div>
+          <div class="bp-stage" data-stage></div>
+          <div class="bp-line" aria-live="polite">
+            <div class="bp-who" data-line-who></div>
+            <p class="bp-text" data-line-text></p>
+            <div class="bp-count" data-line-count></div>
+          </div>
+          <nav class="menu row bp-nav">
+            <button data-action="debrief-next">NEXT</button>
+            <button data-action="debrief-skip">SKIP</button>
+          </nav>
         </div>
       </section>
 

@@ -344,6 +344,17 @@ Owner D9, 2026-12-22. These rules live in the client (`src/client/touch.ts`), wh
 - **CMP-8** The carrier lists the story (ten levels, each open once the one before it is done, tagged with its best rank) above Survival (the three arenas; the Foundry Line also opens with level 3 and the Brood Mound with level 5). A won level pays `story.baseSalvage` plus its rank's salvage (replays at `campaign.replayMul`), and each side objective's reward once: salvage, a hangar part (owned at once) or a skill point (as pilot xp). A lost level pays nothing and offers RETRY FROM CHECKPOINT. The best rank per level and the sides paid are kept in the campaign (version 3; versions 1 and 2 upgrade). The title's STORY flies the next open level.
 - **STORY-5** Each level has an opening line, a line as each zone is done (the next zone's brief) and a closing line; elites, allies under fire or lost, and finished sides have shared lines.
 
+## 26. The Sync, phase 1: briefings, debriefs and story flags (STY) - client, D31
+
+Owner via the hub, 2026-12-25 ("Do it"; "Both are ready"). Data: `src/data/story.json`; logic: `src/client/storyScript.ts` (pure); screens: `src/client/briefing.ts`.
+
+- **STY-1** Briefing. A story level launched from STORY or the carrier opens the ops table first: the level's name, its zones and corridors drawn in amber with zone 1 lit and the drop point in cyan, two portraits (the speaker lit, the other dimmed) and one subtitled, voiced line at a time. NEXT, Enter, A or a tap anywhere moves on; SKIP BRIEFING, Esc or B flies at once. The sim does not tick under it. Each level has 4-8 lines. Skipped under the autopilot and with `?nobrief`.
+- **STY-2** Conditions. A line may carry `if: {flag | side | hurt, is}`. A flag never set reads false; `is: false` asks for the opposite; `side` and `hurt` read the run just finished (debriefs only).
+- **STY-3** Story flags. A won level sets each flag it owns from its side objectives (true if that side was done, false if not; a replay overwrites). Flags: `sunny` (Evacuation Road, the convoy), `sample` (Foundry Line, the new side "Cut Mirren a living sample", a pickup beside a nest, 40 salvage), `crew` (the Reservoir, Rook's crew), `miners` (the Burrows). Kept in the campaign save as `story`; only known boolean flags are read back.
+- **STY-4** Debrief. A won level's end screen plays 2-5 lines over the rank once the radio's win line is done (at most 6 s; then the radio queue is cut), each moving on by itself after its voice or its reading time (2.4 s or 65 ms a character, whichever is longer). The frame is "hurt" when it took at least 60% of full armour in the run.
+- **STY-5** Voices. Every briefing and debrief line is an audio.json voice entry with the same id, speaker and text, cloned (Qwen3-TTS `qwen-clone`) from its speaker's one designed reference take (`<who>-voice`; Vale's is her epilogue), so a character sounds the same on every line. A cloned line whose take is missing is skipped, never designed afresh. Dax is filtered as a voice under the Bloom (a short echo), the Sovereign as many voices at once (chorus and echo). `node tools/audio/story-voices.mjs` keeps audio.json in step with story.json; `--check` fails if they differ.
+- **AUD-9** Cloned lines. `buildVoiceJob` sends a cloned entry to `qwen-clone` with the reference take as a data URL and its transcript; an entry's `filter` is applied before the radio band.
+
 ## 16. Rulings log
 
 - RULING: HNG-4 | The SKIRMISHER kit flies the VANGUARD rig, slimmed and refinished | Its Hunyuan model from the A2 concept is queued under D15; the kit's numbers and play come first.
@@ -406,6 +417,10 @@ Owner D9, 2026-12-22. These rules live in the client (`src/client/touch.ts`), wh
 - RULING: OBJ-16 | The three hardest levels are eased by fewer, smaller, slower boss shells, a lower `damageMul`, fewer adds and more checkpoints; the boss's armour is unchanged | The owner's brief prefers these levers. The barrage was most of the damage (165 a run on the Brood Mound, on 100 armour), and the person-like pilot's 400 ms lag puts it inside the rings.
 - RULING: SIM-5 | The 3-in-8 gate for levels 5, 9 and 10 counts up to two checkpoint retries; on one life the person-like pilot still wins 1, 0 and 0 of 8 there | A player who loses a boss phase presses RETRY at that phase, so retries are part of a fair run; reaching 3 of 8 on one life would have meant cutting the boss's armour or most of its attacks, which the brief ruled out. Both figures are reported.
 - RULING: SIM-2 | Tried and reverted: making the autopilots run from the middle of a barrage's markers | It made the person-like pilot worse (it ran into the next shell) and broke the level 1-3 unit gate.
+- RULING: STY-1 | Three or more speakers in one scene share the two seats: Ada keeps the right; a newcomer replaces whoever did not just speak | Two portraits keep the table readable on a phone; the last speaker stays so a reply has someone to answer.
+- RULING: STY-1 | SYNC has no face: its seat shows the reactor ring glyph | SYNC is the frame's reactor; a face would make it a person.
+- RULING: STY-1 | The Sovereign's portrait is the black HALBERD frame's head overgrown by the Bloom | The Sovereign speaks through a captured frame in the story; it has no face of its own.
+- RULING: STY-5 | New voice entries start disabled and are enabled only once their file exists | A line with no file falls back to its reading time, never to silence mid-scene.
 
 ## Sources
 `docs/research/02-design-brief.md` (2026-12-22, sections 2, 3, 5, 7); the owner's decisions D1-D4 of 2026-12-22; 3d-game-generation `rules.md`, `recipe.md` section 11; tabletop-kb `virtually-off.md`.

@@ -112,8 +112,11 @@ describe('STORY-2..3 radio lines', () => {
 
 describe('AUD-6 generator and measurement', () => {
   it('plans one job per entry, skips entries whose files exist', () => {
-    const all = planAudio(audio as never)
-    expect(all).toHaveLength(audio.sounds.length + audio.music.length + audio.voice.length)
+    const skipped: string[] = []
+    const all = planAudio(audio as never, { skipped })
+    const cloned = (audio.voice as { clone?: string }[]).filter((v) => v.clone).length
+    expect(all).toHaveLength(audio.sounds.length + audio.music.length + audio.voice.length - cloned) // [AUD-9] a cloned line waits for its take
+    expect(skipped).toHaveLength(cloned)
     const some = planAudio(audio as never, {}, (f) => f.startsWith('audio/sfx/'))
     expect(some.every((j) => j.kind !== 'sfx')).toBe(true)
   })

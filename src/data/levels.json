@@ -1132,6 +1132,20 @@
           }
         },
         {
+          "id": "sample",
+          "text": "Cut Mirren a living sample beside a nest on the Line",
+          "do": "collect",
+          "items": [
+            {
+              "x": 6,
+              "z": 80
+            }
+          ],
+          "reward": {
+            "salvage": 40
+          }
+        },
+        {
           "id": "par",
           "text": "Finish inside 12 minutes",
           "do": "par",

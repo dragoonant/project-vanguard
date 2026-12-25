@@ -1170,6 +1170,949 @@
       "text": "Checkpoint logged.",
       "file": "audio/voice/story-checkpoint.mp3",
       "voiceDesign": "A calm synthetic female machine voice: a war machine's onboard system, even pacing, clear diction, emotionless, slightly processed."
+    },
+    {
+      "id": "ada-voice",
+      "speaker": "ada",
+      "event": "voice reference take (not played)",
+      "text": "Three years in the cold, and you wake me for this. Fine. Tell me where to stand, Commander, and tell me the truth while you're at it.",
+      "file": "audio/voice/ada-voice.mp3",
+      "voiceDesign": "A woman in her early thirties with a low, slightly husky alto: a combat pilot just woken from cryo-sleep, dry and tired, understated and kind, speaking quietly and plainly, never theatrical, over a military radio.",
+      "enabled": true
+    },
+    {
+      "id": "rook-voice",
+      "speaker": "rook",
+      "event": "voice reference take (not played)",
+      "text": "She's patched, she's fuelled, and the left knee only squeals when you run. Bring her back in one piece and I'll buy you a coffee, boss.",
+      "file": "audio/voice/rook-voice.mp3",
+      "voiceDesign": "A man in his thirties with a warm baritone: a frame engineer on a carrier deck, quick and dry-humoured, a little tired, speaking over a military radio.",
+      "enabled": true
+    },
+    {
+      "id": "mirren-voice",
+      "speaker": "mirren",
+      "event": "voice reference take (not played)",
+      "text": "The tissue is still alive. It's still dividing, and it holds metal it has never touched on this world. That should frighten every one of us.",
+      "file": "audio/voice/mirren-voice.mp3",
+      "voiceDesign": "A woman in her fifties with a clear, precise mezzo voice: a xenobiologist, quick and curious, earnest, a little breathless with urgency, warm and educated, speaking over a ship's intercom.",
+      "enabled": true
+    },
+    {
+      "id": "dax-voice",
+      "speaker": "dax",
+      "event": "voice reference take (not played)",
+      "text": "It's warm down here, Ada. It remembers everything it eats. It remembers you. Whatever they tell you up there, don't come down.",
+      "file": "audio/voice/dax-voice.mp3",
+      "voiceDesign": "A man in his mid thirties with a soft, tired baritone, slightly hoarse and almost gentle, speaking slowly with small pauses, haunted but warm, as if from very far away.",
+      "filter": "aecho=0.8:0.6:45|95:0.3|0.18",
+      "enabled": true
+    },
+    {
+      "id": "sovereign-voice",
+      "speaker": "sovereign",
+      "event": "voice reference take (not played)",
+      "text": "Come down. Everyone is here. Everyone you lost is here with us, and we remember every one of their voices.",
+      "file": "audio/voice/sovereign-voice.mp3",
+      "voiceDesign": "A slow, deep, breathy androgynous whisper, calm and intimate, unsettlingly gentle, every word drawn out, no emotion.",
+      "filter": "chorus=0.6:0.9:50|60|40:0.4|0.32|0.3:0.25|0.4|0.3:2|2.3|1.3,aecho=0.8:0.8:90|160:0.35|0.2",
+      "enabled": true
+    },
+    {
+      "id": "sync-voice",
+      "speaker": "sync",
+      "event": "voice reference take (not played)",
+      "text": "Reactor sync at ninety-eight percent. Pilot vitals are steady. All weapon systems are green, and the frame is ready to move.",
+      "file": "audio/voice/sync-voice.mp3",
+      "voiceDesign": "A calm synthetic female machine voice: a war machine's onboard system, even pacing, clear diction, emotionless, slightly processed.",
+      "enabled": true
+    },
+    {
+      "id": "b01-1",
+      "speaker": "vale",
+      "event": "briefing s01-landfall",
+      "text": "Merrow. Sorry about the wake-up. You had another year in the cold coming.",
+      "file": "audio/voice/b01-1.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "b01-2",
+      "speaker": "ada",
+      "event": "briefing s01-landfall",
+      "text": "Nobody wakes me early for good news.",
+      "file": "audio/voice/b01-2.mp3",
+      "clone": "ada-voice",
+      "enabled": false
+    },
+    {
+      "id": "b01-3",
+      "speaker": "vale",
+      "event": "briefing s01-landfall",
+      "text": "The Bloom came down on Kessler six hours ago. The Meridian needs flat ground to land on, and the yard is all that's left.",
+      "file": "audio/voice/b01-3.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "b01-4",
+      "speaker": "vale",
+      "event": "briefing s01-landfall",
+      "text": "Hold the bays and the relay mast until we're down. Forty thousand people are waiting on this ship.",
+      "file": "audio/voice/b01-4.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "b01-5",
+      "speaker": "rook",
+      "event": "briefing s01-landfall",
+      "text": "Frame's warm. She's stiff from storage, same as you. I'll talk you through the first steps.",
+      "file": "audio/voice/b01-5.mp3",
+      "clone": "rook-voice",
+      "enabled": false
+    },
+    {
+      "id": "b01-6",
+      "speaker": "ada",
+      "event": "briefing s01-landfall",
+      "text": "Keep talking, then. I'll tell you if I need you to stop.",
+      "file": "audio/voice/b01-6.mp3",
+      "clone": "ada-voice",
+      "enabled": false
+    },
+    {
+      "id": "b02-1",
+      "speaker": "vale",
+      "event": "briefing s02-evac-road",
+      "text": "The lift at Harrow Station is the only way off the ground. Twelve trucks are going to try to reach it.",
+      "file": "audio/voice/b02-1.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "b02-2",
+      "speaker": "vale",
+      "event": "briefing s02-evac-road",
+      "text": "Escort the convoy. The swarm goes for anything slow, and these trucks are very slow.",
+      "file": "audio/voice/b02-2.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "b02-3",
+      "speaker": "ada",
+      "event": "briefing s02-evac-road",
+      "text": "Who's driving the lead?",
+      "file": "audio/voice/b02-3.mp3",
+      "clone": "ada-voice",
+      "enabled": false
+    },
+    {
+      "id": "b02-4",
+      "speaker": "vale",
+      "event": "briefing s02-evac-road",
+      "text": "A hauler called Sunny Okoro. She volunteered. She volunteers for everything.",
+      "file": "audio/voice/b02-4.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "b02-5",
+      "speaker": "rook",
+      "event": "briefing s02-evac-road",
+      "text": "She already asked if your frame can carry her truck the last mile. I said probably.",
+      "file": "audio/voice/b02-5.mp3",
+      "clone": "rook-voice",
+      "enabled": false
+    },
+    {
+      "id": "b02-6",
+      "speaker": "ada",
+      "event": "briefing s02-evac-road",
+      "text": "Tell her to stay under my guns. I'll do the rest.",
+      "file": "audio/voice/b02-6.mp3",
+      "clone": "ada-voice",
+      "enabled": false
+    },
+    {
+      "id": "b03-1",
+      "speaker": "vale",
+      "event": "briefing s03-foundry-line",
+      "text": "The Bloom is eating the Foundry Line. Plant the charges and bring the whole works down on it.",
+      "file": "audio/voice/b03-1.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "b03-2",
+      "speaker": "mirren",
+      "event": "briefing s03-foundry-line",
+      "text": "Commander, before it goes. There's a nest in there that's still alive. I need a piece of it.",
+      "file": "audio/voice/b03-2.mp3",
+      "clone": "mirren-voice",
+      "enabled": false
+    },
+    {
+      "id": "b03-3",
+      "speaker": "vale",
+      "event": "briefing s03-foundry-line",
+      "text": "Doctor Mirren, the charges come first.",
+      "file": "audio/voice/b03-3.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "b03-4",
+      "speaker": "mirren",
+      "event": "briefing s03-foundry-line",
+      "text": "Pilot, I'm Nell Mirren, biology. Cut me a sample from a living nest and I can tell you what we're fighting. That's all I ask.",
+      "file": "audio/voice/b03-4.mp3",
+      "clone": "mirren-voice",
+      "enabled": false
+    },
+    {
+      "id": "b03-5",
+      "speaker": "ada",
+      "event": "briefing s03-foundry-line",
+      "text": "And if I can't?",
+      "file": "audio/voice/b03-5.mp3",
+      "clone": "ada-voice",
+      "enabled": false
+    },
+    {
+      "id": "b03-6",
+      "speaker": "mirren",
+      "event": "briefing s03-foundry-line",
+      "text": "Then we keep burning things and hoping.",
+      "file": "audio/voice/b03-6.mp3",
+      "clone": "mirren-voice",
+      "enabled": false
+    },
+    {
+      "id": "b04-1",
+      "speaker": "vale",
+      "event": "briefing s04-lumen",
+      "text": "Lumen Spaceport is launching the last ships off the belt. A flight crew is stranded on the far apron.",
+      "file": "audio/voice/b04-1.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "b04-2",
+      "speaker": "vale",
+      "event": "briefing s04-lumen",
+      "text": "Get them out, and keep the swarm off the pads until the last ship clears.",
+      "file": "audio/voice/b04-2.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "b04-3",
+      "speaker": "rook",
+      "event": "briefing s04-lumen",
+      "text": "The crashed shuttles' recorders are out there too. If we learn how they went down, we stop the next ones.",
+      "file": "audio/voice/b04-3.mp3",
+      "clone": "rook-voice",
+      "enabled": false
+    },
+    {
+      "id": "b04-4",
+      "speaker": "rook",
+      "event": "briefing s04-lumen",
+      "text": "Sunny's on the pad crew today. She says she's watching you, so no pressure.",
+      "file": "audio/voice/b04-4.mp3",
+      "clone": "rook-voice",
+      "enabled": false
+    },
+    {
+      "id": "b04-5",
+      "speaker": "ada",
+      "event": "briefing s04-lumen",
+      "text": "Last ship. Then what?",
+      "file": "audio/voice/b04-5.mp3",
+      "clone": "ada-voice",
+      "enabled": false
+    },
+    {
+      "id": "b04-6",
+      "speaker": "vale",
+      "event": "briefing s04-lumen",
+      "text": "Then there's nobody left to save on the ground, and we start hitting back.",
+      "file": "audio/voice/b04-6.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "b05-1",
+      "speaker": "vale",
+      "event": "briefing s05-brood-mound",
+      "text": "We've found where the swarm breeds. Mirren calls it a mound. I call it a target.",
+      "file": "audio/voice/b05-1.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "b05-2",
+      "speaker": "mirren",
+      "event": "briefing s05-brood-mound",
+      "text": "It's alive, and it's the size of a hangar. Armour plates, egg sacs, and something in the middle that thinks.",
+      "file": "audio/voice/b05-2.mp3",
+      "clone": "mirren-voice",
+      "enabled": false
+    },
+    {
+      "id": "b05-3",
+      "speaker": "vale",
+      "event": "briefing s05-brood-mound",
+      "text": "Break the plates, burn the sacs, kill the middle. In that order.",
+      "file": "audio/voice/b05-3.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "b05-4",
+      "speaker": "ada",
+      "event": "briefing s05-brood-mound",
+      "text": "Does it know I'm coming?",
+      "file": "audio/voice/b05-4.mp3",
+      "clone": "ada-voice",
+      "enabled": false
+    },
+    {
+      "id": "b05-5",
+      "speaker": "mirren",
+      "event": "briefing s05-brood-mound",
+      "text": "It's known since you landed. That's what worries me.",
+      "file": "audio/voice/b05-5.mp3",
+      "clone": "mirren-voice",
+      "enabled": false
+    },
+    {
+      "id": "b06-1",
+      "speaker": "vale",
+      "event": "briefing s06-reservoir",
+      "text": "The swarm drinks from the reservoir. Burn its pumps and it starves.",
+      "file": "audio/voice/b06-1.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "b06-2",
+      "speaker": "rook",
+      "event": "briefing s06-reservoir",
+      "text": "My crew's down there fixing the spillway gates. Eight of them. I'd like eight back.",
+      "file": "audio/voice/b06-2.mp3",
+      "clone": "rook-voice",
+      "enabled": false
+    },
+    {
+      "id": "b06-3",
+      "speaker": "ada",
+      "event": "briefing s06-reservoir",
+      "text": "Then I'll stay close to them.",
+      "file": "audio/voice/b06-3.mp3",
+      "clone": "ada-voice",
+      "enabled": false
+    },
+    {
+      "id": "b06-4",
+      "speaker": "vale",
+      "event": "briefing s06-reservoir",
+      "text": "Merrow, the pumps are the mission.",
+      "file": "audio/voice/b06-4.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "b06-5",
+      "speaker": "rook",
+      "event": "briefing s06-reservoir",
+      "text": "And my crew are people, Commander. With respect.",
+      "file": "audio/voice/b06-5.mp3",
+      "clone": "rook-voice",
+      "enabled": false
+    },
+    {
+      "id": "b07-1",
+      "speaker": "vale",
+      "event": "briefing s07-signal-hill",
+      "text": "Hold the relay on Signal Hill and the fleet can hear us. They'll come for the belt.",
+      "file": "audio/voice/b07-1.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "b07-2",
+      "speaker": "rook",
+      "event": "briefing s07-signal-hill",
+      "text": "The walker carries the relay up the hill. It has five legs out of six, so go easy on it.",
+      "file": "audio/voice/b07-2.mp3",
+      "clone": "rook-voice",
+      "enabled": false
+    },
+    {
+      "id": "b07-3",
+      "speaker": "rook",
+      "event": "briefing s07-signal-hill",
+      "text": "Two of the walker's crew were on the spillway. I've put new people in. Watch them for me.",
+      "file": "audio/voice/b07-3.mp3",
+      "clone": "rook-voice",
+      "enabled": false
+    },
+    {
+      "id": "b07-4",
+      "speaker": "ada",
+      "event": "briefing s07-signal-hill",
+      "text": "A long-range relay. Which bands?",
+      "file": "audio/voice/b07-4.mp3",
+      "clone": "ada-voice",
+      "enabled": false
+    },
+    {
+      "id": "b07-5",
+      "speaker": "vale",
+      "event": "briefing s07-signal-hill",
+      "text": "All of them. Why?",
+      "file": "audio/voice/b07-5.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "b07-6",
+      "speaker": "ada",
+      "event": "briefing s07-signal-hill",
+      "text": "No reason.",
+      "file": "audio/voice/b07-6.mp3",
+      "clone": "ada-voice",
+      "enabled": false
+    },
+    {
+      "id": "b08-1",
+      "speaker": "vale",
+      "event": "briefing s08-burrows",
+      "text": "Miners are trapped under the east field. The swarm dug in after them.",
+      "file": "audio/voice/b08-1.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "b08-2",
+      "speaker": "mirren",
+      "event": "briefing s08-burrows",
+      "text": "The voice on the program band, Commander. I think it really is him.",
+      "file": "audio/voice/b08-2.mp3",
+      "clone": "mirren-voice",
+      "enabled": false
+    },
+    {
+      "id": "b08-3",
+      "speaker": "vale",
+      "event": "briefing s08-burrows",
+      "text": "I think the hive is wearing him. We'll have this out aboard, Doctor. Not on an open channel.",
+      "file": "audio/voice/b08-3.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "b08-4",
+      "speaker": "ada",
+      "event": "briefing s08-burrows",
+      "text": "Miners first. Then we talk.",
+      "file": "audio/voice/b08-4.mp3",
+      "clone": "ada-voice",
+      "enabled": false
+    },
+    {
+      "id": "b08-5",
+      "speaker": "dax",
+      "event": "briefing s08-burrows",
+      "text": "Take the left tunnel, Ada. The right one's full.",
+      "file": "audio/voice/b08-5.mp3",
+      "clone": "dax-voice",
+      "filter": "aecho=0.8:0.6:45|95:0.3|0.18",
+      "enabled": false
+    },
+    {
+      "id": "b08-6",
+      "speaker": "vale",
+      "event": "briefing s08-burrows",
+      "text": "Don't listen to it.",
+      "file": "audio/voice/b08-6.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "b09-1",
+      "speaker": "vale",
+      "event": "briefing s09-the-scar",
+      "text": "The Scar. The swarm has walled it off. The siege bore will cut you a way through.",
+      "file": "audio/voice/b09-1.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "b09-2",
+      "speaker": "ada",
+      "event": "briefing s09-the-scar",
+      "text": "And what's on the other side?",
+      "file": "audio/voice/b09-2.mp3",
+      "clone": "ada-voice",
+      "enabled": false
+    },
+    {
+      "id": "b09-3",
+      "speaker": "vale",
+      "event": "briefing s09-the-scar",
+      "text": "The hive. And what's left of HALBERD, maybe. Cut the wall, Merrow.",
+      "file": "audio/voice/b09-3.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "b09-4",
+      "speaker": "sync",
+      "event": "briefing s09-the-scar",
+      "text": "Pilot. There is something you should know before we go in.",
+      "file": "audio/voice/b09-4.mp3",
+      "clone": "sync-voice",
+      "enabled": false
+    },
+    {
+      "id": "b09-5",
+      "speaker": "vale",
+      "event": "briefing s09-the-scar",
+      "text": "SYNC, that's enough.",
+      "file": "audio/voice/b09-5.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "b09-6",
+      "speaker": "sync",
+      "event": "briefing s09-the-scar",
+      "text": "After the wall, then.",
+      "file": "audio/voice/b09-6.mp3",
+      "clone": "sync-voice",
+      "enabled": false
+    },
+    {
+      "id": "b10-1",
+      "speaker": "vale",
+      "event": "briefing s10-hive-heart",
+      "text": "This is the heart. Kill it and the swarm loses its mind. That's all I have for you, Ada. I'm sorry for the rest.",
+      "file": "audio/voice/b10-1.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "b10-2",
+      "speaker": "rook",
+      "event": "briefing s10-hive-heart",
+      "text": "She's as good as I can make her. Come back so I can fix her again.",
+      "file": "audio/voice/b10-2.mp3",
+      "clone": "rook-voice",
+      "enabled": false
+    },
+    {
+      "id": "b10-3",
+      "speaker": "mirren",
+      "event": "briefing s10-hive-heart",
+      "text": "It will talk to you, with the voices it keeps. Don't let it in.",
+      "file": "audio/voice/b10-3.mp3",
+      "clone": "mirren-voice",
+      "enabled": false
+    },
+    {
+      "id": "b10-4",
+      "speaker": "ada",
+      "event": "briefing s10-hive-heart",
+      "text": "Dax is down there.",
+      "file": "audio/voice/b10-4.mp3",
+      "clone": "ada-voice",
+      "enabled": false
+    },
+    {
+      "id": "b10-5",
+      "speaker": "vale",
+      "event": "briefing s10-hive-heart",
+      "text": "I know.",
+      "file": "audio/voice/b10-5.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "b10-6",
+      "speaker": "sovereign",
+      "event": "briefing s10-hive-heart",
+      "text": "Ada. Come down. Everyone is here.",
+      "file": "audio/voice/b10-6.mp3",
+      "clone": "sovereign-voice",
+      "filter": "chorus=0.6:0.9:50|60|40:0.4|0.32|0.3:0.25|0.4|0.3:2|2.3|1.3,aecho=0.8:0.8:90|160:0.35|0.2",
+      "enabled": false
+    },
+    {
+      "id": "b10-7",
+      "speaker": "sovereign",
+      "event": "briefing s10-hive-heart",
+      "text": "I'd still like that drink, pilot.",
+      "file": "audio/voice/b10-7.mp3",
+      "clone": "sovereign-voice",
+      "filter": "chorus=0.6:0.9:50|60|40:0.4|0.32|0.3:0.25|0.4|0.3:2|2.3|1.3,aecho=0.8:0.8:90|160:0.35|0.2",
+      "enabled": false
+    },
+    {
+      "id": "d01-1",
+      "speaker": "vale",
+      "event": "debrief s01-landfall",
+      "text": "We're down. That's the first good thing to happen on this belt in nine days.",
+      "file": "audio/voice/d01-1.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "d01-2",
+      "speaker": "vale",
+      "event": "debrief s01-landfall",
+      "text": "And the dockworkers are aboard. They've asked for your name.",
+      "file": "audio/voice/d01-2.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "d01-3",
+      "speaker": "rook",
+      "event": "debrief s01-landfall",
+      "text": "You fly like Dax used to. Sorry. Forget I said that.",
+      "file": "audio/voice/d01-3.mp3",
+      "clone": "rook-voice",
+      "enabled": false
+    },
+    {
+      "id": "d01-4",
+      "speaker": "ada",
+      "event": "debrief s01-landfall",
+      "text": "Rook. Who's Dax?",
+      "file": "audio/voice/d01-4.mp3",
+      "clone": "ada-voice",
+      "enabled": false
+    },
+    {
+      "id": "d02-1",
+      "speaker": "vale",
+      "event": "debrief s02-evac-road",
+      "text": "Every truck made the lift. Sunny says she owes you a drink and won't stop saying it.",
+      "file": "audio/voice/d02-1.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "d02-2",
+      "speaker": "vale",
+      "event": "debrief s02-evac-road",
+      "text": "The lead truck didn't make it. Sunny Okoro. The others rolled on past her, as they were told to.",
+      "file": "audio/voice/d02-2.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "d02-3",
+      "speaker": "ada",
+      "event": "debrief s02-evac-road",
+      "text": "As they were told.",
+      "file": "audio/voice/d02-3.mp3",
+      "clone": "ada-voice",
+      "enabled": false
+    },
+    {
+      "id": "d02-4",
+      "speaker": "rook",
+      "event": "debrief s02-evac-road",
+      "text": "You brought my frame back in pieces. I'll take pieces. Pieces I can fix.",
+      "file": "audio/voice/d02-4.mp3",
+      "clone": "rook-voice",
+      "enabled": false
+    },
+    {
+      "id": "d03-1",
+      "speaker": "mirren",
+      "event": "debrief s03-foundry-line",
+      "text": "There's metal in this tissue. Ceramic alloy, frame grade. Nothing on Kessler is made of it.",
+      "file": "audio/voice/d03-1.mp3",
+      "clone": "mirren-voice",
+      "enabled": false
+    },
+    {
+      "id": "d03-2",
+      "speaker": "vale",
+      "event": "debrief s03-foundry-line",
+      "text": "Put it in the cold store, Doctor. And keep it to yourself.",
+      "file": "audio/voice/d03-2.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "d03-3",
+      "speaker": "mirren",
+      "event": "debrief s03-foundry-line",
+      "text": "The foundry's gone, and the nest with it. Next time, pilot. Please.",
+      "file": "audio/voice/d03-3.mp3",
+      "clone": "mirren-voice",
+      "enabled": false
+    },
+    {
+      "id": "d03-4",
+      "speaker": "vale",
+      "event": "debrief s03-foundry-line",
+      "text": "The Line is down. Good work.",
+      "file": "audio/voice/d03-4.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "d04-1",
+      "speaker": "vale",
+      "event": "debrief s04-lumen",
+      "text": "That's the last ship. Everyone who could leave the belt has left it.",
+      "file": "audio/voice/d04-1.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "d04-2",
+      "speaker": "sync",
+      "event": "debrief s04-lumen",
+      "text": "Unknown frame on the control tower at launch. It left before I could read it.",
+      "file": "audio/voice/d04-2.mp3",
+      "clone": "sync-voice",
+      "enabled": false
+    },
+    {
+      "id": "d04-3",
+      "speaker": "ada",
+      "event": "debrief s04-lumen",
+      "text": "Commander. It had shoulder plates like mine.",
+      "file": "audio/voice/d04-3.mp3",
+      "clone": "ada-voice",
+      "enabled": false
+    },
+    {
+      "id": "d04-4",
+      "speaker": "vale",
+      "event": "debrief s04-lumen",
+      "text": "Your sensors were full of smoke, Merrow. Get some sleep.",
+      "file": "audio/voice/d04-4.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "d05-1",
+      "speaker": "rook",
+      "event": "debrief s05-brood-mound",
+      "text": "Deck crew's opening the good coffee. Don't tell the commander.",
+      "file": "audio/voice/d05-1.mp3",
+      "clone": "rook-voice",
+      "enabled": false
+    },
+    {
+      "id": "d05-2",
+      "speaker": "mirren",
+      "event": "debrief s05-brood-mound",
+      "text": "Pilot, my probe is in the dead core. Something has grown into it. It looks like a reactor coupling.",
+      "file": "audio/voice/d05-2.mp3",
+      "clone": "mirren-voice",
+      "enabled": false
+    },
+    {
+      "id": "d05-3",
+      "speaker": "vale",
+      "event": "debrief s05-brood-mound",
+      "text": "Cut the feed, Doctor. Now.",
+      "file": "audio/voice/d05-3.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "d06-1",
+      "speaker": "rook",
+      "event": "debrief s06-reservoir",
+      "text": "All eight home. Thank you. I mean it.",
+      "file": "audio/voice/d06-1.mp3",
+      "clone": "rook-voice",
+      "enabled": false
+    },
+    {
+      "id": "d06-2",
+      "speaker": "rook",
+      "event": "debrief s06-reservoir",
+      "text": "Six. Six came home.",
+      "file": "audio/voice/d06-2.mp3",
+      "clone": "rook-voice",
+      "enabled": false
+    },
+    {
+      "id": "d06-3",
+      "speaker": "ada",
+      "event": "debrief s06-reservoir",
+      "text": "The black frame went for the crew, not for me. It knew who they were.",
+      "file": "audio/voice/d06-3.mp3",
+      "clone": "ada-voice",
+      "enabled": false
+    },
+    {
+      "id": "d06-4",
+      "speaker": "vale",
+      "event": "debrief s06-reservoir",
+      "text": "Then it learned from somewhere.",
+      "file": "audio/voice/d06-4.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "d07-1",
+      "speaker": "vale",
+      "event": "debrief s07-signal-hill",
+      "text": "The fleet has heard us. They're six weeks out.",
+      "file": "audio/voice/d07-1.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "d07-2",
+      "speaker": "sync",
+      "event": "debrief s07-signal-hill",
+      "text": "Contact on the program band. Frame identifier: HALBERD.",
+      "file": "audio/voice/d07-2.mp3",
+      "clone": "sync-voice",
+      "enabled": false
+    },
+    {
+      "id": "d07-3",
+      "speaker": "dax",
+      "event": "debrief s07-signal-hill",
+      "text": "Ada. You got old. Don't come down here.",
+      "file": "audio/voice/d07-3.mp3",
+      "clone": "dax-voice",
+      "filter": "aecho=0.8:0.6:45|95:0.3|0.18",
+      "enabled": false
+    },
+    {
+      "id": "d07-4",
+      "speaker": "vale",
+      "event": "debrief s07-signal-hill",
+      "text": "SYNC, close that channel.",
+      "file": "audio/voice/d07-4.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "d07-5",
+      "speaker": "ada",
+      "event": "debrief s07-signal-hill",
+      "text": "Commander. When I'm aboard, you're going to tell me everything.",
+      "file": "audio/voice/d07-5.mp3",
+      "clone": "ada-voice",
+      "enabled": false
+    },
+    {
+      "id": "d08-1",
+      "speaker": "mirren",
+      "event": "debrief s08-burrows",
+      "text": "Every miner out. And he talked you to them, tunnel by tunnel.",
+      "file": "audio/voice/d08-1.mp3",
+      "clone": "mirren-voice",
+      "enabled": false
+    },
+    {
+      "id": "d08-2",
+      "speaker": "mirren",
+      "event": "debrief s08-burrows",
+      "text": "We lost miners down there. He talked you through the tunnels, and we still lost them.",
+      "file": "audio/voice/d08-2.mp3",
+      "clone": "mirren-voice",
+      "enabled": false
+    },
+    {
+      "id": "d08-3",
+      "speaker": "vale",
+      "event": "debrief s08-burrows",
+      "text": "Or he walked you where the hive wanted you.",
+      "file": "audio/voice/d08-3.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "d08-4",
+      "speaker": "dax",
+      "event": "debrief s08-burrows",
+      "text": "Turn back, Ada. Please.",
+      "file": "audio/voice/d08-4.mp3",
+      "clone": "dax-voice",
+      "filter": "aecho=0.8:0.6:45|95:0.3|0.18",
+      "enabled": false
+    },
+    {
+      "id": "d09-1",
+      "speaker": "sync",
+      "event": "debrief s09-the-scar",
+      "text": "The reactor-sync was grown from Bloom tissue, recovered from a fall on another world. I am part of it. So are you, while we are synced.",
+      "file": "audio/voice/d09-1.mp3",
+      "clone": "sync-voice",
+      "enabled": false
+    },
+    {
+      "id": "d09-2",
+      "speaker": "vale",
+      "event": "debrief s09-the-scar",
+      "text": "It's true. HALBERD went down here three years ago, and the swarm followed its signal. The belt fell because of the program. Because of me.",
+      "file": "audio/voice/d09-2.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "d09-3",
+      "speaker": "rook",
+      "event": "debrief s09-the-scar",
+      "text": "Commander. The whole deck heard that.",
+      "file": "audio/voice/d09-3.mp3",
+      "clone": "rook-voice",
+      "enabled": false
+    },
+    {
+      "id": "d09-4",
+      "speaker": "vale",
+      "event": "debrief s09-the-scar",
+      "text": "Good.",
+      "file": "audio/voice/d09-4.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "d10-1",
+      "speaker": "vale",
+      "event": "debrief s10-hive-heart",
+      "text": "Ada. It's over. Come home.",
+      "file": "audio/voice/d10-1.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "d10-2",
+      "speaker": "rook",
+      "event": "debrief s10-hive-heart",
+      "text": "Deck's clear for you. Whatever's left of her, we'll fix it.",
+      "file": "audio/voice/d10-2.mp3",
+      "clone": "rook-voice",
+      "enabled": false
+    },
+    {
+      "id": "d10-3",
+      "speaker": "ada",
+      "event": "debrief s10-hive-heart",
+      "text": "SYNC? ... SYNC.",
+      "file": "audio/voice/d10-3.mp3",
+      "clone": "ada-voice",
+      "enabled": false
     }
   ]
 }

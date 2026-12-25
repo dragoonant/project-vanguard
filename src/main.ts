@@ -31,6 +31,8 @@ import { Blobs } from './client/blobs.ts'
 import { audioEngine, type AudioSettings } from './client/audio/engine.ts'
 import { cuesFor, lineFor, musicFor, MISSION_START } from './client/audio/cues.ts'
 import { Comms } from './client/comms.ts'
+import { Scene, drawTable } from './client/briefing.ts'
+import { briefing, debrief, HURT_SHARE } from './client/storyScript.ts'
 
 const DT = tuning.dt
 const params = new URLSearchParams(location.search)
@@ -163,7 +165,7 @@ if (gallery) {
   fill()
 }
 
-type Screen = 'title' | 'play' | 'pause' | 'end' | 'hub'
+type Screen = 'title' | 'play' | 'pause' | 'end' | 'hub' | 'brief'
 let screen: Screen = 'title'
 let state: GameState = createGame({ missionId: MISSION.id, seed: 1 })
 let autopilotOn = params.get('autopilot') === '1'
@@ -178,7 +180,15 @@ let hitStop = 0 // real seconds the sim holds still after a heavy blow lands (pr
 
 // ---- screens ----
 const screens: Record<string, HTMLElement> = {}
-for (const id of ['title', 'pause', 'end', 'confirm', 'controls', 'hub']) screens[id] = document.getElementById(id) as HTMLElement
+for (const id of ['title', 'pause', 'end', 'confirm', 'controls', 'hub', 'brief']) screens[id] = document.getElementById(id) as HTMLElement
+// [STY-1, STY-4] the briefing before a story level, and the debrief over its rank screen (it moves on by itself)
+const briefScene = new Scene(screens.brief)
+briefScene.root.hidden = true
+const debriefScene = new Scene(screens.end.querySelector('[data-debrief]') as HTMLElement, true)
+debriefScene.root.hidden = true
+let pendingDebrief: ReturnType<typeof debrief> | null = null // waits for the radio's win line to finish
+let pendingSince = 0 // ...but never more than DEBRIEF_WAIT_MS: a long radio queue is cut
+const DEBRIEF_WAIT_MS = 6000
 let modal: 'confirm' | 'controls' | null = null
 let confirmYes: (() => void) | null = null
 let focusIndex = 0
@@ -189,12 +199,13 @@ function activeLayer(): HTMLElement | null {
   if (screen === 'hub') return screens.hub
   if (screen === 'pause') return screens.pause
   if (screen === 'end') return screens.end
+  if (screen === 'brief') return screens.brief
   return null
 }
 
 function buttons(): HTMLButtonElement[] {
   const layer = activeLayer()
-  return layer ? Array.from(layer.querySelectorAll<HTMLButtonElement>('button:not([hidden])')) : []
+  return layer ? Array.from(layer.querySelectorAll<HTMLButtonElement>('button:not([hidden])')).filter((b) => !b.parentElement?.closest('[hidden]') && getComputedStyle(b).visibility !== 'hidden') : []
 }
 
 function setFocus(i: number): void {
@@ -210,9 +221,13 @@ function show(next: Screen): void {
   screens.pause.hidden = next !== 'pause'
   screens.end.hidden = next !== 'end'
   screens.hub.hidden = next !== 'hub'
-  hud.root.hidden = next === 'title' || next === 'hub'
-  hangar.visible = next === 'hub'
-  arena.visible = next !== 'hub'
+  screens.brief.hidden = next !== 'brief'
+  if (next !== 'brief') briefScene.close()
+  if (next !== 'play' && next !== 'pause') levelCard.classList.remove('show', 'out') // [LVL-10] a card from a run left behind never shows over a menu
+  if (next !== 'end') { debriefScene.close(); pendingDebrief = null; screens.end.classList.remove('debriefing') }
+  hud.root.hidden = next === 'title' || next === 'hub' || next === 'brief'
+  hangar.visible = next === 'hub' || next === 'brief'
+  arena.visible = next !== 'hub' && next !== 'brief'
   document.body.dataset.screen = next
   if (next !== 'play' && document.pointerLockElement) document.exitPointerLock()
   menuControls.latch()
@@ -304,6 +319,19 @@ function startIntro(): void {
   levelCard.classList.remove('show', 'out'); void levelCard.offsetWidth; levelCard.classList.add('show')
   introDur = autopilotOn || params.has('nointro') ? 0 : 3.4
   introT = introDur
+}
+
+/** [STY-1] A story level starts with its briefing at the ops table (skippable); the level flies when it ends. */
+function startLevel(id: string): void {
+  const L = getLevel(id)
+  const lines = L ? briefing(id, campaign.story) : []
+  if (!L || !lines.length || autopilotOn || params.has('nobrief')) { newGame(undefined, id); return }
+  comms.clear()
+  ;(screens.brief.querySelector('[data-brief-kicker]') as HTMLElement).textContent = `OPS TABLE · BRIEFING · LEVEL ${String(L.num).padStart(2, '0')}`
+  ;(screens.brief.querySelector('[data-brief-title]') as HTMLElement).textContent = bare(L.name).toUpperCase()
+  show('brief')
+  drawTable(screens.brief.querySelector('[data-table]') as HTMLCanvasElement, L)
+  briefScene.open(lines, () => { if (screen === 'brief') newGame(undefined, id) })
 }
 
 function newGame(seed = Number(params.get('seed') ?? Math.floor(Math.random() * 1e9)), missionId = MISSION.id): void {
@@ -415,6 +443,13 @@ function finish(): void {
   }
   ;(screens.end.querySelector('[data-copied]') as HTMLElement).textContent = ''
   show('end')
+  if (LEVEL && won && state.level) { // [STY-4] who cares how it went says so, over the rank
+    const lv = state.level
+    const run = { sides: LEVEL.sides.filter((_, i) => lv.sides[i]?.state === 'done').map((d) => d.id), hurt: state.stats.damageTaken >= HURT_SHARE * h.hpMax }
+    const lines = debrief(LEVEL.id, campaign.story, run)
+    pendingDebrief = lines.length ? lines : null
+    pendingSince = performance.now()
+  }
 }
 
 function report(): string {
@@ -582,9 +617,13 @@ function handleAction(action: string): void {
       break
     }
     case 'continue': continueGame(); break
+    case 'brief-next': briefScene.next(); break
+    case 'brief-skip': briefScene.skip(); break
+    case 'debrief-next': debriefScene.next(); break
+    case 'debrief-skip': debriefScene.skip(); break
     case 'story': { // [CMP-8] the next story level, straight from the title
       const id = nextStory()
-      const go = () => { closeModal(); clearSave(); newGame(undefined, id) }
+      const go = () => { closeModal(); clearSave(); startLevel(id) }
       if (readSave()?.ok) openModal('confirm', 'Start the next story level? The saved sortie will be discarded.', go)
       else go()
       break
@@ -625,7 +664,7 @@ function handleAction(action: string): void {
     case 'launch': {
       if (!isOpen(campaign, hubSel)) break
       const id = hubSel
-      const go = () => { closeModal(); clearSave(); newGame(undefined, id) }
+      const go = () => { closeModal(); clearSave(); startLevel(id) }
       if (readSave()?.ok) openModal('confirm', 'Launch a new sortie? The saved sortie will be discarded.', go)
       else go()
       break
@@ -652,6 +691,7 @@ function handleAction(action: string): void {
 document.addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest('button[data-action]') as HTMLButtonElement | null
   if (b) handleAction(b.dataset.action!)
+  else if (screen === 'brief' && screens.brief.contains(e.target as Node)) briefScene.next() // [STY-1] a tap anywhere moves the briefing on
 })
 // [LVL-10] any key, click or tap skips the fly-in
 const skipIntro = () => { if (screen === 'play' && introT > 0) introT = Math.min(introT, 0.35) }
@@ -845,7 +885,7 @@ function sound(dt: number): void {
   earRight.set(1, 0, 0).applyQuaternion(world.camera.quaternion)
   audioEngine.listen(world.camera.position, { x: earRight.x, z: earRight.z })
   const alive = state.enemies.filter((x) => x.hp > 0)
-  audioEngine.setMusic(musicFor({ screen, status: state.status, boss: alive.some((x) => x.kind === 'hive'), fighting: alive.length > 0 }))
+  audioEngine.setMusic(musicFor({ screen: screen === 'brief' ? 'hub' : screen, status: state.status, boss: alive.some((x) => x.kind === 'hive'), fighting: alive.length > 0 }))
   const inSortie = screen === 'play' || screen === 'pause'
   audioEngine.hold('ambience', inSortie ? 1 : 0)
   if (screen !== 'play') { audioEngine.hold('skate-loop', 0); audioEngine.hold('beam-charge', 0); lastStep = -1; return }
@@ -1057,6 +1097,13 @@ function storyScreen(h: ReturnType<typeof query.hud>): StoryScreen {
 }
 
 function menuTick(dt: number): void {
+  if (pendingDebrief && screen === 'end' && (!comms.busy() || performance.now() - pendingSince > DEBRIEF_WAIT_MS)) { // [STY-4] after the radio's win line
+    const l = pendingDebrief
+    pendingDebrief = null
+    comms.clear() // nobody talks over the debrief
+    screens.end.classList.add('debriefing') // small screens hide the end menu under it
+    debriefScene.open(l, () => { screens.end.classList.remove('debriefing'); setFocus(0) })
+  }
   const m = menuControls.read(dt)
   if (screen === 'play') {
     if (m.start || touch.pause) { touchControls.release(); pause() }
@@ -1067,6 +1114,8 @@ function menuTick(dt: number): void {
   if (m.confirm) { const b = buttons()[focusIndex]; if (b) handleAction(b.dataset.action!) }
   if (m.back) {
     if (modal) closeModal()
+    else if (screen === 'brief') briefScene.skip() // [STY-1]
+    else if (screen === 'end' && debriefScene.active) debriefScene.skip()
     else if (screen === 'pause') handleAction('resume')
     else if (screen === 'hub') handleAction('title')
   }
@@ -1124,10 +1173,18 @@ declare global {
       footY(): number[]
       pin(eye: [number, number, number] | null, at?: [number, number, number]): void
       level(): { id: string | null; gates: boolean[]; allies: number; walls: number; card: boolean; intro: number; checkpoint: number | null }
+      story(): { brief: { active: boolean; index: number; said: string[]; left: string | null; right: string | null; speaking: string | null }; debrief: { active: boolean; index: number; said: string[]; pending: number }; flags: Record<string, boolean> }
     }
   }
 }
+const seatOf = (root: HTMLElement, side: string) => (root.querySelector(`.bp-portrait.${side}:not(.empty)`) as HTMLElement | null)?.dataset.who ?? null
 window.__pv = {
+  /** Test hook [STY]: the briefing and debrief scenes (lines said, who sits where, who speaks) and the story flags. */
+  story: () => ({
+    brief: { active: briefScene.active, index: briefScene.index, said: briefScene.said.slice(), left: seatOf(screens.brief, 'left'), right: seatOf(screens.brief, 'right'), speaking: (screens.brief.querySelector('.bp-portrait.speaking') as HTMLElement | null)?.dataset.who ?? null },
+    debrief: { active: debriefScene.active, index: debriefScene.index, said: debriefScene.said.slice(), pending: pendingDebrief?.length ?? 0 },
+    flags: { ...campaign.story },
+  }),
   bloomModels: () => bloomModelsLoaded(),
   /** Test hook [LVL-6..10, CHK-1]: the level's gates (shown = shut), ally views, wall pieces, the title card, the fly-in left and the checkpoint's zone. */
   level: () => ({

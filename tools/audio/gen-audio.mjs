@@ -90,8 +90,10 @@ export async function main(argv, io = { log: console.log, err: console.error }) 
     return 0
   }
 
-  const jobs = planAudio(manifest, { only: o.only, kind: o.kind, force: o.force, reroll: o.reroll }, exists)
+  const skipped = []
+  const jobs = planAudio(manifest, { only: o.only, kind: o.kind, force: o.force, reroll: o.reroll, refs: voiceRefs(manifest), skipped }, exists)
   io.log(`${jobs.length} job(s) to run${o.force ? ` (force${o.reroll ? `, take ${o.reroll + 1}` : ''})` : ''}; entries whose files exist are skipped.`)
+  if (skipped.length) io.log(`waiting for their reference take (generate it first, then run again): ${skipped.join(', ')}`)
   for (const j of jobs) {
     io.log(`  ${j.kind.padEnd(5)} ${j.id.padEnd(22)} -> ${j.files.join(', ')}`)
     if (o.dryRun) io.log(`        POST ${o.base}/api/jobs ${JSON.stringify(j.body)}`)
@@ -142,7 +144,7 @@ export async function main(argv, io = { log: console.log, err: console.error }) 
           const out = path.join(PUBLIC_ASSETS, rel)
           mkdirSync(path.dirname(out), { recursive: true })
           if (!ffmpeg) return
-          const c = spawnSync('ffmpeg', convertArgs(j.kind, raw, out), { encoding: 'utf8' })
+          const c = spawnSync('ffmpeg', convertArgs(j.kind, raw, out, j.filter), { encoding: 'utf8' })
           if (c.status !== 0) throw new Error(`ffmpeg failed for ${rel}: ${(c.stderr ?? '').slice(0, 200)}`)
         })
         io.log(`    done in ${Math.round(r.seconds)} s`)
@@ -163,6 +165,17 @@ export async function main(argv, io = { log: console.log, err: console.error }) 
   }
   io.log('Next: npm run audio:measure, then listen on sounds.html, then node tools/audio/gen-audio.mjs --enable')
   return failed ? 1 : 0
+}
+
+/** [AUD-9] The reference takes cloned lines name (`clone`): each one's raw take, as a data URL, and its text. */
+function voiceRefs(manifest) {
+  const refs = {}
+  for (const id of new Set(manifest.voice.map((v) => v.clone).filter(Boolean))) {
+    const src = manifest.voice.find((v) => v.id === id)
+    const raw = src ? path.join(RAW_DIR, `${path.basename(src.file, '.mp3')}.wav`) : ''
+    if (src && existsSync(raw)) refs[id] = { ref: `data:audio/wav;base64,${readFileSync(raw).toString('base64')}`, text: src.text }
+  }
+  return refs
 }
 
 function announce(io, n) {
