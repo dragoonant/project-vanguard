@@ -26,6 +26,7 @@ export function storyVoices(story, existing = []) {
   }
   for (const [lv, lines] of Object.entries(story.briefings)) for (const l of lines) out.push(line('briefing', lv, l))
   for (const [lv, lines] of Object.entries(story.debriefs)) for (const l of lines) out.push(line('debrief', lv, l))
+  for (const c of story.cutscenes ?? []) for (const l of c.lines) out.push(line(`cutscene ${c.id}`, c.level, l)) // [STY-10]
   for (const [kind, set] of Object.entries(story.radio ?? {})) { // [STY-6] the reactive radio
     if (kind === 'dax') { for (const [lv, lines] of Object.entries(set)) for (const l of lines) out.push(line('radio dax', lv, l)); continue }
     for (const [key, l] of Array.isArray(set) ? set.map((x) => ['', x]) : Object.entries(set)) out.push(line(`radio ${kind}`, key, l))

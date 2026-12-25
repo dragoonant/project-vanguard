@@ -1,7 +1,7 @@
 // D31 The Sync, phase 1 (owner via the hub, 2026-12-25: "Do it"): briefings, debriefs and the story flags.
 // Rule ids: docs/spec/10-rules.md section 26.
 import { describe, expect, it } from 'vitest'
-import { STORY, briefing, debrief, holds, seat, setFlags, speaker } from '../../src/client/storyScript.ts'
+import { CUTSCENES, STORY, briefing, cutFor, cutLines, debrief, holds, seat, setFlags, speaker } from '../../src/client/storyScript.ts'
 import { storyVoices, merge } from '../../tools/audio/story-voices.mjs'
 import { buildVoiceJob, convertArgs, planAudio } from '../../tools/audio/lib.mjs'
 import audio from '../../src/data/audio.json' with { type: 'json' }
@@ -126,5 +126,25 @@ describe('STY-3 the flags in the campaign save', () => {
     const r2 = readCampaign()
     expect(r2.ok && r2.c.story).toEqual({})
     localStorage.removeItem(CAMPAIGN_KEY)
+  })
+})
+
+describe('STY-10 the cutscenes', () => {
+  it('five scenes: the drop opens level 1; the tower, the core, the handshake and the ending close levels 4, 5, 7 and 10', () => {
+    expect(CUTSCENES.map((c) => `${c.id}:${c.level}:${c.when}`)).toEqual(['drop:s01-landfall:start', 'tower:s04-lumen:end', 'core:s05-brood-mound:end', 'handshake:s07-signal-hill:end', 'ending:s10-hive-heart:end'])
+    expect(cutFor('s04-lumen', 'end')?.id).toBe('tower')
+    expect(cutFor('s04-lumen', 'start')).toBeNull()
+    expect(cutFor('s02-evac-road', 'end')).toBeNull()
+    for (const c of CUTSCENES) {
+      expect(c.lines.length, c.id).toBeGreaterThanOrEqual(8)
+      for (const l of c.lines) expect(STORY.speakers[l.who], `${l.id} ${l.who}`).toBeDefined()
+    }
+  })
+  it('STY-11 the handshake hears Sunny in the choir only if she was lost on Evacuation Road', () => {
+    const hs = cutFor('s07-signal-hill', 'end')!
+    const choir = hs.lines.find((l) => l.who === 'sovereign')!
+    expect(cutLines(hs, { sunny: false }).map((l) => l.id)).toContain(choir.id)
+    expect(cutLines(hs, {}).map((l) => l.id)).toContain(choir.id)
+    expect(cutLines(hs, { sunny: true }).map((l) => l.id)).not.toContain(choir.id)
   })
 })

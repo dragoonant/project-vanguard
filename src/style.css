@@ -443,3 +443,25 @@ body[data-screen='pause'] .comms, body[data-screen='end'] .comms { display: none
   .bp-name { font-size: 11px; letter-spacing: 0.08em; }
   .bp-role { font-size: 9px; letter-spacing: 0.12em; }
 }
+
+/* ---- D33 The Sync: cutscenes, letterboxed (STY-10) ---- */
+.layer.cutscene { display: block; padding: 0; background: none; cursor: pointer; }
+.layer.cutscene[hidden] { display: none; }
+.cut-bar { position: absolute; left: 0; right: 0; height: 12dvh; background: #000; transition: transform 0.6s ease; }
+.cut-bar.top { top: 0; transform: translateY(-100%); }
+.cut-bar.bottom { bottom: 0; height: max(12dvh, 92px); transform: translateY(100%); display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px; }
+.layer.cutscene.on .cut-bar { transform: none; }
+.layer.cutscene::after { content: ''; position: absolute; inset: 0; background: #000; opacity: 0; transition: opacity 1.2s ease; pointer-events: none; }
+.layer.cutscene.fade::after { opacity: 1; }
+.cut-line { width: min(860px, 92vw); text-align: center; }
+.cut-who { font-size: 11px; letter-spacing: 0.32em; color: var(--filament); }
+.layer.cutscene[data-speaker='dax'] .cut-who, .layer.cutscene[data-speaker='sovereign'] .cut-who, .layer.cutscene[data-speaker='sync'] .cut-who { color: var(--bloom); }
+.cut-text { margin: 4px 0 0; font-family: system-ui, sans-serif; font-size: clamp(15px, 1.6vw, 20px); line-height: 1.35; color: var(--ivory); }
+.cut-text.in { animation: bp-text 0.3s ease-out both; }
+.cut-hint { position: absolute; right: 2vw; bottom: 8px; font-size: 9px; letter-spacing: 0.2em; color: rgba(224, 163, 71, 0.45); }
+.cut-card { position: absolute; left: 0; right: 0; top: 44%; text-align: center; font-size: clamp(20px, 3.4vw, 40px); letter-spacing: 0.42em; color: var(--ivory); text-shadow: 0 0 22px rgba(224, 163, 71, 0.55); opacity: 0; z-index: 2; pointer-events: none; }
+.cut-card.show { animation: cut-card 2.6s ease both; }
+@keyframes cut-card { 0% { opacity: 0; letter-spacing: 0.6em; } 25%, 75% { opacity: 1; } 100% { opacity: 0; letter-spacing: 0.42em; } }
+@media (prefers-reduced-motion: reduce) { .cut-bar { transition: none; } .cut-card.show { animation: none; opacity: 1; } }
+@media (max-width: 720px) { .cut-hint { display: none; } }
+body.cutting .comms, body.cutting .level-card { visibility: hidden; }

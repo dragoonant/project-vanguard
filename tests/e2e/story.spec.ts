@@ -43,6 +43,11 @@ test('D30 + D31 (LVL-6..10, OBJ-13, CMP-8, STY-1, STY-4): STORY briefs level 1 a
   await page.screenshot({ path: 'test-results/d31-briefing.png' })
   expect(await page.evaluate(() => window.__pv.state().tick)).toBe(0) // nothing flies under the briefing
   await page.getByRole('button', { name: /^SKIP BRIEFING/ }).click()
+  // [STY-10] the drop: letterboxed, voiced lines, the act card; Esc skips it into the fly-in
+  await expect.poll(() => page.evaluate(() => window.__pv.screen())).toBe('cut')
+  expect((await page.evaluate(() => window.__pv.cut())).id).toBe('drop')
+  await expect(page.locator('#cut [data-cut-card]')).toHaveText('ACT ONE · LANDFALL')
+  await page.keyboard.press('Escape')
   await expect.poll(() => page.evaluate(() => window.__pv.screen())).toBe('play')
   const lv = await page.evaluate(() => window.__pv.level())
   expect(lv.id).toBe('s01-landfall')
@@ -126,6 +131,8 @@ test('OBJ-14 (owner bug "killed in seconds"): a fresh STORY run on the real cloc
   await fresh(page)
   await page.getByRole('button', { name: /^STORY/ }).click()
   await page.getByRole('button', { name: /^SKIP BRIEFING/ }).click() // [STY-1]
+  await expect.poll(() => page.evaluate(() => window.__pv.screen())).toBe('cut')
+  await page.keyboard.press('Escape') // [STY-10] the drop
   await expect.poll(() => page.evaluate(() => window.__pv.screen())).toBe('play')
   // the fly-in, then 2.5 s of play on the page's own clock with nobody at the controls (a level renders slowly headless)
   await expect.poll(() => page.evaluate(() => window.__pv.state().tick), { timeout: 120000 }).toBeGreaterThanOrEqual(150)
@@ -151,5 +158,36 @@ test('D32 (STY-6, STY-7): on Signal Hill Dax breaks in on the program band 20 s 
   const r = await page.evaluate(() => window.__pv.radio())
   expect(r.said[0]).toBe('r-dx-07-1')
   for (let i = 1; i < r.at.length; i++) expect(r.at[i] - r.at[i - 1]).toBeGreaterThanOrEqual(8000)
+  expect(errors).toEqual([])
+})
+
+test('D33 (STY-10..12): a cutscene is letterboxed and voiced, a tap moves a line on, Esc skips; the tower scene shows HALBERD refinished black, and the act card closes it', async ({ page }) => {
+  const errors = errorsOf(page)
+  await fresh(page, '&mission=s04-lumen&nointro&nobrief')
+  await page.evaluate(() => window.__pv.action('new'))
+  await expect.poll(() => page.evaluate(() => window.__pv.screen())).toBe('play')
+  const tick0 = await page.evaluate(() => { window.__pv.playCut('tower'); return window.__pv.state().tick })
+  await expect.poll(() => page.evaluate(() => window.__pv.screen())).toBe('cut')
+  await expect(page.locator('.hud')).toBeHidden()
+  await expect(page.locator('#cut [data-cut-who]')).toHaveText('CMDR ILSE VALE')
+  await expect(page.locator('#cut [data-cut-text]')).toContainText('last ship')
+  await page.locator('#cut').click()
+  await expect.poll(() => page.evaluate(() => window.__pv.cut().tinted), { timeout: 30000 }).toBe(true) // the rig loaded and went black
+  const c = await page.evaluate(() => window.__pv.cut())
+  expect(c).toMatchObject({ active: true, id: 'tower', halberd: true })
+  expect(c.index).toBeGreaterThanOrEqual(1) // a line also moves on by itself once it has been read
+  await expect(page.locator('.comms')).toBeHidden()
+  await page.waitForTimeout(1800)
+  await page.screenshot({ path: 'test-results/d33-tower.png' })
+  // tap through the lines until the act card comes up (a line also moves on by itself, so tap by script, not by pointer)
+  await expect.poll(() => page.evaluate(() => { const c = window.__pv.cut(); if (!c.card) (document.querySelector('#cut') as HTMLElement).click(); return window.__pv.cut().card }), { timeout: 20000, intervals: [250] }).toBe(true)
+  await expect(page.locator('#cut [data-cut-card]')).toHaveText('ACT TWO · THE MOUND')
+  expect((await page.evaluate(() => window.__pv.cut())).said).toEqual(['c-tower-01', 'c-tower-02', 'c-tower-03', 'c-tower-04', 'c-tower-05', 'c-tower-06', 'c-tower-07', 'c-tower-08'])
+  expect(await page.evaluate(() => window.__pv.state().tick)).toBe(tick0) // nothing ticks under a cutscene
+  await expect.poll(() => page.evaluate(() => window.__pv.screen()), { timeout: 10000 }).toBe('play')
+  // the handshake: Sunny's voice is in the choir only when she was not saved
+  expect(await page.evaluate(() => window.__pv.playCut('handshake'))).toBe(true)
+  await page.keyboard.press('Escape')
+  await expect.poll(() => page.evaluate(() => window.__pv.screen())).toBe('play')
   expect(errors).toEqual([])
 })

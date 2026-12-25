@@ -65,3 +65,11 @@ export function seat(slots: [string | null, string | null], who: string, prev: s
   s[side] = who
   return { slots: s, side }
 }
+
+/** [STY-10] A cutscene: played at a level's start or after its win. */
+export interface Cutscene { id: string; level: string; when: 'start' | 'end'; card: string; lines: StoryLine[] }
+export const CUTSCENES = (STORY as unknown as { cutscenes: Cutscene[] }).cutscenes
+/** [STY-10] The cutscene a level plays at its start or after its win, if it has one. */
+export const cutFor = (levelId: string, when: 'start' | 'end'): Cutscene | null => CUTSCENES.find((c) => c.level === levelId && c.when === when) ?? null
+/** [STY-11] Its lines for this campaign: a line with a condition plays only when the story flags say so. */
+export const cutLines = (c: Cutscene, flags: Record<string, boolean>): StoryLine[] => c.lines.filter((l) => holds(l.if, flags))

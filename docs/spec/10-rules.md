@@ -363,6 +363,15 @@ Owner via the hub, 2026-12-25 ("Start phase 2"). Lines: the `radio` block of sto
 - **STY-7** At most one reactive line every 8 s; none starts while a beat is on the radio or during a boss's warning (a hive's tell, for its seconds plus 0.6 s; a boss phase change, 3 s), and a reactive line on air when a boss's tell starts is cut. A line that cannot play waits: an ally lost or a retry up to 10 s, low armour and an elite killed 8 s, an elite seen 6 s, an ally under fire 4 s, Dax 30 s, sides 8 s, a fast zone 12 s; a more important waiting line takes the slot from a less important one.
 - **STY-8** Every radio line is a voice entry like the briefings (STY-5), cloned from its speaker's take; the subtitle names the band (PROGRAM BAND for Dax).
 
+## 28. The Sync, phase 3: the cutscenes (STY) - client, D33
+
+Owner, 2026-12-25 ("Then do phase 3"). Lines: the `cutscenes` block of story.json (57 lines); player and staging: `src/client/cutscene.ts`.
+
+- **STY-10** Five cutscenes play in the engine over the level's own scenery: **the drop** opens level 1 (before the fly-in, under the act card ACT ONE · LANDFALL); **the tower** (level 4), **the core** (level 5), **the handshake** (level 7) and **the ending** (level 10) play after the level is won, before the end screen, and close on their act card (ACT TWO · THE MOUND, ACT THREE · THE HEART, PROJECT VANGUARD; the core has none). A scene is letterboxed; the HUD, the radio and the level card wait under it, and nothing ticks. One voiced, subtitled line at a time; a line moves on by itself when its voice ends (or after its reading time, 0.062 s a character, at least 2.2 s, when it has no voice yet), and a tap, Enter or A moves it on sooner; Esc or B skips the whole scene. A scene plays once a run: a retry from a checkpoint that wins again goes straight to the end screen. The CPU pilot, `?nocut` and `?nointro` skip them.
+- **STY-11** A cutscene line with a condition plays only when the story flags say so (as STY-3): in the handshake, Sunny Okoro's voice is in the Sovereign's choir only if she was not saved on Evacuation Road.
+- **STY-12** Each scene is staged from where the frame stands when it starts (and, for the core and the ending, where the level's boss stood): a camera shot per line eased in over 1.6 s with a slow drift, the VANGUARD posed by the scene (falling out of the sky with its jets burning and landing with dust and a shake; lifting out of the heart at the end), and **HALBERD**, the VANGUARD's own rig refinished black with the Bloom's cyan in its seams and an amber eye light: on a control tower beyond the apron (level 4), far below the ridge looking up and then walking back into the Scar (level 7), kneeling at the heart with its eyes going out (level 10). The core is a pulsing cyan coupling that Mirren's probe flies into, and it fades when the feed is cut.
+- **STY-13** Every cutscene line is a voice entry cloned from its speaker's take (STY-5); the subtitle names the band (PROGRAM BAND for Dax and the Sovereign).
+
 ## 16. Rulings log
 
 - RULING: HNG-4 | The SKIRMISHER kit flies the VANGUARD rig, slimmed and refinished | Its Hunyuan model from the A2 concept is queued under D15; the kit's numbers and play come first.
@@ -372,6 +381,8 @@ Owner via the hub, 2026-12-25 ("Start phase 2"). Lines: the `radio` block of sto
 - RULING: LVL-2 | The ground has no height: walls are where the zones and links end | Levels are flat like the arenas; a wall is a line on the floor plan, and the client raises scenery along it.
 - RULING: ALY-2 | Allies take damage only from enemies sent at them, never from stray rounds, shells or the frame | A stray mortar shell or the player's own missile breaking the convoy would read as unfair; an ally is threatened by what goes for it.
 - RULING: NAV-2 | No navmesh: a breadth-first walk over the zones and the corridor ends, then string pulling to the farthest visible point | Zones are convex, so the chain of link ends is always walkable, and it costs little at 80 enemies.
+- RULING: STY-10 | The tower in level 4 is a scene prop, raised only while its cutscene plays | Lumen's scenery has no tall building in the right place; the tower is where the pitch puts HALBERD, and it must not change the level's collision
+- RULING: STY-10 | A cutscene's clocks run on the wall clock, not the render's capped step | Headless and slow devices render at a few frames a second; a scene timed by the capped step ran several times too long
 - RULING: TEST-1 | The mechanics unit tests pin the M1/M2 numbers they were written against (`tests/unit/helpers.ts` `PIN`) | The M2b balance pass changed hp and damage across the board; balance is checked by the sim (SIM-2), mechanics by the tests, so one does not rewrite the other.
 `RULING: <rule id> | <what we did> | <why>` and a status word. One per line, newest last.
 

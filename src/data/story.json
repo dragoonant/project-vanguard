@@ -1009,5 +1009,336 @@
         }
       ]
     }
-  }
+  },
+  "cutscenes": [
+    {
+      "id": "drop",
+      "level": "s01-landfall",
+      "when": "start",
+      "card": "ACT ONE · LANDFALL",
+      "lines": [
+        {
+          "id": "c-drop-01",
+          "who": "sync",
+          "text": "Reactor sync at sixty percent. Pilot vitals... stable."
+        },
+        {
+          "id": "c-drop-02",
+          "who": "vale",
+          "text": "Merrow, can you hear me? You're coming down hot."
+        },
+        {
+          "id": "c-drop-03",
+          "who": "ada",
+          "text": "I hear you. Where am I?"
+        },
+        {
+          "id": "c-drop-04",
+          "who": "vale",
+          "text": "Kessler Yard. What's left of it."
+        },
+        {
+          "id": "c-drop-05",
+          "who": "sync",
+          "text": "Impact in three. Two."
+        },
+        {
+          "id": "c-drop-06",
+          "who": "rook",
+          "text": "Ha! Clean drop. Welcome back to the land of the living, pilot."
+        },
+        {
+          "id": "c-drop-07",
+          "who": "ada",
+          "text": "Who's that?"
+        },
+        {
+          "id": "c-drop-08",
+          "who": "rook",
+          "text": "Rook. I keep your frame in one piece. Try to help me with that."
+        }
+      ]
+    },
+    {
+      "id": "tower",
+      "level": "s04-lumen",
+      "when": "end",
+      "card": "ACT TWO · THE MOUND",
+      "lines": [
+        {
+          "id": "c-tower-01",
+          "who": "vale",
+          "text": "That's the last ship. The lift is clear. Good work, Ada."
+        },
+        {
+          "id": "c-tower-02",
+          "who": "sync",
+          "text": "Contact. Frame signature, high on the control tower."
+        },
+        {
+          "id": "c-tower-03",
+          "who": "ada",
+          "text": "Another frame? Out here?"
+        },
+        {
+          "id": "c-tower-04",
+          "who": "rook",
+          "text": "There's nobody else out here. There can't be."
+        },
+        {
+          "id": "c-tower-05",
+          "who": "sync",
+          "text": "Signature does not match any active unit."
+        },
+        {
+          "id": "c-tower-06",
+          "who": "ada",
+          "text": "It's just watching."
+        },
+        {
+          "id": "c-tower-07",
+          "who": "mirren",
+          "text": "Those shoulder plates. That's a HALBERD pattern."
+        },
+        {
+          "id": "c-tower-08",
+          "who": "vale",
+          "text": "...Bring her home, Ada. Now."
+        }
+      ]
+    },
+    {
+      "id": "core",
+      "level": "s05-brood-mound",
+      "when": "end",
+      "card": "",
+      "lines": [
+        {
+          "id": "c-core-01",
+          "who": "vale",
+          "text": "The mound is dead. All units, you can breathe."
+        },
+        {
+          "id": "c-core-02",
+          "who": "rook",
+          "text": "Hear that? That's the whole carrier cheering."
+        },
+        {
+          "id": "c-core-03",
+          "who": "mirren",
+          "text": "Ada, hold position. I'm sending a probe into the core."
+        },
+        {
+          "id": "c-core-04",
+          "who": "mirren",
+          "text": "There's something inside. It's not tissue. It's... machined."
+        },
+        {
+          "id": "c-core-05",
+          "who": "sync",
+          "text": "Reactor-sync coupling identified. Program issue."
+        },
+        {
+          "id": "c-core-06",
+          "who": "ada",
+          "text": "Program issue? That's one of ours."
+        },
+        {
+          "id": "c-core-07",
+          "who": "mirren",
+          "text": "It's grown right into the core, like it's been there for years."
+        },
+        {
+          "id": "c-core-08",
+          "who": "vale",
+          "text": "Cut the feed. Mirren, cut the feed now."
+        }
+      ]
+    },
+    {
+      "id": "handshake",
+      "level": "s07-signal-hill",
+      "when": "end",
+      "card": "ACT THREE · THE HEART",
+      "lines": [
+        {
+          "id": "c-handshake-01",
+          "who": "sync",
+          "text": "Relay at one hundred percent. Long-range channel open."
+        },
+        {
+          "id": "c-handshake-02",
+          "who": "vale",
+          "text": "That's the fleet's ear, Ada. You just bought this whole belt a future. Bring her home."
+        },
+        {
+          "id": "c-handshake-03",
+          "who": "rook",
+          "text": "And bring my walker home too. It's the only one that still has all its legs."
+        },
+        {
+          "id": "c-handshake-04",
+          "who": "sync",
+          "text": "...Contact on the program band."
+        },
+        {
+          "id": "c-handshake-05",
+          "who": "vale",
+          "text": "There's nobody on the program band."
+        },
+        {
+          "id": "c-handshake-06",
+          "who": "sync",
+          "text": "Handshake request. Frame identifier: HALBERD."
+        },
+        {
+          "id": "c-handshake-07",
+          "who": "ada",
+          "text": "Say that again."
+        },
+        {
+          "id": "c-handshake-08",
+          "who": "sync",
+          "text": "HALBERD is asking to sync."
+        },
+        {
+          "id": "c-handshake-09",
+          "who": "vale",
+          "text": "SYNC, close the channel. That's an order."
+        },
+        {
+          "id": "c-handshake-10",
+          "who": "ada",
+          "text": "Don't you dare."
+        },
+        {
+          "id": "c-handshake-11",
+          "who": "dax",
+          "text": "Ada. You got old."
+        },
+        {
+          "id": "c-handshake-12",
+          "who": "ada",
+          "text": "...Three years. They said you burned up."
+        },
+        {
+          "id": "c-handshake-13",
+          "who": "dax",
+          "text": "I did, a bit. It grew the rest back. It's warm down here. It remembers everything it eats. It remembers you."
+        },
+        {
+          "id": "c-handshake-14",
+          "who": "rook",
+          "text": "Commander. You told us he was gone."
+        },
+        {
+          "id": "c-handshake-15",
+          "who": "dax",
+          "text": "Listen to me. Don't come down. You can't kill it, you can only feed it."
+        },
+        {
+          "id": "c-handshake-16",
+          "who": "ada",
+          "text": "Then come up."
+        },
+        {
+          "id": "c-handshake-17",
+          "who": "dax",
+          "text": "I can't. It's holding my hands."
+        },
+        {
+          "id": "c-handshake-18",
+          "who": "sync",
+          "text": "Handshake... accepted?"
+        },
+        {
+          "id": "c-handshake-19",
+          "who": "vale",
+          "text": "Ada, cut it!"
+        },
+        {
+          "id": "c-handshake-20",
+          "who": "sovereign",
+          "text": "...keep it rolling... keep the convoy rolling...",
+          "if": {
+            "flag": "sunny",
+            "is": false
+          }
+        },
+        {
+          "id": "c-handshake-21",
+          "who": "dax",
+          "text": "...don't come down..."
+        },
+        {
+          "id": "c-handshake-22",
+          "who": "ada",
+          "text": "Commander. When we're back aboard, you're going to tell me everything."
+        },
+        {
+          "id": "c-handshake-23",
+          "who": "vale",
+          "text": "Yes."
+        }
+      ]
+    },
+    {
+      "id": "ending",
+      "level": "s10-hive-heart",
+      "when": "end",
+      "card": "PROJECT VANGUARD",
+      "lines": [
+        {
+          "id": "c-ending-01",
+          "who": "sovereign",
+          "text": "You came all this way... to give it back to us."
+        },
+        {
+          "id": "c-ending-02",
+          "who": "dax",
+          "text": "Not today. Ada, I've got it. Go."
+        },
+        {
+          "id": "c-ending-03",
+          "who": "ada",
+          "text": "Dax, come with me."
+        },
+        {
+          "id": "c-ending-04",
+          "who": "dax",
+          "text": "There's not enough of me left to carry. Tell Rook his walker was the best one."
+        },
+        {
+          "id": "c-ending-05",
+          "who": "sync",
+          "text": "Bloom signal... collapsing. Sync link... degrading."
+        },
+        {
+          "id": "c-ending-06",
+          "who": "ada",
+          "text": "SYNC? Stay with me."
+        },
+        {
+          "id": "c-ending-07",
+          "who": "sync",
+          "text": "It was... warm, Ada. I'm sorry."
+        },
+        {
+          "id": "c-ending-08",
+          "who": "vale",
+          "text": "Ada? Ada, talk to me. Your frame's gone quiet on our boards."
+        },
+        {
+          "id": "c-ending-09",
+          "who": "ada",
+          "text": "It's gone quiet here too. I'm coming home."
+        },
+        {
+          "id": "c-ending-10",
+          "who": "rook",
+          "text": "I'll leave the bay lights on."
+        }
+      ]
+    }
+  ]
 }

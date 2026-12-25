@@ -34,6 +34,7 @@ import { Comms } from './client/comms.ts'
 import { Scene, drawTable } from './client/briefing.ts'
 import { briefing, debrief, HURT_SHARE } from './client/storyScript.ts'
 import { ReactiveRadio, type RadioCtx } from './client/radio.ts'
+import { CUTSCENES, CutscenePlayer, cutFor } from './client/cutscene.ts'
 
 const DT = tuning.dt
 const params = new URLSearchParams(location.search)
@@ -166,7 +167,7 @@ if (gallery) {
   fill()
 }
 
-type Screen = 'title' | 'play' | 'pause' | 'end' | 'hub' | 'brief'
+type Screen = 'title' | 'play' | 'pause' | 'end' | 'hub' | 'brief' | 'cut'
 let screen: Screen = 'title'
 let state: GameState = createGame({ missionId: MISSION.id, seed: 1 })
 let autopilotOn = params.get('autopilot') === '1'
@@ -181,12 +182,17 @@ let hitStop = 0 // real seconds the sim holds still after a heavy blow lands (pr
 
 // ---- screens ----
 const screens: Record<string, HTMLElement> = {}
-for (const id of ['title', 'pause', 'end', 'confirm', 'controls', 'hub', 'brief']) screens[id] = document.getElementById(id) as HTMLElement
+for (const id of ['title', 'pause', 'end', 'confirm', 'controls', 'hub', 'brief', 'cut']) screens[id] = document.getElementById(id) as HTMLElement
 // [STY-1, STY-4] the briefing before a story level, and the debrief over its rank screen (it moves on by itself)
 const briefScene = new Scene(screens.brief)
 briefScene.root.hidden = true
 const debriefScene = new Scene(screens.end.querySelector('[data-debrief]') as HTMLElement, true)
 debriefScene.root.hidden = true
+// [STY-10..13] the cutscenes, letterboxed over the level's own scenery
+const cutPlayer = new CutscenePlayer(screens.cut, world.scene)
+screens.cut.hidden = true
+let cutDone = false // this run's end cutscene has played
+const cutsOff = () => autopilotOn || params.has('nocut') || params.has('nointro')
 // [STY-6..9] the reactive radio in a story level
 const radio = new ReactiveRadio((id) => comms.say(id), () => comms.busy(), (id) => comms.cut(id))
 const radioCtx = (): RadioCtx | null => LEVEL && state.level ? { levelId: LEVEL.id, time: state.level.time, par: LEVEL.par, zones: LEVEL.zones.length, allies: state.level.allies.map((a) => ({ id: a.id, name: a.name, hpMax: a.hpMax })) } : null
@@ -227,9 +233,11 @@ function show(next: Screen): void {
   screens.hub.hidden = next !== 'hub'
   screens.brief.hidden = next !== 'brief'
   if (next !== 'brief') briefScene.close()
+  if (next !== 'cut' && cutPlayer.active) cutPlayer.abort()
+  document.body.classList.toggle('cutting', next === 'cut') // [STY-10] the radio and the level card wait under a cutscene
   if (next !== 'play' && next !== 'pause') levelCard.classList.remove('show', 'out') // [LVL-10] a card from a run left behind never shows over a menu
   if (next !== 'end') { debriefScene.close(); pendingDebrief = null; screens.end.classList.remove('debriefing') }
-  hud.root.hidden = next === 'title' || next === 'hub' || next === 'brief'
+  hud.root.hidden = next === 'title' || next === 'hub' || next === 'brief' || next === 'cut'
   hangar.visible = next === 'hub' || next === 'brief'
   arena.visible = next !== 'hub' && next !== 'brief'
   document.body.dataset.screen = next
@@ -358,7 +366,11 @@ function newGame(seed = Number(params.get('seed') ?? Math.floor(Math.random() * 
   show('play')
   comms.clear()
   radio.reset(0)
-  comms.say(MISSION_START[MISSION.id] ?? (LEVEL ? `${MISSION.id}-start` : 'quick-start')) // [STORY-2]
+  cutDone = false
+  const startLine = MISSION_START[MISSION.id] ?? (LEVEL ? `${MISSION.id}-start` : 'quick-start')
+  const opening = LEVEL && !cutsOff() ? cutFor(LEVEL.id, 'start') : null
+  if (opening) { show('cut'); cutPlayer.play(opening, campaign.story, state.frame, LEVEL, () => { if (screen === 'cut') { show('play'); if (introT > 0) { levelCard.classList.remove('show', 'out'); void levelCard.offsetWidth; levelCard.classList.add('show') } } comms.say(startLine) }) } // [STY-10] the drop, then the fly-in
+  else comms.say(startLine) // [STORY-2]
   if (saved) hud.say(MISSION.name.toUpperCase())
   else hud.say('SAVING IS OFF · STORAGE REFUSED', true) // never silent (SAV-3)
   hud.setHint(lastDevice === 'touch' ? '' : lastDevice === 'pad'
@@ -392,6 +404,16 @@ function pause(): void {
   show('pause')
   audioEngine.stopHolds()
   audioEngine.sfx('ui-back')
+}
+
+/** [STY-10] A won level with an end cutscene plays it first; then the end screen. */
+function endOrCut(): void {
+  const c = LEVEL && state.status === 'won' && !cutDone && !cutsOff() ? cutFor(LEVEL.id, 'end') : null
+  if (!c) { finish(); return }
+  cutDone = true
+  comms.clear()
+  show('cut')
+  cutPlayer.play(c, campaign.story, state.frame, LEVEL, () => finish())
 }
 
 function finish(): void {
@@ -700,6 +722,7 @@ document.addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest('button[data-action]') as HTMLButtonElement | null
   if (b) handleAction(b.dataset.action!)
   else if (screen === 'brief' && screens.brief.contains(e.target as Node)) briefScene.next() // [STY-1] a tap anywhere moves the briefing on
+  else if (screen === 'cut' && screens.cut.contains(e.target as Node)) cutPlayer.next() // [STY-10]
 })
 // [LVL-10] any key, click or tap skips the fly-in
 const skipIntro = () => { if (screen === 'play' && introT > 0) introT = Math.min(introT, 0.35) }
@@ -894,8 +917,8 @@ function sound(dt: number): void {
   earRight.set(1, 0, 0).applyQuaternion(world.camera.quaternion)
   audioEngine.listen(world.camera.position, { x: earRight.x, z: earRight.z })
   const alive = state.enemies.filter((x) => x.hp > 0)
-  audioEngine.setMusic(musicFor({ screen: screen === 'brief' ? 'hub' : screen, status: state.status, boss: alive.some((x) => x.kind === 'hive'), fighting: alive.length > 0 }))
-  const inSortie = screen === 'play' || screen === 'pause'
+  audioEngine.setMusic(musicFor({ screen: screen === 'brief' ? 'hub' : screen === 'cut' ? (state.status === 'won' ? 'end' : 'hub') : screen, status: state.status, boss: alive.some((x) => x.kind === 'hive'), fighting: alive.length > 0 }))
+  const inSortie = screen === 'play' || screen === 'pause' || screen === 'cut'
   audioEngine.hold('ambience', inSortie ? 1 : 0)
   if (screen !== 'play') { audioEngine.hold('skate-loop', 0); audioEngine.hold('beam-charge', 0); lastStep = -1; return }
   const fr = state.frame
@@ -996,7 +1019,8 @@ function draw(dt: number): void {
     bloomViews.sync([], f.pos, dt, time)
     droneViews.sync(state, dt, time)
   } else {
-    frameModel.update(state.frame, dt, time)
+    if (screen === 'cut') cutPlayer.update(dt) // [STY-12]
+    frameModel.update(screen === 'cut' && cutPlayer.frame ? cutPlayer.frame : state.frame, dt, time)
     bloomViews.sync(state.enemies, state.frame.pos, dt, time)
     threats.update(state, dt, time)
     droneViews.sync(state, dt, time)
@@ -1030,6 +1054,10 @@ function draw(dt: number): void {
       tmp.set(f.x - Math.sin(a) * r, y, f.z - Math.cos(a) * r)
       world.camera.position.lerp(tmp, 1 - k * k)
       world.camera.lookAt(f.x, 3 * k, f.z)
+    }
+    if (screen === 'cut') { // [STY-12]
+      cutPlayer.apply(world.camera)
+      if (cutPlayer.impact) { fx.land(cutPlayer.impact, 1); fx.shake = Math.max(fx.shake, 1.1); rumble(0.8, 0.8, 260) }
     }
     if (pinnedCam) { world.camera.position.copy(pinnedCam.eye); world.camera.lookAt(pinnedCam.at) }
     storyViews.sync(state, dt)
@@ -1114,6 +1142,11 @@ function menuTick(dt: number): void {
     debriefScene.open(l, () => { screens.end.classList.remove('debriefing'); setFocus(0) })
   }
   const m = menuControls.read(dt)
+  if (screen === 'cut') { // [STY-10] A or Enter: the next line; B or Esc: the scene
+    if (m.back || m.start) cutPlayer.skip()
+    else if (m.confirm) cutPlayer.next()
+    return
+  }
   if (screen === 'play') {
     if (m.start || touch.pause) { touchControls.release(); pause() }
     return
@@ -1145,7 +1178,7 @@ function loop(now: number): void {
     if (hitStop > 0) { hitStop = Math.max(0, hitStop - dt) } else acc += dt
     while (acc >= DT && ticks < 8) { tickOnce(); acc -= DT; ticks++ }
     if (ticks === 8) acc = 0
-    if (endTimer > 0 && (endTimer -= dt) <= 0) finish()
+    if (endTimer > 0 && (endTimer -= dt) <= 0) endOrCut()
   }
   draw(frozen ? 0 : dt)
   if (ticks > 0 || screen !== 'play') endFrame() // keep taps until a tick has seen them
@@ -1183,6 +1216,8 @@ declare global {
       footY(): number[]
       pin(eye: [number, number, number] | null, at?: [number, number, number]): void
       level(): { id: string | null; gates: boolean[]; allies: number; walls: number; card: boolean; intro: number; checkpoint: number | null }
+      playCut(id: string): boolean
+      cut(): { active: boolean; id: string | null; index: number; said: string[]; halberd: boolean; tinted: boolean; card: boolean }
       radio(): { said: string[]; at: number[]; pending: string | null; holdUntil: number }
       story(): { brief: { active: boolean; index: number; said: string[]; left: string | null; right: string | null; speaking: string | null }; debrief: { active: boolean; index: number; said: string[]; pending: number }; flags: Record<string, boolean> }
     }
@@ -1192,6 +1227,17 @@ const seatOf = (root: HTMLElement, side: string) => (root.querySelector(`.bp-por
 window.__pv = {
   /** Test hook [STY]: the briefing and debrief scenes (lines said, who sits where, who speaks) and the story flags. */
   /** Test hook [STY-6, STY-7]: the reactive lines said and when, the one waiting, the boss hold. */
+  /** Test hook [STY-10..12]: the cutscene on screen, its line, the lines said, HALBERD shown and refinished. */
+  cut: () => cutPlayer.info(),
+  /** Test hook [STY-10]: play a scene now over the level that is loaded (it returns to play, or the end screen after a win). */
+  playCut: (id: string) => {
+    const c = CUTSCENES.find((x) => x.id === id)
+    if (!c) return false
+    comms.clear()
+    show('cut')
+    cutPlayer.play(c, campaign.story, state.frame, LEVEL, () => show(state.status === 'playing' ? 'play' : 'end'))
+    return true
+  },
   radio: () => ({ said: radio.said.slice(), at: radio.at.slice(), pending: radio.pending?.line.id ?? null, holdUntil: radio.holdUntil }),
   story: () => ({
     brief: { active: briefScene.active, index: briefScene.index, said: briefScene.said.slice(), left: seatOf(screens.brief, 'left'), right: seatOf(screens.brief, 'right'), speaking: (screens.brief.querySelector('.bp-portrait.speaking') as HTMLElement | null)?.dataset.who ?? null },
@@ -1240,7 +1286,7 @@ window.__pv = {
     for (let i = 0; i < n && screen === 'play'; i++) {
       tickOnce()
       fx.update(DT)
-      if (endTimer > 0 && (endTimer -= DT) <= 0) finish()
+      if (endTimer > 0 && (endTimer -= DT) <= 0) endOrCut()
     }
     arena.userData.update(Math.max(0, sec - DT), world.camera.position) // the scenery's own clock (a gate withering) keeps up
     draw(DT)

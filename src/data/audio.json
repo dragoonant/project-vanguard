@@ -2663,6 +2663,528 @@
       "clone": "dax-voice",
       "filter": "aecho=0.8:0.6:45|95:0.3|0.18",
       "enabled": false
+    },
+    {
+      "id": "c-drop-01",
+      "speaker": "sync",
+      "event": "cutscene drop s01-landfall",
+      "text": "Reactor sync at sixty percent. Pilot vitals... stable.",
+      "file": "audio/voice/c-drop-01.mp3",
+      "clone": "sync-voice",
+      "enabled": false
+    },
+    {
+      "id": "c-drop-02",
+      "speaker": "vale",
+      "event": "cutscene drop s01-landfall",
+      "text": "Merrow, can you hear me? You're coming down hot.",
+      "file": "audio/voice/c-drop-02.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "c-drop-03",
+      "speaker": "ada",
+      "event": "cutscene drop s01-landfall",
+      "text": "I hear you. Where am I?",
+      "file": "audio/voice/c-drop-03.mp3",
+      "clone": "ada-voice",
+      "enabled": false
+    },
+    {
+      "id": "c-drop-04",
+      "speaker": "vale",
+      "event": "cutscene drop s01-landfall",
+      "text": "Kessler Yard. What's left of it.",
+      "file": "audio/voice/c-drop-04.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "c-drop-05",
+      "speaker": "sync",
+      "event": "cutscene drop s01-landfall",
+      "text": "Impact in three. Two.",
+      "file": "audio/voice/c-drop-05.mp3",
+      "clone": "sync-voice",
+      "enabled": false
+    },
+    {
+      "id": "c-drop-06",
+      "speaker": "rook",
+      "event": "cutscene drop s01-landfall",
+      "text": "Ha! Clean drop. Welcome back to the land of the living, pilot.",
+      "file": "audio/voice/c-drop-06.mp3",
+      "clone": "rook-voice",
+      "enabled": false
+    },
+    {
+      "id": "c-drop-07",
+      "speaker": "ada",
+      "event": "cutscene drop s01-landfall",
+      "text": "Who's that?",
+      "file": "audio/voice/c-drop-07.mp3",
+      "clone": "ada-voice",
+      "enabled": false
+    },
+    {
+      "id": "c-drop-08",
+      "speaker": "rook",
+      "event": "cutscene drop s01-landfall",
+      "text": "Rook. I keep your frame in one piece. Try to help me with that.",
+      "file": "audio/voice/c-drop-08.mp3",
+      "clone": "rook-voice",
+      "enabled": false
+    },
+    {
+      "id": "c-tower-01",
+      "speaker": "vale",
+      "event": "cutscene tower s04-lumen",
+      "text": "That's the last ship. The lift is clear. Good work, Ada.",
+      "file": "audio/voice/c-tower-01.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "c-tower-02",
+      "speaker": "sync",
+      "event": "cutscene tower s04-lumen",
+      "text": "Contact. Frame signature, high on the control tower.",
+      "file": "audio/voice/c-tower-02.mp3",
+      "clone": "sync-voice",
+      "enabled": false
+    },
+    {
+      "id": "c-tower-03",
+      "speaker": "ada",
+      "event": "cutscene tower s04-lumen",
+      "text": "Another frame? Out here?",
+      "file": "audio/voice/c-tower-03.mp3",
+      "clone": "ada-voice",
+      "enabled": false
+    },
+    {
+      "id": "c-tower-04",
+      "speaker": "rook",
+      "event": "cutscene tower s04-lumen",
+      "text": "There's nobody else out here. There can't be.",
+      "file": "audio/voice/c-tower-04.mp3",
+      "clone": "rook-voice",
+      "enabled": false
+    },
+    {
+      "id": "c-tower-05",
+      "speaker": "sync",
+      "event": "cutscene tower s04-lumen",
+      "text": "Signature does not match any active unit.",
+      "file": "audio/voice/c-tower-05.mp3",
+      "clone": "sync-voice",
+      "enabled": false
+    },
+    {
+      "id": "c-tower-06",
+      "speaker": "ada",
+      "event": "cutscene tower s04-lumen",
+      "text": "It's just watching.",
+      "file": "audio/voice/c-tower-06.mp3",
+      "clone": "ada-voice",
+      "enabled": false
+    },
+    {
+      "id": "c-tower-07",
+      "speaker": "mirren",
+      "event": "cutscene tower s04-lumen",
+      "text": "Those shoulder plates. That's a HALBERD pattern.",
+      "file": "audio/voice/c-tower-07.mp3",
+      "clone": "mirren-voice",
+      "enabled": false
+    },
+    {
+      "id": "c-tower-08",
+      "speaker": "vale",
+      "event": "cutscene tower s04-lumen",
+      "text": "...Bring her home, Ada. Now.",
+      "file": "audio/voice/c-tower-08.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "c-core-01",
+      "speaker": "vale",
+      "event": "cutscene core s05-brood-mound",
+      "text": "The mound is dead. All units, you can breathe.",
+      "file": "audio/voice/c-core-01.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "c-core-02",
+      "speaker": "rook",
+      "event": "cutscene core s05-brood-mound",
+      "text": "Hear that? That's the whole carrier cheering.",
+      "file": "audio/voice/c-core-02.mp3",
+      "clone": "rook-voice",
+      "enabled": false
+    },
+    {
+      "id": "c-core-03",
+      "speaker": "mirren",
+      "event": "cutscene core s05-brood-mound",
+      "text": "Ada, hold position. I'm sending a probe into the core.",
+      "file": "audio/voice/c-core-03.mp3",
+      "clone": "mirren-voice",
+      "enabled": false
+    },
+    {
+      "id": "c-core-04",
+      "speaker": "mirren",
+      "event": "cutscene core s05-brood-mound",
+      "text": "There's something inside. It's not tissue. It's... machined.",
+      "file": "audio/voice/c-core-04.mp3",
+      "clone": "mirren-voice",
+      "enabled": false
+    },
+    {
+      "id": "c-core-05",
+      "speaker": "sync",
+      "event": "cutscene core s05-brood-mound",
+      "text": "Reactor-sync coupling identified. Program issue.",
+      "file": "audio/voice/c-core-05.mp3",
+      "clone": "sync-voice",
+      "enabled": false
+    },
+    {
+      "id": "c-core-06",
+      "speaker": "ada",
+      "event": "cutscene core s05-brood-mound",
+      "text": "Program issue? That's one of ours.",
+      "file": "audio/voice/c-core-06.mp3",
+      "clone": "ada-voice",
+      "enabled": false
+    },
+    {
+      "id": "c-core-07",
+      "speaker": "mirren",
+      "event": "cutscene core s05-brood-mound",
+      "text": "It's grown right into the core, like it's been there for years.",
+      "file": "audio/voice/c-core-07.mp3",
+      "clone": "mirren-voice",
+      "enabled": false
+    },
+    {
+      "id": "c-core-08",
+      "speaker": "vale",
+      "event": "cutscene core s05-brood-mound",
+      "text": "Cut the feed. Mirren, cut the feed now.",
+      "file": "audio/voice/c-core-08.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "c-handshake-01",
+      "speaker": "sync",
+      "event": "cutscene handshake s07-signal-hill",
+      "text": "Relay at one hundred percent. Long-range channel open.",
+      "file": "audio/voice/c-handshake-01.mp3",
+      "clone": "sync-voice",
+      "enabled": false
+    },
+    {
+      "id": "c-handshake-02",
+      "speaker": "vale",
+      "event": "cutscene handshake s07-signal-hill",
+      "text": "That's the fleet's ear, Ada. You just bought this whole belt a future. Bring her home.",
+      "file": "audio/voice/c-handshake-02.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "c-handshake-03",
+      "speaker": "rook",
+      "event": "cutscene handshake s07-signal-hill",
+      "text": "And bring my walker home too. It's the only one that still has all its legs.",
+      "file": "audio/voice/c-handshake-03.mp3",
+      "clone": "rook-voice",
+      "enabled": false
+    },
+    {
+      "id": "c-handshake-04",
+      "speaker": "sync",
+      "event": "cutscene handshake s07-signal-hill",
+      "text": "...Contact on the program band.",
+      "file": "audio/voice/c-handshake-04.mp3",
+      "clone": "sync-voice",
+      "enabled": false
+    },
+    {
+      "id": "c-handshake-05",
+      "speaker": "vale",
+      "event": "cutscene handshake s07-signal-hill",
+      "text": "There's nobody on the program band.",
+      "file": "audio/voice/c-handshake-05.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "c-handshake-06",
+      "speaker": "sync",
+      "event": "cutscene handshake s07-signal-hill",
+      "text": "Handshake request. Frame identifier: HALBERD.",
+      "file": "audio/voice/c-handshake-06.mp3",
+      "clone": "sync-voice",
+      "enabled": false
+    },
+    {
+      "id": "c-handshake-07",
+      "speaker": "ada",
+      "event": "cutscene handshake s07-signal-hill",
+      "text": "Say that again.",
+      "file": "audio/voice/c-handshake-07.mp3",
+      "clone": "ada-voice",
+      "enabled": false
+    },
+    {
+      "id": "c-handshake-08",
+      "speaker": "sync",
+      "event": "cutscene handshake s07-signal-hill",
+      "text": "HALBERD is asking to sync.",
+      "file": "audio/voice/c-handshake-08.mp3",
+      "clone": "sync-voice",
+      "enabled": false
+    },
+    {
+      "id": "c-handshake-09",
+      "speaker": "vale",
+      "event": "cutscene handshake s07-signal-hill",
+      "text": "SYNC, close the channel. That's an order.",
+      "file": "audio/voice/c-handshake-09.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "c-handshake-10",
+      "speaker": "ada",
+      "event": "cutscene handshake s07-signal-hill",
+      "text": "Don't you dare.",
+      "file": "audio/voice/c-handshake-10.mp3",
+      "clone": "ada-voice",
+      "enabled": false
+    },
+    {
+      "id": "c-handshake-11",
+      "speaker": "dax",
+      "event": "cutscene handshake s07-signal-hill",
+      "text": "Ada. You got old.",
+      "file": "audio/voice/c-handshake-11.mp3",
+      "clone": "dax-voice",
+      "filter": "aecho=0.8:0.6:45|95:0.3|0.18",
+      "enabled": false
+    },
+    {
+      "id": "c-handshake-12",
+      "speaker": "ada",
+      "event": "cutscene handshake s07-signal-hill",
+      "text": "...Three years. They said you burned up.",
+      "file": "audio/voice/c-handshake-12.mp3",
+      "clone": "ada-voice",
+      "enabled": false
+    },
+    {
+      "id": "c-handshake-13",
+      "speaker": "dax",
+      "event": "cutscene handshake s07-signal-hill",
+      "text": "I did, a bit. It grew the rest back. It's warm down here. It remembers everything it eats. It remembers you.",
+      "file": "audio/voice/c-handshake-13.mp3",
+      "clone": "dax-voice",
+      "filter": "aecho=0.8:0.6:45|95:0.3|0.18",
+      "enabled": false
+    },
+    {
+      "id": "c-handshake-14",
+      "speaker": "rook",
+      "event": "cutscene handshake s07-signal-hill",
+      "text": "Commander. You told us he was gone.",
+      "file": "audio/voice/c-handshake-14.mp3",
+      "clone": "rook-voice",
+      "enabled": false
+    },
+    {
+      "id": "c-handshake-15",
+      "speaker": "dax",
+      "event": "cutscene handshake s07-signal-hill",
+      "text": "Listen to me. Don't come down. You can't kill it, you can only feed it.",
+      "file": "audio/voice/c-handshake-15.mp3",
+      "clone": "dax-voice",
+      "filter": "aecho=0.8:0.6:45|95:0.3|0.18",
+      "enabled": false
+    },
+    {
+      "id": "c-handshake-16",
+      "speaker": "ada",
+      "event": "cutscene handshake s07-signal-hill",
+      "text": "Then come up.",
+      "file": "audio/voice/c-handshake-16.mp3",
+      "clone": "ada-voice",
+      "enabled": false
+    },
+    {
+      "id": "c-handshake-17",
+      "speaker": "dax",
+      "event": "cutscene handshake s07-signal-hill",
+      "text": "I can't. It's holding my hands.",
+      "file": "audio/voice/c-handshake-17.mp3",
+      "clone": "dax-voice",
+      "filter": "aecho=0.8:0.6:45|95:0.3|0.18",
+      "enabled": false
+    },
+    {
+      "id": "c-handshake-18",
+      "speaker": "sync",
+      "event": "cutscene handshake s07-signal-hill",
+      "text": "Handshake... accepted?",
+      "file": "audio/voice/c-handshake-18.mp3",
+      "clone": "sync-voice",
+      "enabled": false
+    },
+    {
+      "id": "c-handshake-19",
+      "speaker": "vale",
+      "event": "cutscene handshake s07-signal-hill",
+      "text": "Ada, cut it!",
+      "file": "audio/voice/c-handshake-19.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "c-handshake-20",
+      "speaker": "sovereign",
+      "event": "cutscene handshake s07-signal-hill",
+      "text": "...keep it rolling... keep the convoy rolling...",
+      "file": "audio/voice/c-handshake-20.mp3",
+      "clone": "sovereign-voice",
+      "filter": "chorus=0.6:0.9:50|60|40:0.4|0.32|0.3:0.25|0.4|0.3:2|2.3|1.3,aecho=0.8:0.8:90|160:0.35|0.2",
+      "enabled": false
+    },
+    {
+      "id": "c-handshake-21",
+      "speaker": "dax",
+      "event": "cutscene handshake s07-signal-hill",
+      "text": "...don't come down...",
+      "file": "audio/voice/c-handshake-21.mp3",
+      "clone": "dax-voice",
+      "filter": "aecho=0.8:0.6:45|95:0.3|0.18",
+      "enabled": false
+    },
+    {
+      "id": "c-handshake-22",
+      "speaker": "ada",
+      "event": "cutscene handshake s07-signal-hill",
+      "text": "Commander. When we're back aboard, you're going to tell me everything.",
+      "file": "audio/voice/c-handshake-22.mp3",
+      "clone": "ada-voice",
+      "enabled": false
+    },
+    {
+      "id": "c-handshake-23",
+      "speaker": "vale",
+      "event": "cutscene handshake s07-signal-hill",
+      "text": "Yes.",
+      "file": "audio/voice/c-handshake-23.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "c-ending-01",
+      "speaker": "sovereign",
+      "event": "cutscene ending s10-hive-heart",
+      "text": "You came all this way... to give it back to us.",
+      "file": "audio/voice/c-ending-01.mp3",
+      "clone": "sovereign-voice",
+      "filter": "chorus=0.6:0.9:50|60|40:0.4|0.32|0.3:0.25|0.4|0.3:2|2.3|1.3,aecho=0.8:0.8:90|160:0.35|0.2",
+      "enabled": false
+    },
+    {
+      "id": "c-ending-02",
+      "speaker": "dax",
+      "event": "cutscene ending s10-hive-heart",
+      "text": "Not today. Ada, I've got it. Go.",
+      "file": "audio/voice/c-ending-02.mp3",
+      "clone": "dax-voice",
+      "filter": "aecho=0.8:0.6:45|95:0.3|0.18",
+      "enabled": false
+    },
+    {
+      "id": "c-ending-03",
+      "speaker": "ada",
+      "event": "cutscene ending s10-hive-heart",
+      "text": "Dax, come with me.",
+      "file": "audio/voice/c-ending-03.mp3",
+      "clone": "ada-voice",
+      "enabled": false
+    },
+    {
+      "id": "c-ending-04",
+      "speaker": "dax",
+      "event": "cutscene ending s10-hive-heart",
+      "text": "There's not enough of me left to carry. Tell Rook his walker was the best one.",
+      "file": "audio/voice/c-ending-04.mp3",
+      "clone": "dax-voice",
+      "filter": "aecho=0.8:0.6:45|95:0.3|0.18",
+      "enabled": false
+    },
+    {
+      "id": "c-ending-05",
+      "speaker": "sync",
+      "event": "cutscene ending s10-hive-heart",
+      "text": "Bloom signal... collapsing. Sync link... degrading.",
+      "file": "audio/voice/c-ending-05.mp3",
+      "clone": "sync-voice",
+      "enabled": false
+    },
+    {
+      "id": "c-ending-06",
+      "speaker": "ada",
+      "event": "cutscene ending s10-hive-heart",
+      "text": "SYNC? Stay with me.",
+      "file": "audio/voice/c-ending-06.mp3",
+      "clone": "ada-voice",
+      "enabled": false
+    },
+    {
+      "id": "c-ending-07",
+      "speaker": "sync",
+      "event": "cutscene ending s10-hive-heart",
+      "text": "It was... warm, Ada. I'm sorry.",
+      "file": "audio/voice/c-ending-07.mp3",
+      "clone": "sync-voice",
+      "enabled": false
+    },
+    {
+      "id": "c-ending-08",
+      "speaker": "vale",
+      "event": "cutscene ending s10-hive-heart",
+      "text": "Ada? Ada, talk to me. Your frame's gone quiet on our boards.",
+      "file": "audio/voice/c-ending-08.mp3",
+      "clone": "vale-epilogue",
+      "enabled": false
+    },
+    {
+      "id": "c-ending-09",
+      "speaker": "ada",
+      "event": "cutscene ending s10-hive-heart",
+      "text": "It's gone quiet here too. I'm coming home.",
+      "file": "audio/voice/c-ending-09.mp3",
+      "clone": "ada-voice",
+      "enabled": false
+    },
+    {
+      "id": "c-ending-10",
+      "speaker": "rook",
+      "event": "cutscene ending s10-hive-heart",
+      "text": "I'll leave the bay lights on.",
+      "file": "audio/voice/c-ending-10.mp3",
+      "clone": "rook-voice",
+      "enabled": false
     }
   ]
 }

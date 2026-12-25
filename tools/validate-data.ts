@@ -273,6 +273,26 @@ for (const L of levels) {
   for (const e of named('elite')) if (!rr.eliteSeen[e] || !rr.eliteDown[e]) fail(`radio: elite ${e} has no seen or killed line`)
 }
 
+// [STY-10, STY-13] the cutscenes: a real level each, unique line ids, every line a speaker and a voice
+{
+  type L = { id: string; who: string; text: string; if?: { flag: string } }
+  const st = storyJson as unknown as { cutscenes: { id: string; level: string; when: string; lines: L[] }[]; speakers: Record<string, unknown> }
+  const voices = new Map((audioJson.voice as { id: string; text: string }[]).map((v) => [v.id, v]))
+  const ids = new Set<string>()
+  for (const c of st.cutscenes ?? []) {
+    if (!levels.some((l) => l.id === c.level)) fail(`cutscene ${c.id}: no level ${c.level}`)
+    if (c.when !== 'start' && c.when !== 'end') fail(`cutscene ${c.id}: when must be start or end`)
+    for (const l of c.lines) {
+      if (ids.has(l.id)) fail(`cutscene ${c.id}: line id ${l.id} twice`)
+      ids.add(l.id)
+      if (!st.speakers[l.who]) fail(`cutscene ${l.id}: no speaker ${l.who}`)
+      const v = voices.get(l.id)
+      if (!v) fail(`cutscene ${l.id}: no voice entry in audio.json (run node tools/audio/story-voices.mjs)`)
+      else if (v.text !== l.text) fail(`cutscene ${l.id}: audio.json's text differs from story.json`)
+    }
+  }
+}
+
 for (const w of warnings) console.log(`warning: ${w}`)
 if (errors.length) {
   for (const e of errors) console.log(`FAIL: ${e}`)
